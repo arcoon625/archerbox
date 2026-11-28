@@ -166,7 +166,7 @@ export function makeStadiumBowl(index,cfg,teams,homeIndex=0){
  for(const side of [-1,1]){
   box(material(home.color),side*32.3,.78,0,.35,1.55,126);
   for(const z of [-56,56]){box(dark,side*32.4,1.4,z,.9,2.8,5);box(edge,side*32.1,2.9,z,.65,.25,5.6);}
-  for(const z of [-14,14]){box(edge,side*29.8,.62,z,1,.12,7);for(const dz of [-2.8,2.8])box(steel,side*29.8,.31,z+dz,.11,.6,.12);}
+  for(const z of [-14,14]){box(edge,side*31.13,.62,z,1,.12,7);for(const dz of [-2.8,2.8])box(steel,side*31.13,.31,z+dz,.11,.6,.12);}
   box(material(0xf3ede1),side*30,.66,-3,1.1,1.2,1.6);box(material(0xe98331),side*30,1.34,-3,.75,.18,1.15);
   for(const z of [-37,37]){
    post(side*46,20,z,40,.2);box(steel,side*46,39.6,z,8,.3,.8);

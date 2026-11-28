@@ -17,7 +17,7 @@ import {OFFENSE_PLAYS,playById,teamPlaybook,recommendedPlays} from './playbook.j
 import {drawPlayDiagram} from './play-diagram.js?v=playdiagram1';
 import {makeReplayRecorder,replayAt} from './replay.js?v=replaybook1';
 import {GOALPOST,KICK_CLEARANCE,kickVelocity,kickPosition,goalCrossing,kickIsGood} from './kicking.js?v=seasons1';
-import {STADIUMS,makeStadium,makePlayer,makeBall,dispose,animateStadium,animatePlayer,celebrationJoints,playerEnvironment} from './scene.js?v=hurdle1';
+import {STADIUMS,makeStadium,makePlayer,makeBall,dispose,animateStadium,animatePlayer,celebrationJoints,playerEnvironment} from './scene.js?v=sideline1';
 import {TEAMS,DEFAULT_TEAM_ID,DEFAULT_OPPONENT_ID,findTeams,teamById,rosterNumbers,captainNumber} from './teams.js?v=realism2026';
 import {teamRoster,realNumbers,ROSTER_CHECKED} from './rosters.js?v=injuries1';
 import {SPECIAL_TEAMS_CHECKED} from './special-teams.js?v=specialists1';
@@ -108,10 +108,10 @@ canvas.addEventListener('pointerdown',e=>{if(state!=='studio')return;studioDrag=
 window.addEventListener('keydown',e=>{if(state!=='studio')return;if(e.code==='Escape'){e.preventDefault();closeStudio();}if(!['INPUT','SELECT'].includes(e.target.tagName)&&(e.code==='ArrowLeft'||e.code==='ArrowRight')){e.preventDefault();studioYaw+=e.code==='ArrowLeft'?-.15:.15;}});
 function openStadiumTour(){if(net)return;broadcast.suspend();keys={};state='stadium';tourView='field';$('menu').hidden=true;$('hud').hidden=true;$('stadiumTour').hidden=false;const home=[playerTeam,cpuTeam][homeTeamIndex()],bowl=world.userData.bowl.userData;$('tourEyebrow').textContent='2026 / '+STADIUMS[park].name.toUpperCase();$('tourTitle').textContent=home.shortName.toUpperCase()+' HOME FIELD';$('tourCrowd').textContent='95% HOME CROWD · '+bowl.homeFanCount.toLocaleString()+' '+home.shortName+' fans';setTourView('field');$('closeStadiumTour').focus();}
 function closeStadiumTour(){$('stadiumTour').hidden=true;state='menu';$('menu').hidden=false;camera.position.set(-2.7,2.8,30.5);camera.lookAt(1.3,1.45,35);camera.updateMatrixWorld();ball.visible=true;updateActors(poseTime);$('openStadiumTour').focus();}
-function setTourView(view){tourView=view;$('stadiumTour').querySelectorAll('[data-tour]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tour===view));$('tourCaption').textContent={field:'HOME CREST · PAINTED END ZONES · STRIPED TURF · NFL FIELD MARKINGS',scoreboard:'LIVE SCORE · GAME CLOCK · POSSESSION · DOWN & DISTANCE',crowd:'95% HOME SUPPORT · TEAM LOGO SHIRTS · 5% VISITING FANS'}[view];renderStadiumTour();}
+function setTourView(view){tourView=view;$('stadiumTour').querySelectorAll('[data-tour]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tour===view));$('tourCaption').textContent={field:'HOME CREST · PAINTED END ZONES · STRIPED TURF · NFL FIELD MARKINGS',scoreboard:'LIVE SCORE · GAME CLOCK · POSSESSION · DOWN & DISTANCE',crowd:'95% HOME SUPPORT · TEAM LOGO SHIRTS · 5% VISITING FANS',sidelines:'TEAM BENCHES · SIDELINE CREW · BLUE MEDICAL TENTS'}[view];renderStadiumTour();}
 function renderStadiumTour(){
  for(const v of views){v.mesh.visible=false;v.tag.hidden=true;}ball.visible=ring.visible=scrimmage.visible=firstDown.visible=false;
- if(tourView==='field'){if(camera.aspect<.85)camera.position.set(0,125,60);else camera.position.set(-43,43,79);camera.lookAt(1,0,-4);}else if(tourView==='scoreboard'){camera.position.set(-3,24,-94+Math.max(39,40/camera.aspect));camera.lookAt(0,28,-94);}else{camera.position.set(-29,7.3,-18);camera.lookAt(-41,7.3,-19);}
+ if(tourView==='field'){if(camera.aspect<.85)camera.position.set(0,125,60);else camera.position.set(-43,43,79);camera.lookAt(1,0,-4);}else if(tourView==='scoreboard'){camera.position.set(-3,24,-94+Math.max(39,40/camera.aspect));camera.lookAt(0,28,-94);}else if(tourView==='sidelines'){const fit=Math.max(1,1.4/camera.aspect);camera.position.set(-30+17*fit,5.1*fit,18+8*fit);camera.lookAt(-30,1,17);}else{camera.position.set(-29,7.3,-18);camera.lookAt(-41,7.3,-19);}
  camera.updateMatrixWorld();
 }
 $('openStadiumTour').onclick=openStadiumTour;$('closeStadiumTour').onclick=closeStadiumTour;$('stadiumTour').querySelectorAll('[data-tour]').forEach(b=>b.onclick=()=>setTourView(b.dataset.tour));window.addEventListener('keydown',e=>{if(state==='stadium'&&e.code==='Escape'){e.preventDefault();closeStadiumTour();}});

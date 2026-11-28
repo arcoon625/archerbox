@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import {Box3,Vector3,Matrix4} from '../public/vendor/three.module.js';
 import {makeStadiumBowl,updateStadiumBowl} from '../public/games/touchdown-rush/stadium.js';
 import {STADIUMS,dispose} from '../public/games/touchdown-rush/scene.js';
+import {makeSideline} from '../public/games/touchdown-rush/sideline.js';
+import {injuryTraining} from '../public/games/touchdown-rush/injuries.js';
 import {createGame} from '../public/games/touchdown-rush/rules.js';
 import {scoreboardState} from '../public/games/touchdown-rush/scoreboard.js';
 import {FIELD} from '../public/games/touchdown-rush/field.js';
@@ -52,3 +54,44 @@ for(const homeSide of [0,1]){
  const expected=homeSide===0?'san-francisco-49ers':'kansas-city-chiefs';assert.equal(r.match.homeTeamId,expected);assert.equal(publicRoom(r,'host').match.homeTeamId,expected);assert.equal(publicRoom(r,'guest').match.homeTeamId,expected,'friends see the same home branding after scores and teams swap perspective');
 }
 console.log('Home/away selection, all team logos, exact crowd quota, NFL field spacing, live scoreboard and friend venue agreement passed.');
+
+
+// Stadium sideline people share instance buffers and follow the match only visually.
+const sidelines=makeSideline(teams,0),sideGame=createGame(),crew=sidelines.group.userData;
+for(const team of [0,1]){
+ const staff=crew.people.filter(person=>person.team===team);
+ for(const role of ['Head coach','Position coach','Backup player','Athletic trainer','Ball attendant','Equipment staff','Camera operator','Photographer'])assert(staff.some(person=>person.role===role));
+ assert(staff.every(person=>Math.sign(person.home.x)===(team===0?-1:1)&&Math.abs(person.home.x)>FIELD.width/2+2));
+}
+const tents=sidelines.group.children.filter(child=>child.name==='Blue medical tent');
+assert.equal(tents.length,2);
+for(const tent of tents){
+ const bounds=new Box3().setFromObject(tent);
+ assert(Math.min(Math.abs(bounds.min.x),Math.abs(bounds.max.x))>FIELD.width/2+2);
+ assert(Math.max(Math.abs(bounds.min.x),Math.abs(bounds.max.x))<32.12);
+ assert(tent.children.some(mesh=>mesh.material.color.getHex()===0x1764ba));
+}
+assert.equal(sidelines.group.children.filter(mesh=>mesh.isInstancedMesh).length,4);
+sideGame.line=9;sideGame.goal=6;
+const unchanged=JSON.stringify(sideGame);
+sidelines.update(.1,sideGame);
+assert.deepEqual(crew.chainCrew.map(person=>person.root.position.z),[9.48,16,6]);
+assert.equal(crew.chain.position.z,11);
+assert.equal(crew.chain.scale.z,10);
+assert.equal(JSON.stringify(sideGame),unchanged);
+sideGame.offense=1;sideGame.viewDirection=1;sideGame.line=-19;sideGame.goal=-13;
+sidelines.update(.2,sideGame);
+assert.deepEqual(crew.chainCrew.slice(1).map(person=>person.root.position.z),[-23,-13]);
+
+sideGame.actors[5].x=-23;sideGame.actors[5].z=22;
+assert(injuryTraining(sideGame));
+sidelines.update(.3,sideGame);
+sidelines.update(.8,sideGame);
+const trainers=crew.people.filter(person=>person.role==='Athletic trainer');
+assert.equal(trainers.filter(person=>!person.root.position.equals(person.home)).length,1);
+sidelines.update(1,sideGame,true);
+assert(trainers.every(person=>person.root.position.equals(person.home)));
+sidelines.update(3,sideGame);
+assert(trainers.every(person=>person.root.position.equals(person.home)),'old injury notices do not call staff out every play');
+dispose(sidelines.group);
+console.log('Both sideline crews, blue tents, first-down chains, and visual-only injury response passed.');
