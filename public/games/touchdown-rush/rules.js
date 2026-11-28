@@ -5,8 +5,9 @@ import {normalizeWeather,rainSpread} from './weather.js?v=seasons1';
 import {specialTeamUnit} from './personnel.js?v=specialists1';
 import {RUN_PLAYS,SCRIMMAGE_PLAYS,routePoint,runLane,playById,teamPlaybook,cpuPlay,OFFENSE_FORMATION} from './playbook.js?v=playdiagram1';
 export {PLAYS,RUN_PLAYS,SCRIMMAGE_PLAYS,routePoint,runLane,playForKey,playById} from './playbook.js?v=playdiagram1';
-import {GOALPOST,KICK_CLEARANCE,KICK_DROP,POINTS_TO_WIN,kickVelocity,kickPosition,goalCrossing,kickIsGood,kickDistance} from './kicking.js?v=placekicks1';
-export {kickDistance} from './kicking.js?v=placekicks1';
+import {REGULATION_SECONDS,gameClockRunning} from './clock.js?v=tvclock1';
+import {GOALPOST,KICK_CLEARANCE,KICK_DROP,kickVelocity,kickPosition,goalCrossing,kickIsGood,kickDistance} from './kicking.js?v=tvclock1';
+export {kickDistance} from './kicking.js?v=tvclock1';
 import {DEFENSIVE_PLAYS,CPU_DEFENSE_CALL_SECONDS,defensiveAlignment,zoneTarget} from './defense.js?v=defense1';
 export {DEFENSIVE_PLAYS,CPU_DEFENSE_CALL_SECONDS,defenseForKey} from './defense.js?v=defense1';
 export const TEAM_SIZE=11;
@@ -45,7 +46,7 @@ const roundYards=n=>Math.round(n*10)/10;
 export function createGame(difficulty='pro',options={}){
  const names=Array(TEAM_SIZE*2).fill('');
  if(!DIFFICULTIES[difficulty])difficulty='pro';
- const g={difficulty,actors:names.map((name,i)=>({id:i,name,team:i<TEAM_SIZE?0:1,x:0,z:0,vx:0,vz:0,yaw:0,moving:0,stamina:100,juke:0,cooldown:0,role:''})),offense:0,line:30,goal:20,down:1,scores:[0,0],clock:180,phase:'ready',phaseTime:0,playTime:0,play:'deep',carrier:0,control:0,selected:1,ball:null,passResult:null,passSequence:0,event:'YOUR BALL',detail:'Pick a play. Gain 10 yards for a first down.',stats:{passes:0,passAttempts:0,incompletions:0,interceptions:0,interceptionsThrown:0,tackles:0,touchdowns:0},ended:false};
+ const g={difficulty,actors:names.map((name,i)=>({id:i,name,team:i<TEAM_SIZE?0:1,x:0,z:0,vx:0,vz:0,yaw:0,moving:0,stamina:100,juke:0,cooldown:0,role:''})),offense:0,line:30,goal:20,down:1,scores:[0,0],clock:REGULATION_SECONDS,clockRunsBetweenPlays:false,overtime:false,phase:'ready',phaseTime:0,playTime:0,play:'deep',carrier:0,control:0,selected:1,ball:null,passResult:null,passSequence:0,event:'YOUR BALL',detail:'Pick a play. Gain 10 yards for a first down.',stats:{passes:0,passAttempts:0,incompletions:0,interceptions:0,interceptionsThrown:0,tackles:0,touchdowns:0},ended:false};
  if(options.teamIds)g.teamIds=options.teamIds.slice();
  g.weather=normalizeWeather(options.weather);g.teamNames=options.teamNames||['Dallas Cowboys','Kansas City Chiefs'];g.teamRosters=options.teamRosters||[teamRoster('dallas-cowboys'),teamRoster('kansas-city-chiefs')];g.offenseNumbers=options.offenseNumbers||[null,null];g.playerTraits=options.playerTraits!==false;initMedical(g,options);lineup(g);return g;
 }
@@ -83,7 +84,8 @@ export function chooseDefense(g,play,team=0){
  alignDefense(g);
  return true;
 }
-export function lineup(g){
+export function lineup(g,carryClock=false){
+ g.clockRunsBetweenPlays=carryClock;
  const d=direction(g.offense),o=g.offense*TEAM_SIZE;
  // Fronts vary between downs. Wide fronts leave room inside; pinched fronts
  // invite a cut outside. Every defender remains an ordinary, solid player.
@@ -133,24 +135,31 @@ export function strikePlaceKick(g,aim=g.placeKick?.aim,power=g.placeKick?.power)
  const stats=g.statsByTeam?.[g.offense]||(g.offense===0?g.stats:null);if(stats){const key=p.kind==='extraPoint'?'extraPointAttempts':'fieldGoalAttempts';stats[key]=(stats[key]||0)+1;}return true;
 }
 export function practicePlaceKicks(g){if(g.multiplayer)return false;g.practiceKicks=true;g.offense=0;g.line=-28;g.goal=-38;lineup(g);return beginPlaceKick(g);}
-function finishMatch(g){if(g.practiceKicks||(!g.scores.some(s=>s>=POINTS_TO_WIN)&&!(g.clock<=0&&g.scores[0]!==g.scores[1])))return false;g.ended=true;g.phase='finished';g.event=g.teamNames[g.scores[0]>g.scores[1]?0:1].toUpperCase()+' WIN!';g.detail='Final score: '+g.teamNames[0]+' '+g.scores[0]+' – '+g.teamNames[1]+' '+g.scores[1];return true;}
+function finishMatch(g){
+ if(g.practiceKicks||g.clock>0||g.pendingTry)return false;
+ if(g.scores[0]===g.scores[1]){g.overtime=true;return false;}
+ g.ended=true;g.phase='finished';g.clockRunsBetweenPlays=false;
+ g.event=g.teamNames[g.scores[0]>g.scores[1]?0:1].toUpperCase()+' WIN!';
+ g.detail='Final score: '+g.teamNames[0]+' '+g.scores[0]+' – '+g.teamNames[1]+' '+g.scores[1];
+ return true;
+}
 function finishPlaceKick(g,good){
  completeMedicalPlay(g,'kick');
  const p=g.placeKick,extra=p.kind==='extraPoint',stats=g.statsByTeam?.[g.offense]||(g.offense===0?g.stats:null),cross=goalCrossing(g.ball);
  if(good){g.scores[g.offense]+=extra?1:3;if(stats){const key=extra?'extraPoints':'fieldGoals';stats[key]=(stats[key]||0)+1;}}
  g.event=good?(extra?'EXTRA POINT GOOD!':'FIELD GOAL GOOD!'):cross.y<=GOALPOST.crossbar+KICK_CLEARANCE+1e-6?'NO GOOD · SHORT':cross.x*(-p.direction)<0?'NO GOOD · WIDE LEFT':'NO GOOD · WIDE RIGHT';
  g.detail=(good?(extra?'One extra point!':'Three points! '+p.distance+'-yard field goal.'):'No points this time.')+(g.practiceKicks?' Try another kick in a moment.':extra||good?' Kickoff is next.':' The other team takes possession.');
- g.ball.finished=true;g.ball.y=Math.max(.15,g.ball.y);g.phase='dead';g.phaseTime=0;g.pendingTry=false;g.pendingKickoff=extra||good;
+ g.ball.finished=true;g.ball.y=Math.max(.15,g.ball.y);g.phase='dead';g.phaseTime=0;g.clockRunsBetweenPlays=false;g.pendingTry=false;g.pendingKickoff=extra||good;
  g.nextOffense=1-g.offense;const nextD=direction(g.nextOffense);g.nextLine=g.ball.from.z*nextD<-30?-nextD*30:clamp(g.ball.from.z,-49,49);g.nextDown=1;g.nextGoal=g.nextLine+nextD*10;finishMatch(g);
 }
 function stepPlaceKick(g,dt){
  const p=g.placeKick;if(g.phase==='placekick-aim'){if(!g.multiplayer&&g.offense===1&&g.phaseTime>1.8){const error=((g.down+g.scores[0]+g.scores[1])%5-2)*.035;strikePlaceKick(g,p.aim+error,Math.min(1,.68+p.distance*.003));}return;}
- const b=g.ball;b.elapsed+=dt;if(p.kind==='fieldGoal'&&!g.practiceKicks)g.clock=Math.max(0,g.clock-dt);Object.assign(b,kickPosition(b,b.elapsed));
+ const b=g.ball;b.elapsed+=dt;Object.assign(b,kickPosition(b,b.elapsed));
  const runup=clamp((b.elapsed+.32)/.32,0,1),a=g.actors[p.kicker];a.x=p.from.x-2*p.direction*(1-runup);a.z=p.from.z-p.direction*(2.6*(1-runup)+.45);a.moving=runup<1?6:0;
  if(b.elapsed>=0&&((b.z-b.goalZ)*p.direction>=0||b.y<=0||b.elapsed>6)){const good=(b.z-b.goalZ)*p.direction>=0&&kickIsGood(b);if(good)Object.assign(b,goalCrossing(b));finishPlaceKick(g,good);}
 }
 function kick(g,kind){
- g.finishContact=null;g.finishAttempted=false;
+ g.finishContact=null;g.finishAttempted=false;g.clockRunsBetweenPlays=false;
  const team=g.offense,d=direction(team),receivingTeam=1-team,returner=receivingTeam*TEAM_SIZE+1,kicker=team*TEAM_SIZE;
  startMedicalPlay(g);assignSpecialTeams(g,kind);
  g.placeKick=null;g.scramble=null;g.pendingTry=false;
@@ -162,10 +171,10 @@ function kick(g,kind){
  g.event=kind==='punt'?'PUNT!':'KICKOFF!';g.detail=g.actors[kicker].name+' #'+g.actors[kicker].jerseyNumber+' '+(kind==='punt'?'punts':'kicks')+' to '+r.name+' #'+r.jerseyNumber+'. Catch automatically — then sprint for the end zone!';return true;
 }
 function stepKick(g,dt){
- const b=g.ball,d=direction(g.offense);b.elapsed+=dt;g.clock=Math.max(0,g.clock-dt);const t=clamp(b.elapsed/b.duration,0,1);b.x=b.from.x+(b.to.x-b.from.x)*t;b.z=b.from.z+(b.to.z-b.from.z)*t;b.y=1+Math.sin(t*Math.PI)*(b.kind==='punt'?16:13);
+ const b=g.ball,d=direction(g.offense);b.elapsed+=dt;const t=clamp(b.elapsed/b.duration,0,1);b.x=b.from.x+(b.to.x-b.from.x)*t;b.z=b.from.z+(b.to.z-b.from.z)*t;b.y=1+Math.sin(t*Math.PI)*(b.kind==='punt'?16:13);
  for(const a of g.actors){if(a.id===b.target)continue;const tx=clamp(b.to.x+(a.id%TEAM_SIZE-5)*2.5,-24,24),tz=a.team===g.offense?b.to.z-d*10:b.to.z+d*(5+(a.id%3)*2);move(a,tx,tz,a.team===g.offense?6:4.8,dt)}
  if(t<1)return;const kind=b.kind,receivingTeam=b.receivingTeam,returner=b.target,touchback=Math.abs(b.to.z)>=50;g.offense=receivingTeam;g.line=touchback?-direction(receivingTeam)*30:b.to.z;g.goal=g.line+direction(receivingTeam)*10;g.down=1;g.ball=null;g.playTime=g.phaseTime=0;
- if(touchback){completeMedicalPlay(g,'touchback');lineup(g);g.event='TOUCHBACK';g.detail=g.teamNames[receivingTeam]+' start at their 20-yard line.';return}
+ if(touchback){completeMedicalPlay(g,'touchback');lineup(g);g.event='TOUCHBACK';g.detail=g.teamNames[receivingTeam]+' start at their 20-yard line.';finishMatch(g);return}
  g.carrier=returner;g.actors[returner].x=b.to.x;g.actors[returner].z=b.to.z;g.actors[returner].juke=1.1;g.phase='live';g.play='return';g.returnPlay={kind,start:b.to.z,team:receivingTeam};g.control=receivingTeam===0?returner:closestDefender(g);if(g.multiplayer){g.controls[receivingTeam]=returner;g.controls[1-receivingTeam]=closestDefender(g,1-receivingTeam);g.control=g.controls[0]}
  const stats=g.statsByTeam?.[receivingTeam]||(receivingTeam===0?g.stats:null);if(stats)stats.returns=(stats.returns||0)+1;g.event=kind==='punt'?'PUNT RETURN!':'KICK RETURN!';g.detail='Ball caught! Run it back · Shift to sprint · Space to juke. A return touchdown scores six!';
 }
@@ -325,7 +334,11 @@ export function attemptTackle(g,defender){
  return stopTackle(g,defender);
 }
 export function endPlay(g,reason,tackler=null){
- if(g.ended||g.phase==='dead')return;g.finishContact=null;completeMedicalPlay(g,reason,tackler);const a=g.actors[g.carrier],d=direction(g.offense);g.phase='dead';g.phaseTime=0;g.ball=null;a.hurdle=0;
+ if(g.ended||g.phase==='dead')return;
+ const medicalRevision=g.medical?.revision;
+ g.finishContact=null;completeMedicalPlay(g,reason,tackler);
+ const injuryTimeout=g.medical?.revision!==medicalRevision&&g.medical?.notice?.type==='injury';
+ const a=g.actors[g.carrier],d=direction(g.offense);g.phase='dead';g.phaseTime=0;g.ball=null;a.hurdle=0;
  g.tacklePose=tackler&&(reason==='tackle'||reason==='sack')?{carrier:a.id,tackler:tackler.id}:null;
  g.nextOffense=g.offense;g.nextLine=clamp(a.z,-49,49);g.nextDown=g.down+1;g.nextGoal=g.goal;
  const returnPlay=g.returnPlay;
@@ -349,8 +362,9 @@ export function endPlay(g,reason,tackler=null){
   if((g.nextLine-g.goal)*d>=-.05){g.nextDown=1;g.nextGoal=g.nextLine+d*10;g.event='FIRST DOWN!';g.detail='A fresh set of four downs. Keep the drive alive!'}
   else if(g.nextDown>4){g.nextOffense=1-g.offense;g.nextDown=1;g.nextGoal=g.nextLine+direction(g.nextOffense)*10;g.event=reason==='incomplete'?'INCOMPLETE · TURNOVER ON DOWNS':'TURNOVER ON DOWNS';g.detail='Four tries used. The other team takes the ball.'}
  }
+ g.clockRunsBetweenPlays=!returnPlay&&!injuryTimeout&&g.nextOffense===g.offense&&(reason==='tackle'||reason==='sack');
  g.returnPlay=null;
- if(reason!=='touchdown')finishMatch(g);
+ finishMatch(g);
 }
 // Rate the best passing option with the same coverage and route checks the
 // player sees. An escape lane scores its narrowest point, not just its exit.
@@ -449,15 +463,28 @@ function callCpuOffense(g){
 }
 
 export function step(g,input,dt){
- if(g.ended)return;g.phaseTime+=dt;
+ if(g.ended)return;
+ g.phaseTime+=dt;
+ if(gameClockRunning(g))g.clock=Math.max(0,g.clock-dt);
  if(['placekick-aim','placekick-flight'].includes(g.phase)){stepPlaceKick(g,dt);return;}
- if(g.phase==='kick'){stepKick(g,dt);return}
- if(g.phase==='ready'){
-  if(!g.multiplayer&&g.offense===1&&g.phaseTime>=CPU_DEFENSE_CALL_SECONDS)callCpuOffense(g);
+ if(g.phase==='kick'){stepKick(g,dt);return;}
+ if(g.phase==='ready'||g.phase==='dead'){
+  if(g.clock<=0&&finishMatch(g))return;
+  if(g.phase==='ready'){
+   if(!g.multiplayer&&g.offense===1&&g.phaseTime>=CPU_DEFENSE_CALL_SECONDS)callCpuOffense(g);
+   return;
+  }
+  if(g.phaseTime<=2.5)return;
+  if(g.practiceKicks){practicePlaceKicks(g);return;}
+  if(g.pendingTry){beginPlaceKick(g,'extraPoint');return;}
+  if(g.pendingKickoff){kickoff(g);return;}
+  g.offense=g.nextOffense;g.line=g.nextLine;g.down=g.nextDown;g.goal=g.nextGoal;
+  lineup(g,g.clockRunsBetweenPlays===true);
+  g.event=g.offense===0?'YOUR BALL':'DEFEND YOUR END ZONE';
+  g.detail=g.offense===0?'Pick a play to snap the ball.':g.teamNames[1]+' are calling a play. Get ready!';
   return;
  }
- if(g.phase==='dead'){if(g.phaseTime>2.5){if(g.practiceKicks){practicePlaceKicks(g);return;}if(g.pendingTry){beginPlaceKick(g,'extraPoint');return;}if(g.pendingKickoff){kickoff(g);return}g.offense=g.nextOffense;g.line=g.nextLine;g.down=g.nextDown;g.goal=g.nextGoal;lineup(g);g.event=g.offense===0?'YOUR BALL':'DEFEND YOUR END ZONE';g.detail=g.offense===0?'Pick a play to snap the ball.':g.teamNames[1]+' are calling a play. Get ready!'}return}
- g.clock=Math.max(0,g.clock-dt);g.playTime+=dt;ageBlocks(g,dt);const cfg=DIFFICULTIES[g.difficulty],call=defenseCall(g),d=direction(g.offense),o=g.offense*TEAM_SIZE,f=(1-g.offense)*TEAM_SIZE,carrier=g.actors[g.carrier],blockers=blockingUnit(g),defenders=g.actors.slice(f,f+TEAM_SIZE),targets=blockAssignments(g,blockers,defenders),before=g.actors.map(a=>({x:a.x,z:a.z})),run=RUN_PLAYS[g.play];
+ g.playTime+=dt;ageBlocks(g,dt);const cfg=DIFFICULTIES[g.difficulty],call=defenseCall(g),d=direction(g.offense),o=g.offense*TEAM_SIZE,f=(1-g.offense)*TEAM_SIZE,carrier=g.actors[g.carrier],blockers=blockingUnit(g),defenders=g.actors.slice(f,f+TEAM_SIZE),targets=blockAssignments(g,blockers,defenders),before=g.actors.map(a=>({x:a.x,z:a.z})),run=RUN_PLAYS[g.play];
  for(const a of g.actors){a.juke=Math.max(0,a.juke-dt);a.hurdle=Math.max(0,(a.hurdle||0)-dt);a.cooldown=Math.max(0,a.cooldown-dt);a.moving=0}
  for(const control of g.multiplayer?g.controls:[g.control]){const user=g.actors[control],controls=typeof input==='function'?input(user.team):input;let ix=controls.x||0,iz=controls.z||0,l=Math.max(1,Math.hypot(ix,iz));ix/=l;iz/=l;const sprint=controls.sprint&&user.stamina>0&&Math.hypot(ix,iz)>.1;user.stamina=clamp(user.stamina+(sprint?-22:17)*dt,0,100);const speed=cfg.playerSpeed*(sprint?1.28:1)*(user.juke>0?1.2:1);
  if(g.phase==='live'||g.offense===1||(g.multiplayer&&user.team!==g.offense)){const movePlayer=user.team===g.offense?move:moveDefender;movePlayer(user,user.x+ix*10,user.z+iz*10,speed*(run&&user.id===g.carrier?1.06:1),dt,blockers);}}

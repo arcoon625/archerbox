@@ -1,13 +1,14 @@
 import * as THREE from '../../vendor/three.module.js';
+import {gameClockLabel,gameClockRunning} from './clock.js?v=tvclock1';
 import {teamLogoImage,drawTeamLogo} from './team-branding.js?v=creators1';
 
 export function scoreboardState(game,homeIndex=0){
  const g=game||{},scores=g.scores||[0,0],offense=g.offense??0,d=g.viewDirection??(offense===0?-1:1),line=g.line??30,goal=g.goal??20;
- const seconds=Math.max(0,Math.ceil(g.clock??180)),down=Math.max(1,Math.min(4,g.down??1));
- return {scores,homeIndex,offense,clock:g.practiceKicks?'PRACTICE':g.injuryTraining?'TRAINING':g.ended?'FINAL':seconds===0?'OT':Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'),
+ const down=Math.max(1,Math.min(4,g.down??1));
+ return {scores,homeIndex,offense,clock:gameClockLabel(g),running:gameClockRunning(g),
   down:['','1ST','2ND','3RD','4TH'][down],toGo:goal*d>=50?'GOAL':String(Math.max(0,Math.ceil((goal-line)*d))),
   ballOn:line===0?'50':(line*d<0?'OWN ':'OPP ')+Math.round(50-Math.min(50,Math.abs(line))),
-  status:g.placeKick?(g.placeKick.kind==='extraPoint'?'EXTRA POINT':g.placeKick.distance+' YARD FIELD GOAL'):g.returnPlay?'RETURN':g.phase==='ready'?'READY TO SNAP':g.phase==='dead'?'END OF PLAY':g.phase==='finished'?'FINAL':g.event||'FIRST TO 21 · 11 VS 11'};
+  status:g.placeKick?(g.placeKick.kind==='extraPoint'?'EXTRA POINT':g.placeKick.distance+' YARD FIELD GOAL'):g.returnPlay?'RETURN':g.phase==='ready'?'READY TO SNAP':g.phase==='dead'?'END OF PLAY':g.phase==='finished'?'FINAL':g.event||'15-MINUTE REGULATION · 11 VS 11'};
 }
 export function makeScoreboard(teams,homeIndex,isDisposed){
  if(typeof document==='undefined')return {texture:null,context:null,logos:[],revision:0};
@@ -29,7 +30,7 @@ export function drawScoreboard(bowl,game){
   if(s.offense===i){c.fillStyle='#ffe298';c.beginPath();c.moveTo(x+170,414);c.lineTo(x+190,404);c.lineTo(x+190,424);c.closePath();c.fill();c.font='bold 17px Arial';c.fillText('POSSESSION',x+277,421);}
  }
  c.fillStyle='#000508';c.fillRect(546,80,444,357);c.fillStyle='#9baeb5';c.font='bold 21px Arial';c.textAlign='center';c.fillText('GAME CLOCK',768,132);
- c.fillStyle='#ffce6b';c.font='bold '+(s.clock.length>5?'59':'112')+'px monospace';c.fillText(s.clock,768,263,420);c.font='bold 20px Arial';c.fillStyle='#a3b7bb';c.fillText('ARCHERBOX 2026',768,344);c.font='18px Arial';c.fillText('FIRST TO 21',768,385);
+ c.fillStyle='#ffce6b';c.font='bold '+(s.clock.length>5?'59':'112')+'px monospace';c.fillText(s.clock,768,263,420);c.font='bold 20px Arial';c.fillStyle='#a3b7bb';c.fillText('ARCHERBOX 2026',768,344);c.font='18px Arial';c.fillText(s.running?'CLOCK RUNNING':s.clock==='OT'?'OVERTIME':'15-MINUTE REGULATION',768,385);
  const values=[['DOWN',s.down],['TO GO',s.toGo],['BALL ON',s.ballOn],['BALL',teams[s.offense]?.mark||teams[s.offense]?.shortName||'HOME']];
  values.forEach(([label,value],i)=>{const x=24+i*378;c.fillStyle='#1a2830';c.fillRect(x,454,354,112);c.fillStyle='#91a7b1';c.font='bold 18px Arial';c.fillText(label,x+177,482);c.fillStyle='#f4f6e8';c.font='bold 49px monospace';c.fillText(value,x+177,543,330);});
  c.fillStyle='#d1cbaa';c.font='bold 22px Arial';c.fillText(String(s.status).toUpperCase(),768,612,1450);

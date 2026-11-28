@@ -22,7 +22,7 @@ function convert(g){advance(g,2.6);assert.equal(g.phase,'placekick-aim');strikeP
  for(const invalid of ['','-1','100','1.5','1e1','hello'])assert.throws(()=>jerseyNumber(invalid));
  const originals=defaultNumbers(),swapped=captainNumber(originals,7);assert.equal(swapped[0],7);assert.equal(swapped[1],12);assert.equal(new Set(swapped).size,11);assert.equal(originals[0],12);
  assert.equal(captainNumber(originals,99)[0],99);assert.throws(()=>rosterNumbers([1,2]));assert.throws(()=>rosterNumbers(Array(11).fill(7)));assert.deepEqual(rosterNumbers(Array.from({length:11},(_,i)=>i)),Array.from({length:11},(_,i)=>i));
- const game=createGame('rookie',{teamNames:['Dallas Cowboys','Kansas City Chiefs']});game.scores[0]=14;snap(game,'run');game.actors[5].z=-51;step(game,{},.01);convert(game);assert.equal(game.event,'DALLAS COWBOYS WIN!');assert(game.detail.includes('Kansas City Chiefs'));
+ const game=createGame('rookie',{teamNames:['Dallas Cowboys','Kansas City Chiefs']});game.scores[0]=14;game.clock=.01;snap(game,'run');game.actors[5].z=-51;step(game,{},.01);convert(game);assert.equal(game.event,'DALLAS COWBOYS WIN!');assert(game.detail.includes('Kansas City Chiefs'));
  const cpu=createGame('rookie',{teamNames:['Seattle Seahawks','Buffalo Bills']});cpu.offense=1;cpu.line=-30;lineup(cpu);snap(cpu,'run');cpu.actors[cpu.carrier].z=51;step(cpu,{},.01);assert.equal(cpu.event,'BUFFALO BILLS TOUCHDOWN');
 }
 {
@@ -39,7 +39,7 @@ function convert(g){advance(g,2.6);assert.equal(g.phase,'placekick-aim');strikeP
  const scores=[];for(const mode of ['rookie','pro','allstar']){const g=createGame(mode);snap(g,'deep');throwPass(g,1);advance(g,10,{z:-1,sprint:true});scores.push(g.scores[0])}
  assert.equal(scores[0],6);assert.equal(scores[1],0);assert.equal(scores[2],0,'elite defense stops the old straight pass-and-sprint touchdown');
  for(const mode of ['rookie','pro','allstar'])for(const play of ['deep','slant','run']){
-  const g=createGame(mode);g.offense=1;g.line=-30;g.goal=-20;lineup(g);advance(g,CPU_DEFENSE_CALL_SECONDS+.1);assert.equal(g.phase,'live');advance(g,8);for(const a of g.actors){assert(Number.isFinite(a.x)&&Number.isFinite(a.z));assert(Math.abs(a.x)<=25.3&&Math.abs(a.z)<=58)}assert(g.clock<180,'CPU plays advance the match');
+  const g=createGame(mode);g.offense=1;g.line=-30;g.goal=-20;lineup(g);advance(g,CPU_DEFENSE_CALL_SECONDS+.1);assert.equal(g.phase,'live');advance(g,8);for(const a of g.actors){assert(Number.isFinite(a.x)&&Number.isFinite(a.z));assert(Math.abs(a.x)<=25.3&&Math.abs(a.z)<=58)}assert(g.clock<900,'CPU plays advance the match');
  }
 }
 {
@@ -63,7 +63,7 @@ function convert(g){advance(g,2.6);assert.equal(g.phase,'placekick-aim');strikeP
  switchDefender(g);const c=g.actors[g.control],r=g.actors[g.carrier];c.x=r.x;c.z=r.z;c.cooldown=0;r.juke=0;action(g);assert.equal(g.phase,'dead');assert.equal(g.stats.tackles,1);
 }
 {
- const g=createGame('rookie');g.scores[0]=14;snap(g,'run');g.actors[g.carrier].z=-50.2;advance(g,.01);assert(!g.ended);convert(g);assert(g.ended);assert.equal(g.scores[0],21);assert.equal(g.phase,'finished');
+ const g=createGame('rookie');g.scores[0]=14;snap(g,'run');g.actors[g.carrier].z=-50.2;advance(g,.01);assert(!g.ended);convert(g);assert(!g.ended);assert.equal(g.scores[0],21);assert.equal(g.phase,'dead');
  const overtime=createGame('rookie');overtime.clock=.01;snap(overtime,'run');advance(overtime,.02);endPlay(overtime,'tackle');assert(!overtime.ended);advance(overtime,3);snap(overtime,'run');overtime.actors[overtime.carrier].z=direction(overtime.offense)*51;advance(overtime,.01);convert(overtime);assert(overtime.ended);
  const lead=createGame('rookie');lead.scores[0]=6;lead.clock=.01;snap(lead,'run');advance(lead,.02);endPlay(lead,'tackle');assert(lead.ended);
 }

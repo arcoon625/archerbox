@@ -34,7 +34,7 @@ export function readyPlayer(room,user,raw,now){if(isKart(room)){readyKart(room,u
  room.startAt=now+4000;room.updatedAt=now;room.status='countdown';
 }
 function restore(room){const g=room.match;if(room.game==='color-rush'){g.random=color.rng(g.randomState??room.seed);}if(room.game==='hide-and-seek'){g.map=hide.MAPS[room.track];for(const a of g.actors)a.visited=new Set(a.visited);g.rng=()=>.5;}if(room.game==='touchdown-rush')g.stats=g.statsByTeam[0];}
-export function tickRoom(room,now){if(isKart(room))return tickKartRoom(room,now);if(['left','finished'].includes(room.status))return;if(now-room.created>(room.game==='mini-golf'?60:15)*60000||room.players.some(p=>now-p.seen>60000)){room.status='left';room.message='A friend disconnected. Invite them for another match.';return;}if(room.status==='waiting')return;if(now<room.startAt){room.status='countdown';room.updatedAt=now;return;}room.status='playing';
+export function tickRoom(room,now){if(isKart(room))return tickKartRoom(room,now);if(['left','finished'].includes(room.status))return;if(now-room.created>(['mini-golf','touchdown-rush'].includes(room.game)?60:15)*60000||room.players.some(p=>now-p.seen>60000)){room.status='left';room.message='A friend disconnected. Invite them for another match.';return;}if(room.status==='waiting')return;if(now<room.startAt){room.status='countdown';room.updatedAt=now;return;}room.status='playing';
  if(room.game==='mini-golf'){
   const elapsed=Math.max(0,Math.min(.4,(now-Math.max(room.updatedAt,room.startAt))/1000));
   advanceGolf(room.match,elapsed);

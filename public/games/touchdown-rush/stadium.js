@@ -1,7 +1,7 @@
 import * as THREE from '../../vendor/three.module.js';
 import {SIDELINE} from './field.js?v=sidelinedetail1';
 import {fanLogoTexture} from './team-branding.js?v=creators1';
-import {makeScoreboard,drawScoreboard} from './scoreboard.js?v=creators1';
+import {makeScoreboard,drawScoreboard} from './scoreboard.js?v=tvclock1';
 
 // The stands and crowd are cosmetic. Instancing keeps thousands of spectators
 // inexpensive, and the crowd's motion stays on the GPU rather than game actors.

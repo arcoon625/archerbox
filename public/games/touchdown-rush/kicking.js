@@ -3,7 +3,6 @@
 export const GOALPOST={z:60,halfWidth:3.083,crossbar:3.333,uprightHeight:7,barRadius:.075,ballRadius:.13};
 export const KICK_DROP=8;
 export const KICK_CLEARANCE=GOALPOST.barRadius+GOALPOST.ballRadius;
-export const POINTS_TO_WIN=21;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function kickVelocity(direction,aim,power,weather){
  const p=clamp(Number.isFinite(power)?power:.8,0,1),a=clamp(Number.isFinite(aim)?aim:0,-1,1)*.23,angle=.55,speed=Math.sqrt((12+p*70)*9.8/Math.sin(2*angle)),horizontal=speed*Math.cos(angle);

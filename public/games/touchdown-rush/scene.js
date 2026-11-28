@@ -1,6 +1,6 @@
 import * as THREE from '../../vendor/three.module.js';
 import {GOALPOST} from './kicking.js?v=placekicks1';
-import {makeStadiumBowl,updateStadiumBowl} from './stadium.js?v=sidelinedetail1';
+import {makeStadiumBowl,updateStadiumBowl} from './stadium.js?v=tvclock1';
 import {makeSideline} from './sideline.js?v=sidelinedetail1';
 import {makeField} from './field.js?v=sidelinedetail1';
 export const STADIUMS=[{name:'Sunday Field',tag:'SUNSHINE & GRASS',sky:0xb6d4e3,grass:0x3c8247,accent:0x284e74},{name:'Friday Lights',tag:'NIGHT GAME',sky:0x111c32,grass:0x286b49,accent:0x7c86b8},{name:'Harbor Stadium',tag:'BY THE WATER',sky:0xb7dce5,grass:0x41816d,accent:0x2c7789}];

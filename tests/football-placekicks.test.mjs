@@ -21,14 +21,14 @@ for(const team of [0,1]){
  for(const d of [-1,1]){const b={from:{x:0,z:d*20},goalZ:d*GOALPOST.z,...kickVelocity(d,0,.8)},cross=goalCrossing(b);assert(Math.abs(cross.z-b.goalZ)<1e-9);assert(cross.y>GOALPOST.crossbar);assert(kickIsGood(b));b.from.x=GOALPOST.halfWidth;assert(!kickIsGood(b),'crossing outside the inner upright fails');}
  const edge={from:{x:0,z:0},goalZ:60,vx:0,vz:20,vy:(GOALPOST.crossbar+KICK_CLEARANCE-.28+4.9*9)/3};assert(!kickIsGood(edge),'a ball touching the crossbar is not a clear kick');edge.vy+=.001;assert(kickIsGood(edge));edge.from.x=GOALPOST.halfWidth-KICK_CLEARANCE+.001;assert(!kickIsGood(edge),'the whole ball must pass inside the upright');
 }
-// All scoring paths finish a 21-point game or settle an expired-clock result.
+// Scoring paths keep regulation running and settle expired-clock results.
 {
- const g=setup(0);g.scores[0]=18;beginPlaceKick(g);strikePlaceKick(g,0,.8);fly(g);assert.equal(g.scores[0],21);assert(g.ended);
- const h=setup(0);h.scores[0]=14;touchdown(h);assert.equal(h.scores[0],20);assert(!h.ended);advance(h,2.6);strikePlaceKick(h,0,.8);fly(h);assert.equal(h.scores[0],21);assert(h.ended);
+ const g=setup(0);g.scores[0]=18;beginPlaceKick(g);strikePlaceKick(g,0,.8);fly(g);assert.equal(g.scores[0],21);assert(!g.ended);
+ const h=setup(0);h.scores[0]=14;touchdown(h);assert.equal(h.scores[0],20);assert(!h.ended);advance(h,2.6);strikePlaceKick(h,0,.8);fly(h);assert.equal(h.scores[0],21);assert(!h.ended);
  const last=setup(0);last.clock=0;last.scores[1]=7;touchdown(last);assert(!last.ended,'the extra point is still available with no time left');advance(last,2.6);strikePlaceKick(last,0,.8);fly(last);assert.deepEqual(last.scores,[7,7]);assert(!last.ended,'a tying extra point goes to overtime');
  const miss=setup(0);miss.clock=0;miss.scores[1]=7;touchdown(miss);advance(miss,2.6);strikePlaceKick(miss,1,.8);fly(miss);assert(miss.ended);assert.equal(miss.scores[0],6);
  const cpu=setup(1);cpu.down=4;advance(cpu,CPU_DEFENSE_CALL_SECONDS+.1);assert.equal(cpu.phase,'placekick-aim');advance(cpu,1.9);assert.equal(cpu.phase,'placekick-flight');fly(cpu);assert.equal(cpu.scores[1],3);
- const practice=createGame();assert(practicePlaceKicks(practice));for(let i=0;i<8;i++){strikePlaceKick(practice,0,.8);fly(practice);advance(practice,2.6);}assert.equal(practice.scores[0],24);assert(!practice.ended);assert.equal(practice.clock,180);
+ const practice=createGame();assert(practicePlaceKicks(practice));for(let i=0;i<8;i++){strikePlaceKick(practice,0,.8);fly(practice);advance(practice,2.6);}assert.equal(practice.scores[0],24);assert(!practice.ended);assert.equal(practice.clock,900);
 }
 // The server owns aim, scoring, and possession. Guest views preserve world
 // directions while remapping their kicker, holder, stats, and scoreboard.
@@ -41,4 +41,4 @@ for(const team of [0,1]){
  room.match.line=direction(team)*28;lineup(room.match);event(room,team,'play',{play:'run'});room.match.actors[room.match.carrier].z=direction(team)*51;
  const tick=()=>{const now=room.updatedAt+100;room.players.forEach(p=>p.seen=now);tickRoom(room,now);room=JSON.parse(encodeRoom(room));};tick();assert(room.celebration);assert.equal(room.match.scores[team],9);event(room,team,'skipCelebration',{},room.updatedAt);for(let i=0;i<40&&room.match.phase!=='placekick-aim';i++)tick();assert.equal(room.match.placeKick.kind,'extraPoint');event(room,1-team,'placeKick',{aim:0,power:.8});assert.equal(room.match.phase,'placekick-aim');event(room,team,'placeKick',{aim:0,power:.8});for(let i=0;i<40&&room.match.phase==='placekick-flight';i++)tick();assert.equal(room.match.scores[team],10);assert.equal(publicRoom(room,team?'b':'a').match.stats.extraPoints,1);assert(!room.celebration,'extra points do not trigger a second touchdown dance');
 }
-console.log('Place kicks passed: 3-point field goals, 1-point PATs, misses/range, both directions, real post-plane checks, CPU kicks, 21-point finishes, clock expiry/overtime, practice, and authoritative friend aiming/scoring.');
+console.log('Place kicks passed: 3-point field goals, 1-point PATs, misses/range, both directions, real post-plane checks, CPU kicks, timed finishes and overtime, practice, and authoritative friend aiming/scoring.');

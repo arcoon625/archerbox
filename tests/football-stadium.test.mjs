@@ -46,7 +46,7 @@ for(const [i,cfg] of STADIUMS.entries()){
 }
 for(const team of TEAMS){const path=new URL(teamLogoUrl(team));assert(fs.statSync(path).size>1000,'all 32 logos are bundled locally');assert.equal(fs.readFileSync(path).subarray(1,4).toString(),'PNG');}
 assert.equal(FIELD.width,160/3);assert.equal(FIELD.length,120);assert.equal(FIELD.hashInner*2*3,18.5);assert.equal(FIELD.hashLength*3,2);
-const g=createGame();let board=scoreboardState(g,1);assert.equal(board.homeIndex,1);assert.equal(board.clock,'3:00');assert.equal(board.toGo,'10');assert.equal(board.ballOn,'OWN 20');
+const g=createGame();let board=scoreboardState(g,1);assert.equal(board.homeIndex,1);assert.equal(board.clock,'15:00');assert.equal(board.toGo,'10');assert.equal(board.ballOn,'OWN 20');
 g.scores=[7,3];g.offense=1;g.line=22;g.goal=32;g.down=3;g.clock=89.2;board=scoreboardState(g,1);assert.deepEqual(board.scores,[7,3]);assert.equal(board.clock,'1:30');assert.equal(board.down,'3RD');assert.equal(board.ballOn,'OPP 28');assert.equal(board.offense,1);
 g.goal=50;assert.equal(scoreboardState(g).toGo,'GOAL');g.placeKick={kind:'extraPoint'};assert.equal(scoreboardState(g).status,'EXTRA POINT');g.ended=true;assert.equal(scoreboardState(g).clock,'FINAL');
 for(const homeSide of [0,1]){
