@@ -1,27 +1,50 @@
 import * as T from '../../vendor/three.module.js';
 import {COURT, SURFACES} from './rules.js';
+import {makeStadium} from './stadium.js?v=stadium1';
 
 const palettes=[
-  {sky:'#89c5df',fog:'#afcfdf',ground:'#628c72',fence:'#486861',accent:'#1b627a',sun:'#fff1d1'},
-  {sky:'#edb095',fog:'#eec6ab',ground:'#9c825d',fence:'#6e5142',accent:'#9c4d3d',sun:'#ffdbc2'},
-  {sky:'#93bbc9',fog:'#b3cbbd',ground:'#537b47',fence:'#4b6546',accent:'#2e604e',sun:'#eff1d6'},
+  {sky:'#89c5df',fog:'#afcfdf',ground:'#628c72',sun:'#fff0d2'},
+  {sky:'#edb095',fog:'#eec6ab',ground:'#9c825d',sun:'#ffe0c0'},
+  {sky:'#93bbc9',fog:'#b3cbbd',ground:'#537b47',sun:'#f4f0d9'},
 ];
 const seed=i=>{const n=Math.sin(i*51.78+17.6)*49741.117;return n-Math.floor(n);};
 const vec=(x,y,z)=>new T.Vector3(x,y,z);
-const hillCenters=[-31,-16,6,25,44];
+const hillCenters=[-31,-16,6,25,44],runoffDepth=34.4;
 
-function texture(surface){
-  const canvas=document.createElement('canvas');canvas.width=384;canvas.height=768;
-  const ctx=canvas.getContext('2d');
-  ctx.fillStyle=SURFACES[surface].color;ctx.fillRect(0,0,384,768);
+function texture(surface,edge=false){
+  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=1024;
+  const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,colors=SURFACES[surface];
+  ctx.fillStyle=edge?(surface===2?'#4b7146':colors.outside):colors.color;ctx.fillRect(0,0,w,h);
   if(surface===2){
-    for(let y=0;y<768;y+=64){
-      ctx.fillStyle=y%128?'#ffffff13':'#203b222b';ctx.fillRect(0,y,384,64);
+    const depth=edge?runoffDepth:COURT.baseline*2,stripe=2.15;
+    for(let i=Math.floor(-depth/2/stripe);i*stripe<depth/2;i++){
+      const y=(i*stripe+depth/2)*h/depth;
+      ctx.fillStyle=i%2?'#dfefbd16':'#152b2014';
+      ctx.fillRect(0,y,w,stripe*h/depth+.05);
+    }
+    if(!edge){
+      for(const y of [25,97,h-100,h-35]){
+        for(let x=0;x<w;x+=19){
+          const noise=seed(x+y),a=.026+noise*.063;
+          ctx.fillStyle='rgba(187,166,112,'+a+')';ctx.beginPath();
+          ctx.ellipse(x,y+noise*30,10+noise*14,3+noise*13,-.32,0,2*Math.PI);ctx.fill();
+        }
+      }
     }
   }
-  for(let i=0;i<9200;i++){
-    ctx.fillStyle=i%4?'#2020230e':'#ffffff26';
-    ctx.fillRect(seed(i)*384,seed(i+.31)*768,surface===1?2.2:.85,1.5+seed(i+.64)*3);
+  for(let i=0;i<17800;i++){
+    const light=i%4===0,x=seed(i)*w,y=seed(i+.31)*h;
+    ctx.fillStyle=light?'#fff1dd13':'#182a2815';
+    if(surface===2)ctx.fillRect(x,y,.5+seed(i+.6)*.65,1.4+seed(i+.8)*2.5);
+    else if(surface===1)ctx.fillRect(x,y,.7+seed(i+.6)*2,.8+seed(i+.8)*2);
+    else ctx.fillRect(x,y,.8+seed(i+.6)*1.4,.9+seed(i+.8)*1.3);
+  }
+  if(surface===1&&!edge){
+    for(let i=0;i<64;i++){
+      const sign=i%2?1:-1,x=100+seed(i+8)*310,y=(sign>0?h-100:0)+seed(i+.4)*100;
+      ctx.strokeStyle=i%3?'#f6bf9029':'#70382825';ctx.lineWidth=.7+seed(i+.75)*1.8;ctx.beginPath();
+      ctx.moveTo(x,y);ctx.quadraticCurveTo(x+8,y+sign*6,x+12+seed(i+.9)*22,y+sign*4);ctx.stroke();
+    }
   }
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
   return map;
@@ -38,7 +61,7 @@ function letters(label){
 
 export function makeCourt(surface){
   const look=palettes[surface],court=SURFACES[surface],scene=new T.Scene();
-  scene.background=new T.Color(look.sky);scene.fog=new T.Fog(look.fog,35,100);
+  scene.background=new T.Color(look.sky);scene.fog=new T.Fog(look.fog,43,106);
   const materials=new Map();
   const geometries={
     box:new T.BoxGeometry(),ball:new T.SphereGeometry(1,17,11),
@@ -77,16 +100,18 @@ export function makeCourt(surface){
     scene.add(mesh);
   }
 
-  const dome=new T.HemisphereLight('#e4f1ff','#8d9470',2.16);
-  const sun=new T.DirectionalLight(look.sun,2.35);
-  sun.position.set(-12,23,10);sun.castShadow=true;
-  Object.assign(sun.shadow.camera,{left:-17,right:17,top:19,bottom:-19,far:63});
-  sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.022;
-  scene.add(dome,sun);
+  const dome=new T.HemisphereLight('#e2f1ff','#686c59',1.65);
+  const sun=new T.DirectionalLight(look.sun,2.38);
+  sun.position.set(-15,20,9);sun.castShadow=true;
+  Object.assign(sun.shadow.camera,{left:-19,right:19,top:22,bottom:-22,far:69});
+  sun.shadow.mapSize.set(1536,1536);sun.shadow.normalBias=.022;sun.shadow.bias=-.00028;
+  const fill=new T.DirectionalLight('#cbdfea',.30);fill.position.set(7,9,-15);
+  scene.add(dome,sun,fill);
 
   box(scene,look.ground,0,-.36,0,133,.28,104);
-  box(scene,'#667468',0,-.19,0,16.4,.27,34.3);
-  box(scene,court.outside,0,-.052,0,16,.105,33.85).receiveShadow=true;
+  const stadium=makeStadium(surface);scene.add(stadium.root);
+  const runoff=new T.Mesh(new T.PlaneGeometry(19.78,runoffDepth),new T.MeshStandardMaterial({map:texture(surface,true),roughness:.92}));
+  runoff.rotation.x=-Math.PI/2;runoff.receiveShadow=true;scene.add(runoff);
   const green=new T.Mesh(new T.PlaneGeometry(COURT.doubles*2,COURT.baseline*2),
     new T.MeshStandardMaterial({map:texture(surface),roughness:.9}));
   green.position.y=.011;green.rotation.x=-Math.PI/2;green.receiveShadow=true;scene.add(green);
@@ -123,43 +148,8 @@ export function makeCourt(surface){
   }
   rod(scene,white,vec(0,.014,0),vec(0,COURT.net,0),.014);
 
-  const fence=[]
-  for(const x of [-8,8]){
-    for(let j=0;j<=16;j++){
-      const z=-16.8+j*1.04;
-      fence.push(x,.16,z,x,2.27,z);
-    }
-    for(let y=.24;y<2.26;y+=.22)fence.push(x,y,-16.85,x,y,0);
-    for(const z of [-16.85,-11.5,-6,0]){
-      cylinder(scene,look.fence,x,1.15,z,.052,2.3);
-    }
-    rod(scene,look.fence,vec(x,2.29,-16.85),vec(x,2.29,0),.024);
-  }
-  for(let i=0;i<=51;i++){
-    const x=-8+i*16/51;
-    fence.push(x,.15,-16.85,x,2.28,-16.85);
-  }
-  for(let y=.21;y<2.3;y+=.22)fence.push(-8,y,-16.85,8,y,-16.85);
-  for(const x of [-8,-4,0,4,8])cylinder(scene,look.fence,x,1.16,-16.87,.056,2.32);
-  rod(scene,look.fence,vec(-8,2.29,-16.85),vec(8,2.29,-16.85),.025);
-  lines(fence,look.fence,.40);
-  box(scene,look.accent,0,1.34,-16.79,9.4,1.16,.10);
-  sign(court.name.toUpperCase(),0,1.34,-16.73,8.45);
+  sign(court.name.toUpperCase(),0,.62,-17.145,9.4);
 
-  for(const x of [-7.27,7.27]){
-    box(scene,'#b7bdaf',x,.45,2.8,.53,.14,2.25,true);
-    box(scene,'#b7bdaf',x,.8,2.8,.13,.27,2.25,true);
-    for(const z of [2,3.6])box(scene,'#445654',x,.21,z,.32,.42,.11);
-    box(scene,look.accent,x,.28,5.1,.62,.52,.71,true);
-  }
-  const umpireX=-6.75;
-  box(scene,'#d9dcd1',umpireX,1.9,-.5,.7,.13,.8,true);
-  box(scene,'#dbdfd2',umpireX,2.22,-.85,.69,.54,.115,true);
-  for(const x of [umpireX-.31,umpireX+.31]){
-    rod(scene,'#536369',vec(x,0,.21),vec(x,1.91,-.67),.04);
-    rod(scene,'#536369',vec(x,0,-1.19),vec(x,1.91,-.67),.04);
-  }
-  for(let i=1;i<=5;i++)box(scene,'#637278',umpireX,.32*i,.21-.88*i/6,.61,.06,.14);
   if(surface===0){
     box(scene,'#589bae',0,-.23,-43,112,.13,48);
     box(scene,'#849681',0,-.105,-20.1,41,.15,5.2);
@@ -171,42 +161,33 @@ export function makeCourt(surface){
       const x=(i-17)*2.5,z=-34-seed(i)*15;
       box(scene,i%3?'#75b4c4':'#d8ddc6',x,-.155,z,1.7+seed(i+.1)*8,.013,.036);
     }
-    for(let row=0;row<3;row++){
-      const z=-18.7-row*.89, y=.42+row*.43;
-      box(scene,['#58787f','#526d83','#648085'][row],0,y-.25,z,18.2,.53,.83);
-      for(let i=0;i<19;i++){
-        if(seed(i+row*.72)<.29||i===9)continue;
-        const x=(i-9)*.91;
-        sphere(scene,['#72a5cb','#ecce88','#d1786c','#8aa08b'][i%4],x,y+.26,z,.19,.31,.155);
-        sphere(scene,['#e8ad85','#a57154','#c18562'][i%3],x,y+.59,z,.115,.126,.107);
-      }
-    }
   }else{
     const clay=surface===1;
-    box(scene,clay?'#ecc6a6':'#d1dfcb',0,1.48,-22.2,16,3.2,3.8);
-    const roof=box(scene,clay?'#a05b48':'#3e6759',0,3.28,-22.08,16.6,1.06,4.1);
-    roof.rotation.x=.17;
-    for(const x of [-6.4,-3.2,0,3.2,6.4]){
-      box(scene,clay?'#ae7d68':'#487784',x,1.63,-20.27,1.38,1.8,.14);
-      box(scene,'#e7e1c7',x,1.64,-20.16,.08,1.84,.08);
-      box(scene,'#e7e1c7',x,1.4,-20.16,1.45,.085,.08);
-    }
+    const clubX=-25.5,clubZ=-31;
+    box(scene,clay?'#c8aa89':'#c6d2c7',clubX,1.65,clubZ,11,3.3,4.6);
+    box(scene,clay?'#945139':'#386552',clubX,3.43,clubZ,11.5,.54,4.96);
+    for(let i=0;i<4;i++)box(scene,clay?'#6b634c':'#59766c',clubX-3.6+i*2.4,1.62,clubZ+2.33,1.23,1.32,.092);
   }
-  for(let i=0;i<19;i++){
-    const x=(i-9)*2.69,z=(surface===0?-42:-25.8)-seed(i+25)*11,h=1.5+seed(i)*3.7;
-    const base=surface===0?Math.max(.07,...hillCenters.map(center=>
+  for(let i=0;i<25;i++){
+    const x=(i-12)*2.65+(seed(i+.68)-.5)*2.0,z=(surface===0?-42:-27)-seed(i+25)*13.5,h=1.75+seed(i)*4.15;
+    const base=surface===0?Math.max(.05,...hillCenters.map(center=>
       -.37+2.6*Math.sqrt(Math.max(0,1-((x-center)/15.5)**2-((z+53)/10.2)**2)))):0;
-    cylinder(scene,'#6c6953',x,base+.63,z,.13,1.7);
-    if(surface===1)shape(scene,'cone',i%2?'#59805a':'#4d7659',x,h*.61,z,h*.21,h,.72);
-    else for(const off of [-.42,.42])sphere(scene,i%3?'#5e9869':'#73a270',x+off,base+h*.72,z,h*.37,h*.51,h*.37);
-  }
-  for(const x of [-9.1,9.1]){
-    for(const z of [-12.2,-7.9,8.5,12.3]){
-      box(scene,surface===1?'#b46e55':'#7c8f77',x,.12,z,1.02,.39,2.1,true);
-      for(const offset of [-.55,0,.52])sphere(scene,z<0?'#5a855d':'#729568',x,.48,z+offset,.51,.36,.49,true);
+    cylinder(scene,'#68634e',x,base+h*.31,z,.07+h*.013,h*.62);
+    const leaf=surface===1?['#465b4c','#596950','#68805d']:['#4b7352','#58805b','#688a5d','#7a935e'];
+    if(surface===1){
+      for(let level=0;level<3;level++){
+        const w=h*(.21-level*.035);
+        shape(scene,'cone',leaf[(i+level)%leaf.length],x,base+h*(.51+level*.18),z,w,h*.61,w*.89);
+      }
+    }else{
+      for(let crown=0;crown<4;crown++){
+        const a=crown*Math.PI/2+seed(i+.37);
+        const spread=h*(.15+seed(i+crown+.11)*.11);
+        sphere(scene,leaf[(i+crown)%leaf.length],x+Math.cos(a)*spread,base+h*(.69+seed(crown+i+.9)*.24),z+Math.sin(a)*spread,
+          h*(.20+seed(i+crown)*.093),h*(.28+seed(i+crown+.2)*.16),h*.25);
+      }
     }
   }
-
   const racketGeo=new T.TorusGeometry(.178,.018,8,36);
   function avatar(shirt, trim, skin, hair){
     const root=new T.Group();scene.add(root);
@@ -254,7 +235,8 @@ export function makeCourt(surface){
   scene.add(mark);
   const trail=Array.from({length:4},(_,i)=>sphere(scene,'#e7ee8f',0,0,0,.056-i*.01,.056-i*.01,.056-i*.01));
 
-  function update(game, target, marks){
+  function update(game, target, marks, opponent){
+    stadium.update(game,opponent);
     for(const [i,state] of game.players.entries()){
       const model=players[i], speed=Math.hypot(state.vx,state.vz);
       model.root.position.set(state.x,.006,state.z);
@@ -287,6 +269,7 @@ export function makeCourt(surface){
   function dispose(){
     const done=new Set();
     scene.traverse(item=>{
+      if(item.isInstancedMesh)item.dispose();
       for(const asset of [item.geometry,item.material?.map,item.material,item.shadow]){
         if(asset?.dispose&&!done.has(asset)){done.add(asset);asset.dispose();}
       }

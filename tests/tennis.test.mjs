@@ -105,3 +105,36 @@ test('a full match can be won through real serves, returns, and second bounces',
   assert.deepEqual(game.completed,[[6,0]]);
   assert(game.bestRally>=3);
 });
+
+test('the new stadium keeps equipment out of play and the crowd reacts to points', async () => {
+  const {Matrix4,Vector3}=await import('../public/vendor/three.module.js');
+  const {makeStadium}=await import('../public/games/tennis-rally/stadium.js');
+  for(let surface=0;surface<3;surface++){
+    const {root,update}=makeStadium(surface);
+    const game=createMatch({surface}),matrix=new Matrix4(),position=new Vector3();
+    assert(root.getObjectByName('Live stadium scoreboard'));
+    const seats=root.getObjectByName('Stadium box');
+    assert(seats.instanceMatrix.count>1600,'stadium seating uses batched models');
+    for(const mesh of root.children.filter(object=>object.name.startsWith('Courtside'))){
+      for(let i=0;i<mesh.count;i++){
+        mesh.getMatrixAt(i,matrix);position.setFromMatrixPosition(matrix);
+        assert(Math.abs(position.x)>7.4||Math.abs(position.z)>14);
+      }
+    }
+    const arms=root.getObjectByName('Spectator gestures');
+    arms.getMatrixAt(0,matrix);
+    const rest=matrix.clone();
+    update(game);
+    awardPoint(game,0,'Winner');
+    game.time=.1;
+    const before=JSON.stringify(game);
+    update(game);
+    assert.equal(JSON.stringify(game),before);
+    arms.getMatrixAt(0,matrix);
+    assert(!matrix.equals(rest));
+    game.time=2;
+    update(game);
+    arms.getMatrixAt(0,matrix);
+    assert(matrix.equals(rest));
+  }
+});
