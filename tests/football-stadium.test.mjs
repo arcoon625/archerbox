@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import {Box3,Vector3,Matrix4} from '../public/vendor/three.module.js';
 import {makeStadiumBowl,updateStadiumBowl} from '../public/games/touchdown-rush/stadium.js';
 import {STADIUMS,dispose} from '../public/games/touchdown-rush/scene.js';
+import {teamRoster} from '../public/games/touchdown-rush/rosters.js';
 import {makeSideline} from '../public/games/touchdown-rush/sideline.js';
 import {injuryTraining} from '../public/games/touchdown-rush/injuries.js';
 import {createGame} from '../public/games/touchdown-rush/rules.js';
 import {scoreboardState} from '../public/games/touchdown-rush/scoreboard.js';
-import {FIELD} from '../public/games/touchdown-rush/field.js';
+import {FIELD,SIDELINE} from '../public/games/touchdown-rush/field.js';
 import {TEAMS} from '../public/games/touchdown-rush/teams.js';
 import {teamLogoUrl} from '../public/games/touchdown-rush/team-branding.js';
 import {makeRoom,readyPlayer,publicRoom} from '../server/matches.js';
@@ -57,21 +58,33 @@ console.log('Home/away selection, all team logos, exact crowd quota, NFL field s
 
 
 // Stadium sideline people share instance buffers and follow the match only visually.
-const sidelines=makeSideline(teams,0),sideGame=createGame(),crew=sidelines.group.userData;
+const sideRosters=[teamRoster('dallas-cowboys'),teamRoster('kansas-city-chiefs')];
+const sidelines=makeSideline(teams,0,sideRosters),sideGame=createGame(),crew=sidelines.group.userData;
 for(const team of [0,1]){
  const staff=crew.people.filter(person=>person.team===team);
  for(const role of ['Head coach','Position coach','Backup player','Athletic trainer','Ball attendant','Equipment staff','Camera operator','Photographer'])assert(staff.some(person=>person.role===role));
  assert(staff.every(person=>Math.sign(person.home.x)===(team===0?-1:1)&&Math.abs(person.home.x)>FIELD.width/2+2));
+ const backups=staff.filter(person=>person.role==='Backup player');
+ assert.equal(backups.length,14);
+ assert.equal(new Set(backups.map(person=>person.number)).size,backups.length);
+ const activeNumbers=[...sideRosters[team].offense,...sideRosters[team].defense].map(player=>player.number);
+ assert(backups.every(person=>!activeNumbers.includes(person.number)));
+ assert(backups.some(person=>!person.seated));
+ assert.equal(backups.filter(person=>person.withCoach).length,3);
+ for(const player of backups.filter(person=>person.seated)){
+  assert.equal(Math.abs(player.root.position.x),SIDELINE.bench);
+  assert(Math.abs(player.body.position.y*player.root.scale.y-.665)<1e-6);
+ }
 }
 const tents=sidelines.group.children.filter(child=>child.name==='Blue medical tent');
 assert.equal(tents.length,2);
 for(const tent of tents){
  const bounds=new Box3().setFromObject(tent);
- assert(Math.min(Math.abs(bounds.min.x),Math.abs(bounds.max.x))>FIELD.width/2+2);
- assert(Math.max(Math.abs(bounds.min.x),Math.abs(bounds.max.x))<32.12);
+ assert(Math.min(Math.abs(bounds.min.x),Math.abs(bounds.max.x))>=FIELD.width/2+9);
+ assert(Math.max(Math.abs(bounds.min.x),Math.abs(bounds.max.x))<SIDELINE.wall-.25);
  assert(tent.children.some(mesh=>mesh.material.color.getHex()===0x1764ba));
 }
-assert.equal(sidelines.group.children.filter(mesh=>mesh.isInstancedMesh).length,4);
+assert.equal(sidelines.group.children.filter(mesh=>mesh.isInstancedMesh).length,6);
 sideGame.line=9;sideGame.goal=6;
 const unchanged=JSON.stringify(sideGame);
 sidelines.update(.1,sideGame);

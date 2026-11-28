@@ -1,4 +1,5 @@
 import * as THREE from '../../vendor/three.module.js';
+import {SIDELINE} from './field.js?v=sidelinedetail1';
 import {fanLogoTexture} from './team-branding.js?v=creators1';
 import {makeScoreboard,drawScoreboard} from './scoreboard.js?v=creators1';
 
@@ -80,7 +81,7 @@ export function makeStadiumBowl(index,cfg,teams,homeIndex=0){
   dummy.position.copy(p);dummy.rotation.set(0,yaw+(random()-.5)*.12,0);dummy.scale.set(build,height,build);dummy.updateMatrix();
   spectators[pose].push({matrix:dummy.matrix.clone(),shade:.86+random()*.26,variant:random(),skin:skinColors[Math.floor(random()*skinColors.length)],hair:hairColors[Math.floor(random()*hairColors.length)],hat:random()<.28});
  };
- const stands=[{x:-34,z:0,yaw:Math.PI/2,length:138,end:false},{x:34,z:0,yaw:-Math.PI/2,length:138,end:false},{x:0,z:-69,yaw:0,length:68,end:true},{x:0,z:69,yaw:Math.PI,length:68,end:true}];
+ const stands=[{x:-SIDELINE.stands,z:0,yaw:Math.PI/2,length:138,end:false},{x:SIDELINE.stands,z:0,yaw:-Math.PI/2,length:138,end:false},{x:0,z:-69,yaw:0,length:SIDELINE.stands*2,end:true},{x:0,z:69,yaw:Math.PI,length:SIDELINE.stands*2,end:true}];
  for(const s of stands){
   const orient=new THREE.Matrix4().makeRotationY(s.yaw);orient.setPosition(s.x,0,s.z);
   const world=(x,y,z)=>new THREE.Vector3(x,y,z).applyMatrix4(orient);
@@ -134,10 +135,10 @@ export function makeStadiumBowl(index,cfg,teams,homeIndex=0){
   const shape=new THREE.Shape();shape.moveTo(outer,0);shape.absarc(0,0,outer,0,Math.PI/2,false);shape.lineTo(0,inner);shape.absarc(0,0,inner,Math.PI/2,0,true);shape.closePath();
   const geometry=new THREE.ExtrudeGeometry(shape,{depth:y,bevelEnabled:false,curveSegments:10});geometry.rotateX(-Math.PI/2);
   const yaw=sx===1?(sz===-1?0:-Math.PI/2):(sz===1?Math.PI:Math.PI/2);
-  dummy.position.set(sx*34,0,sz*69);dummy.rotation.set(0,yaw,0);dummy.scale.setScalar(1);dummy.updateMatrix();cornerParts.push({geometry,matrix:dummy.matrix.clone()});
+  dummy.position.set(sx*SIDELINE.stands,0,sz*69);dummy.rotation.set(0,yaw,0);dummy.scale.setScalar(1);dummy.updateMatrix();cornerParts.push({geometry,matrix:dummy.matrix.clone()});
   const columns=Math.max(1,Math.floor(radius*Math.PI/2/.84));
   for(let c=0;c<columns;c++){
-   if(c%23<2)continue;const a=(c+.5)/columns*Math.PI/2,px=sx*(34+Math.cos(a)*radius),pz=sz*(69+Math.sin(a)*radius),facing=Math.atan2(-sx*Math.cos(a),-sz*Math.sin(a));
+   if(c%23<2)continue;const a=(c+.5)/columns*Math.PI/2,px=sx*(SIDELINE.stands+Math.cos(a)*radius),pz=sz*(69+Math.sin(a)*radius),facing=Math.atan2(-sx*Math.cos(a),-sz*Math.sin(a));
    dummy.rotation.set(0,facing,0);dummy.position.set(px,y+.47,pz);dummy.scale.set(.66,.09,.58);dummy.updateMatrix();seats.push(dummy.matrix.clone());
    dummy.position.set(px-Math.sin(facing)*.28,y+.76,pz-Math.cos(facing)*.28);dummy.scale.set(.66,.55,.095);dummy.updateMatrix();seats.push(dummy.matrix.clone());
    addFan(new THREE.Vector3(px,y,pz),facing);
@@ -164,10 +165,8 @@ export function makeStadiumBowl(index,cfg,teams,homeIndex=0){
  }
  // Padded perimeter, entry tunnels and sideline equipment are outside play.
  for(const side of [-1,1]){
-  box(material(home.color),side*32.3,.78,0,.35,1.55,126);
-  for(const z of [-56,56]){box(dark,side*32.4,1.4,z,.9,2.8,5);box(edge,side*32.1,2.9,z,.65,.25,5.6);}
-  for(const z of [-14,14]){box(edge,side*31.13,.62,z,1,.12,7);for(const dz of [-2.8,2.8])box(steel,side*31.13,.31,z+dz,.11,.6,.12);}
-  box(material(0xf3ede1),side*30,.66,-3,1.1,1.2,1.6);box(material(0xe98331),side*30,1.34,-3,.75,.18,1.15);
+  box(material(home.color),side*SIDELINE.wall,.78,0,.35,1.55,126);
+  for(const z of [-56,56]){box(dark,side*(SIDELINE.wall+.1),1.4,z,.9,2.8,5);box(edge,side*(SIDELINE.wall-.2),2.9,z,.65,.25,5.6);}
   for(const z of [-37,37]){
    post(side*46,20,z,40,.2);box(steel,side*46,39.6,z,8,.3,.8);
    for(let n=0;n<6;n++)for(let row=0;row<2;row++)box(light,side*46-3.3+n*1.3,39+row*.9,z,.85,.65,.45);

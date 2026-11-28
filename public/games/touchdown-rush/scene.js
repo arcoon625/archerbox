@@ -1,12 +1,12 @@
 import * as THREE from '../../vendor/three.module.js';
 import {GOALPOST} from './kicking.js?v=placekicks1';
-import {makeStadiumBowl,updateStadiumBowl} from './stadium.js?v=sideline1';
-import {makeSideline} from './sideline.js?v=sideline1';
-import {makeField} from './field.js?v=athletes2';
+import {makeStadiumBowl,updateStadiumBowl} from './stadium.js?v=sidelinedetail1';
+import {makeSideline} from './sideline.js?v=sidelinedetail1';
+import {makeField} from './field.js?v=sidelinedetail1';
 export const STADIUMS=[{name:'Sunday Field',tag:'SUNSHINE & GRASS',sky:0xb6d4e3,grass:0x3c8247,accent:0x284e74},{name:'Friday Lights',tag:'NIGHT GAME',sky:0x111c32,grass:0x286b49,accent:0x7c86b8},{name:'Harbor Stadium',tag:'BY THE WATER',sky:0xb7dce5,grass:0x41816d,accent:0x2c7789}];
 export const UNIFORMS=[{name:'Royal Blue',color:0x3a80c2,css:'#3a80c2'},{name:'Crimson',color:0xc94f56,css:'#c94f56'},{name:'Gold',color:0xd3a244,css:'#d3a244'}];
 function print(text,color='#f4f0de',bg=null,w=512,h=128){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');if(bg){x.fillStyle=bg;x.fillRect(0,0,w,h)}x.fillStyle=color;x.font='900 '+Math.round(h*.7)+'px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(text,w/2,h*.54,w*.95);const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshBasicMaterial({map,transparent:!bg,side:THREE.DoubleSide,depthWrite:!!bg})}
-export function makeStadium(index,teams=[{name:'Cowboys',color:0x003594},{name:'Chiefs',color:0xe31837}],homeIndex=0){
+export function makeStadium(index,teams=[{name:'Cowboys',color:0x003594},{name:'Chiefs',color:0xe31837}],homeIndex=0,rosters=[]){
  const cfg=STADIUMS[index],root=new THREE.Group(),home=teams[homeIndex===1?1:0];
  const mat=(color,metalness=0,roughness=.85)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
  const white=mat(0xf2f0d9),metal=mat(0xaab5bc,.7,.35),concrete=mat(0x667578),dark=mat(cfg.accent),yellow=mat(0xf4c551,.3,.35);
@@ -15,7 +15,7 @@ export function makeStadium(index,teams=[{name:'Cowboys',color:0x003594},{name:'
  const ground=add(new THREE.PlaneGeometry(230,250),mat(index===2?0x46777a:0x63715e),0,-.08,0);ground.rotation.x=-Math.PI/2;
  const field=makeField(cfg,home);root.add(field);
  for(const side of [-1,1]){const z=side*GOALPOST.z,h=GOALPOST.crossbar,w=GOALPOST.halfWidth;box(0,.03,z,53.3,.04,.2,white);const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,z+side*2),new THREE.Vector3(0,h*.65,z+side*2),new THREE.Vector3(0,h,z+side),new THREE.Vector3(0,h,z)]);add(new THREE.TubeGeometry(curve,24,.105,10,false),yellow,0,0,0);const bar=add(new THREE.CylinderGeometry(.075,.075,w*2,10),yellow,0,h,z);bar.rotation.z=Math.PI/2;for(const x of [-w,w])add(new THREE.CylinderGeometry(.075,.075,GOALPOST.uprightHeight,10),yellow,x,h+GOALPOST.uprightHeight/2,z);box(0,1,z+side*2,.6,2,.6,mat(cfg.accent));}
- const bowl=makeStadiumBowl(index,cfg,teams,homeIndex),sidelines=makeSideline(teams,homeIndex);root.add(bowl,sidelines.group);
+ const bowl=makeStadiumBowl(index,cfg,teams,homeIndex),sidelines=makeSideline(teams,homeIndex,rosters);root.add(bowl,sidelines.group);
  // Low sideline yard placards, instead of traffic cones on every ten yards.
  for(const side of [-1,1])for(let z=-40;z<=40;z+=10){
   box(side*28.5,.28,z,.35,.55,1.05,mat(0xf07821));

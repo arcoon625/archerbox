@@ -4,12 +4,13 @@ import {teamLogoImage,drawTeamLogo} from './team-branding.js?v=creators1';
 // Yards, matching the game's existing coordinates. Field markings follow
 // https://operations.nfl.com/rules-officiating/2026-nfl-rulebook .
 export const FIELD={width:160/3,length:120,goalLine:50,endLine:60,hashInner:37/12,hashLength:2/3,lineWidth:1/9,numberOuter:160/6-12};
+export const SIDELINE={bench:37.2,wall:40.35,stands:42,apron:84,restricted:31.8};
 export function makeField(cfg,home){
  const root=new THREE.Group();root.name='Home team regulation field';root.userData={homeTeam:home.id,dimensions:{...FIELD}};
- const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=2048;const c=canvas.getContext('2d'),sx=canvas.width/64,sz=canvas.height/132;
+ const canvas=document.createElement('canvas');canvas.width=1536;canvas.height=2048;const c=canvas.getContext('2d'),sx=canvas.width/SIDELINE.apron,sz=canvas.height/132;
  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=8;
  function paint(logo){
-  c.setTransform(1,0,0,1,0,0);c.fillStyle='#456548';c.fillRect(0,0,1024,2048);c.save();c.translate(512,1024);c.scale(sx,sz);
+  c.setTransform(1,0,0,1,0,0);c.fillStyle='#456548';c.fillRect(0,0,canvas.width,canvas.height);c.save();c.translate(canvas.width/2,canvas.height/2);c.scale(sx,sz);
   const half=FIELD.width/2,rect=(x,z,w,d,color)=>{c.fillStyle=color;c.fillRect(x-w/2,z-d/2,w,d);};
   // Six-foot white safety border, with the playing surface inset inside it.
   rect(0,0,FIELD.width+4,124,'#eeeede');
@@ -34,15 +35,24 @@ export function makeField(cfg,home){
    if(z!==0){const toward=Math.sign(z);c.fillStyle='#eeeede';c.beginPath();c.moveTo(side*(FIELD.numberOuter-1),z+toward*2.2);c.lineTo(side*(FIELD.numberOuter-1)-.25,z+toward*1.35);c.lineTo(side*(FIELD.numberOuter-1)+.25,z+toward*1.35);c.closePath();c.fill();}
   }
   // Dashed coaching/restricted-area lines sit outside the white playing border.
-  c.strokeStyle='#e2c255';c.lineWidth=2/9;c.setLineDash([2/3,1/3]);for(const side of [-1,1]){c.beginPath();c.moveTo(side*30.5,-62);c.lineTo(side*30.5,62);c.stroke();}c.setLineDash([]);
+  for(const side of [-1,1]){
+   rect(side*34.1,0,10.9,124,'#426249');
+   rect(side*36,0,5.6,46,'#48704e');
+   c.strokeStyle='#e2c255';c.lineWidth=2/9;c.setLineDash([2/3,1/3]);c.beginPath();
+   for(const [i,[x,z]] of [[SIDELINE.restricted,-62],[SIDELINE.restricted,-22],[39.4,-18],[39.4,18],[SIDELINE.restricted,22],[SIDELINE.restricted,62]].entries()){
+    if(i)c.lineTo(side*x,z);else c.moveTo(side*x,z);
+   }
+   c.stroke();c.setLineDash([]);
+   c.strokeStyle='#edeadd';c.lineWidth=.105;c.beginPath();c.moveTo(side*30.5,-23);c.lineTo(side*30.5,23);c.stroke();
+  }
   c.restore();
   // Fine fibers, mowing variation and a little worn paint all live in one draw.
   let seed=749;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-  for(let i=0;i<85000;i++){const x=rnd()*1024,y=rnd()*2048;c.fillStyle=i%3?'rgba(8,32,14,.065)':'rgba(227,239,189,.09)';c.fillRect(x,y,.55+rnd()*.7,1+rnd()*2);}
+  for(let i=0;i<85000;i++){const x=rnd()*canvas.width,y=rnd()*canvas.height;c.fillStyle=i%3?'rgba(8,32,14,.065)':'rgba(227,239,189,.09)';c.fillRect(x,y,.55+rnd()*.7,1+rnd()*2);}
   texture.needsUpdate=true;
  }
  paint(null);teamLogoImage(home).then(image=>{if(image&&!root.userData.disposed)paint(image);});
- const turf=new THREE.Mesh(new THREE.PlaneGeometry(64,132),new THREE.MeshStandardMaterial({map:texture,roughness:1}));turf.rotation.x=-Math.PI/2;turf.position.y=.014;turf.receiveShadow=true;turf.name='Striped grass, painted home end zones and regulation markings';root.add(turf);
+ const turf=new THREE.Mesh(new THREE.PlaneGeometry(SIDELINE.apron,132),new THREE.MeshStandardMaterial({map:texture,roughness:1}));turf.rotation.x=-Math.PI/2;turf.position.y=.014;turf.receiveShadow=true;turf.name='Striped grass, painted home end zones and regulation markings';root.add(turf);
  // A tiny repeating height map keeps the surface from reading as glossy paint.
  const fibers=document.createElement('canvas');fibers.width=fibers.height=128;const f=fibers.getContext('2d');f.fillStyle='#888';f.fillRect(0,0,128,128);
  let fiberSeed=1381;
