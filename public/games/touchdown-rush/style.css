@@ -123,3 +123,7 @@ body:has(#injuryPanel:not([hidden])) #replayButton,body:has(#injuryNotice:not([h
 #snapStatus.hasPlay{color:#ffda8c;font-weight:800}
 #playbook.teamPlaybook #plays button[aria-pressed="true"]{border-color:#ffd376;box-shadow:inset 0 0 0 1px #ffd376;background:#50593c}
 #plays button[aria-pressed="true"] .playHeading{color:#ffda8c}
+
+.actions #changePlay{display:flex;align-items:center;justify-content:space-between;gap:7px;width:100%;padding:7px 9px;text-align:left}
+#changePlay strong{font-size:11px;color:#ffda8c}
+#changePlay span{white-space:nowrap;text-decoration:underline;text-underline-offset:2px}

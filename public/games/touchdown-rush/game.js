@@ -191,19 +191,26 @@ function pause(){if(activeReplay||!['playing','celebrating'].includes(state))ret
 function finish(){if(seasonFixtureId)seasonClub.complete(seasonFixtureId,game);state='finished';resetInput();$('overlay').hidden=false;$('overline').textContent='FINAL WHISTLE';$('resultTitle').textContent=game.scores[0]>game.scores[1]?playerTeam.shortName.toUpperCase()+' WIN!':'GOOD GAME!';$('resultText').textContent=playerTeam.name+' '+game.scores[0]+' · '+cpuTeam.name+' '+game.scores[1]+'. '+(game.scores[0]>game.scores[1]?'You took it all the way!':'Give your playbook another try.');$('stats').innerHTML=`<div><b>${game.stats.touchdowns}</b>TOUCHDOWNS</div><div><b>${game.stats.passes}/${game.stats.passAttempts||game.stats.passes}</b>COMPLETIONS</div><div><b>${game.stats.tackles}</b>TACKLES</div><div><b>${game.stats.returnTouchdowns||0}</b>RETURN TDS</div><div><b>${game.stats.fieldGoals||0}</b>FIELD GOALS</div><div><b>${game.stats.extraPoints||0}</b>EXTRA POINTS</div><div><b>${game.stats.incompletions||0}</b>INCOMPLETE PASSES</div><div><b>${game.stats.interceptions||0}</b>INTERCEPTIONS</div><div><b>${game.stats.interceptionsThrown||0}</b>PASSES PICKED OFF</div>`;$('resume').textContent=seasonFixtureId?'VIEW SEASON RESULTS ↗':'PLAY AGAIN ↗';sound(640,.22)}
 function hud(){if(game&&!game.practiceKicks&&!game.injuryTraining&&!game.weatherPractice)coinRun.counter('touchdown',game.stats.touchdowns);
  const defending=game.offense!==0,calling=state==='playing'&&game.phase==='ready';
+ if(queuedPlay&&(game.phase!=='ready'||defending||!selectedPlay())){
+  queuedPlay=null;
+  updatePlaySelection();
+ }
+ const viewingField=calling&&!defending&&queuedPlay?.viewingField===true;
+ $('playbook').hidden=!calling||viewingField;
+ $('changePlay').hidden=!viewingField;
+ if(viewingField){
+  const label=$('chosenPlayLabel');
+  if(label.textContent!==queuedPlay.play.name)label.textContent=queuedPlay.play.name;
+ }
  const weather=normalizeWeather(game.weather),forecast=WEATHER[weather.kind];$('weatherBadge').dataset.weather=weather.kind;$('weatherBadge').textContent=(seasonFixtureId?'SEASON · ':'')+(game.weatherPractice?'PRACTICE · ':'')+forecast.icon+' '+forecast.name.toUpperCase()+' · '+(weather.kind==='wind'?windLabel(weather,game.viewDirection??direction(game.offense)):forecast.detail);
  medicalUI();
  if(renderedOffense!==game.offense||renderedPersonnel!==game.personnelVersion)actors();
  $('starsScore').textContent=game.scores[0];$('cometsScore').textContent=game.scores[1];$('yourTeamName').textContent='YOU · '+playerTeam.mark+(homeTeamIndex()===0?' · HOME':' · AWAY')+(game.teamRosters[0].classicHill?' · CLASSIC':'');$('cpuTeamName').textContent=(net?'FRIEND · ':'CPU · ')+cpuTeam.mark+(homeTeamIndex()===1?' · HOME':' · AWAY');$('teamDot').style.background=playerTeam.css;$('cpuDot').style.background=cpuTeam.css;$('clock').textContent=game.clock<=0?'OT':Math.floor(game.clock/60)+':'+String(Math.floor(game.clock%60)).padStart(2,'0');$('possession').textContent=game.offense===0?'YOUR BALL ↑':(net?'FRIEND BALL ↑':'CPU BALL ↑');
  const d=(game.viewDirection??direction(game.offense)),toGoal=Math.max(0,Math.ceil((game.goal-game.line)*d));$('down').textContent=['','1ST','2ND','3RD','4TH'][game.down]+' & '+(game.goal*d>=50?'GOAL':toGoal);const yards=Math.round(50-Math.abs(game.line));$('yardLine').textContent=game.line*d<0?'OWN '+yards:game.line===0?'MIDFIELD':'OPP '+yards;if(game.phase==='kick')$('down').textContent=game.ball.kind==='punt'?'PUNT IN THE AIR':'KICKOFF';else if(game.returnPlay){$('down').textContent=(game.returnPlay.kind==='punt'?'PUNT':'KICK')+' RETURN';$('yardLine').textContent=Math.max(0,Math.round((game.actors[game.carrier].z-game.returnPlay.start)*d))+' RETURN YARDS';}
- $('event').textContent=game.event;$('detail').textContent=game.detail;const result=game.passResult,showResult=result&&game.phase==='dead'&&result.kind!=='complete';$('announcement').dataset.passResult=showResult?(result.kind==='interception'?(result.fromTeam===0?'picked':'interception'):'incomplete'):'';if(showResult&&result.kind==='interception')$('possession').textContent=result.fromTeam===0?(net?'FRIEND BALL NEXT':'CPU BALL NEXT'):'YOUR BALL NEXT';$('playbook').hidden=!calling;
+ $('event').textContent=game.event;$('detail').textContent=viewingField?'Press Space or tap Snap Ball.':game.detail;const result=game.passResult,showResult=result&&game.phase==='dead'&&result.kind!=='complete';$('announcement').dataset.passResult=showResult?(result.kind==='interception'?(result.fromTeam===0?'picked':'interception'):'incomplete'):'';if(showResult&&result.kind==='interception')$('possession').textContent=result.fromTeam===0?(net?'FRIEND BALL NEXT':'CPU BALL NEXT'):'YOUR BALL NEXT';
  $('offensivePlaybook').hidden=defending;
  $('playbook').classList.toggle('teamPlaybook',!defending);
- if(queuedPlay&&(game.phase!=='ready'||defending||!selectedPlay())){
-  queuedPlay=null;
-  updatePlaySelection();
- }
- if(calling&&!defending)showTeamPlaybook(toGoal);
+ if(calling&&!defending&&!viewingField)showTeamPlaybook(toGoal);
  $('defensivePlaybook').hidden=!defending;
  if(calling&&defending){
   const selected=game.defenseCalls?.[0]??'man';
@@ -494,9 +501,18 @@ function selectPlay(id){
  if(state!=='playing'||game.offense!==0||game.phase!=='ready')return;
  const play=playById(id);
  if(!play)return;
- queuedPlay={play,personnelVersion:game.personnelVersion};
+ queuedPlay={play,personnelVersion:game.personnelVersion,viewingField:true};
  updatePlaySelection();
+ hud();
+ $('action').focus({preventScroll:true});
 }
+$('changePlay').onclick=()=>{
+ if(state!=='playing'||game.offense!==0||game.phase!=='ready'||!selectedPlay())return;
+ queuedPlay.viewingField=false;
+ hud();
+ const choice=$('plays').querySelector('[aria-pressed="true"]')||$('playFilters').querySelector('[aria-pressed="true"]');
+ choice?.focus();
+};
 function cycleCamera(){cameraMode=(cameraMode+1)%3;$('cameraView').textContent=['BROADCAST V','PLAYER CAM V','SIDELINE V'][cameraMode];if(state==='studio')renderStudio(poseTime);else if(state==='stadium')renderStadiumTour();else if(state!=='menu')updateCamera(1,true)}
 function getKickDraft(){const p=game.placeKick;if(!p){kickDraft=null;return;}if(!kickDraft||kickDraft.id!==p.id||game.offense!==0)kickDraft={id:p.id,aim:p.aim,power:p.power};return kickDraft;}
 function setKickAim(aim,power){if(state!=='playing'||game.offense!==0||game.phase!=='placekick-aim')return;const draft=getKickDraft();draft.aim=Math.max(-1,Math.min(1,aim));draft.power=Math.max(.15,Math.min(1,power));aimPlaceKick(game,draft.aim,draft.power);if(net&&performance.now()-lastKickAimSent>120){lastKickAimSent=performance.now();net.event('kickAim',{aim:draft.aim,power:draft.power});}updateKickUI();}
