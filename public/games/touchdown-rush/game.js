@@ -1,5 +1,5 @@
 import {WEATHER,rollWeather,normalizeWeather,windLabel} from './weather.js?v=seasons1';
-import {makeWeatherScene} from './weather-scene.js?v=seasons1';
+import {makeWeatherScene} from './weather-scene.js?v=venue1';
 import {setupSeasonClub} from './season-ui.js?v=seasons1';
 import {createFrameRecovery} from '../../game-errors.js?v=recovery1';
 import {createCoinRun} from '../../economy/wallet.js?v=rarecoins1';
@@ -17,7 +17,7 @@ import {OFFENSE_PLAYS,playById,teamPlaybook,recommendedPlays} from './playbook.j
 import {drawPlayDiagram} from './play-diagram.js?v=playdiagram1';
 import {makeReplayRecorder,replayAt} from './replay.js?v=replaybook1';
 import {GOALPOST,KICK_CLEARANCE,kickVelocity,kickPosition,goalCrossing,kickIsGood} from './kicking.js?v=seasons1';
-import {STADIUMS,makeStadium,makePlayer,makeBall,dispose,animateStadium,animatePlayer,celebrationJoints,playerEnvironment} from './scene.js?v=tvclock1';
+import {STADIUMS,makeStadium,makePlayer,makeBall,dispose,animateStadium,animatePlayer,celebrationJoints,playerEnvironment} from './scene.js?v=venue1';
 import {TEAMS,DEFAULT_TEAM_ID,DEFAULT_OPPONENT_ID,findTeams,teamById,rosterNumbers,captainNumber} from './teams.js?v=realism2026';
 import {teamRoster,realNumbers,ROSTER_CHECKED} from './rosters.js?v=injuries1';
 import {SPECIAL_TEAMS_CHECKED} from './special-teams.js?v=specialists1';
@@ -58,7 +58,7 @@ function focusShadows(x,z,radius){
  sun.shadow.camera.updateProjectionMatrix();
 }
 let park=0,playerTeam=teamById(DEFAULT_TEAM_ID),cpuTeam=teamById(DEFAULT_OPPONENT_ID),numbers=realNumbers(DEFAULT_TEAM_ID),customNumbers={},renderedOffense=0,difficulty='pro',world,views=[],game=createGame(),state='menu',keys={},touch={x:0,z:0,sprint:false},last=performance.now(),accumulator=0,lastEvent='',audio,cameraMode=0;let poseTime=0;
-const weatherScene=makeWeatherScene(scene,renderer,ambient,sun);
+const weatherScene=makeWeatherScene(scene,renderer,ambient,sun,bounce);
 let seasonClub=null,seasonFixtureId=null,seasonSaveTime=0;
 let favoriteCelebration='spike',celebration=null,resumeState='playing';
 let homeSide=0,netHomeId=null,tourView='field';
@@ -110,10 +110,10 @@ canvas.addEventListener('pointerdown',e=>{if(state!=='studio')return;studioDrag=
 window.addEventListener('keydown',e=>{if(state!=='studio')return;if(e.code==='Escape'){e.preventDefault();closeStudio();}if(!['INPUT','SELECT'].includes(e.target.tagName)&&(e.code==='ArrowLeft'||e.code==='ArrowRight')){e.preventDefault();studioYaw+=e.code==='ArrowLeft'?-.15:.15;}});
 function openStadiumTour(){if(net)return;broadcast.suspend();keys={};state='stadium';tourView='field';$('menu').hidden=true;$('hud').hidden=true;$('stadiumTour').hidden=false;const home=[playerTeam,cpuTeam][homeTeamIndex()],bowl=world.userData.bowl.userData;$('tourEyebrow').textContent='2026 / '+STADIUMS[park].name.toUpperCase();$('tourTitle').textContent=home.shortName.toUpperCase()+' HOME FIELD';$('tourCrowd').textContent='95% HOME CROWD · '+bowl.homeFanCount.toLocaleString()+' '+home.shortName+' fans';setTourView('field');$('closeStadiumTour').focus();}
 function closeStadiumTour(){$('stadiumTour').hidden=true;state='menu';$('menu').hidden=false;camera.position.set(-2.7,2.8,30.5);camera.lookAt(1.3,1.45,35);camera.updateMatrixWorld();ball.visible=true;updateActors(poseTime);$('openStadiumTour').focus();}
-function setTourView(view){tourView=view;$('stadiumTour').querySelectorAll('[data-tour]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tour===view));$('tourCaption').textContent={field:'HOME CREST · PAINTED END ZONES · STRIPED TURF · NFL FIELD MARKINGS',scoreboard:'LIVE SCORE · GAME CLOCK · POSSESSION · DOWN & DISTANCE',crowd:'95% HOME SUPPORT · TEAM LOGO SHIRTS · 5% VISITING FANS',sidelines:'TEAM BENCHES · SIDELINE CREW · BLUE MEDICAL TENTS'}[view];renderStadiumTour();}
+function setTourView(view){tourView=view;$('stadiumTour').querySelectorAll('[data-tour]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tour===view));$('tourCaption').textContent={field:'TIERED SEATING · LIVE RIBBON BOARDS · HOME FIELD',scoreboard:'LIVE SCORE · GAME CLOCK · POSSESSION · DOWN & DISTANCE',crowd:'95% HOME SUPPORT · TEAM LOGO SHIRTS · 5% VISITING FANS',sidelines:'TEAM BENCHES · SIDELINE CREW · BLUE MEDICAL TENTS'}[view];renderStadiumTour();}
 function renderStadiumTour(){
  for(const v of views){v.mesh.visible=false;v.tag.hidden=true;}ball.visible=ring.visible=scrimmage.visible=firstDown.visible=false;
- if(tourView==='field'){if(camera.aspect<.85)camera.position.set(0,125,60);else camera.position.set(-43,43,79);camera.lookAt(1,0,-4);}else if(tourView==='scoreboard'){camera.position.set(-3,24,-94+Math.max(39,40/camera.aspect));camera.lookAt(0,28,-94);}else if(tourView==='sidelines'){const fit=Math.max(1,.95/camera.aspect);camera.position.set(-36+15*fit,4.8*fit,17+6*fit);camera.lookAt(-36,1.05,16);}else{camera.position.set(-37,7.3,-18);camera.lookAt(-49,7.3,-19);}
+ if(tourView==='field'){if(camera.aspect<.85)camera.position.set(0,121,65);else camera.position.set(-44,43,82);camera.lookAt(1,1,-7);}else if(tourView==='scoreboard'){camera.position.set(-3,24,-94+Math.max(39,40/camera.aspect));camera.lookAt(0,28,-94);}else if(tourView==='sidelines'){const fit=Math.max(1,.95/camera.aspect);camera.position.set(-36+15*fit,4.8*fit,17+6*fit);camera.lookAt(-36,1.05,16);}else{camera.position.set(-37,7.3,-18);camera.lookAt(-49,7.3,-19);}
  camera.updateMatrixWorld();
 }
 $('openStadiumTour').onclick=openStadiumTour;$('closeStadiumTour').onclick=closeStadiumTour;$('stadiumTour').querySelectorAll('[data-tour]').forEach(b=>b.onclick=()=>setTourView(b.dataset.tour));window.addEventListener('keydown',e=>{if(state==='stadium'&&e.code==='Escape'){e.preventDefault();closeStadiumTour();}});
@@ -177,7 +177,7 @@ function actors(){
  if(activeReplay)for(const {mesh,tag} of views){mesh.visible=false;tag.hidden=true;}
  else updateActors(0);
 }
-function load(){broadcast.reset(game);clearCelebration();if(world){scene.remove(world);dispose(world)}newMatch();world=makeStadium(park,[playerTeam,cpuTeam],homeTeamIndex(),game.teamRosters);scene.add(world);renderer.setClearColor(STADIUMS[park].sky);scene.fog=new THREE.Fog(STADIUMS[park].sky,125,310);ambient.intensity=park===1?1.1:1.15;sun.intensity=park===1?2:2.4;scene.environment?.dispose();scene.environment=playerEnvironment(STADIUMS[park].sky);actors();officiating.update(game,poseTime,0,{reset:true});menu();camera.position.set(-2.7,2.8,30.5);camera.lookAt(1.3,1.45,35);camera.updateMatrixWorld();state='menu';renderer.render(scene,camera);}
+function load(){broadcast.reset(game);clearCelebration();if(world){scene.remove(world);dispose(world)}newMatch();world=makeStadium(park,[playerTeam,cpuTeam],homeTeamIndex(),game.teamRosters);scene.add(world);sunOffset.set(...[[-28,65,35],[-43,54,24],[-32,59,39]][park]);scene.environment?.dispose();scene.environment=playerEnvironment(STADIUMS[park].sky);actors();officiating.update(game,poseTime,0,{reset:true});menu();camera.position.set(-2.7,2.8,30.5);camera.lookAt(1.3,1.45,35);camera.updateMatrixWorld();state='menu';weatherScene.update(game.weather,poseTime,camera,park,{active:false});renderer.render(scene,camera);}
 function jerseyPreview(){const mock=$('jerseyMock');mock.style.setProperty('--team',playerTeam.css);mock.style.setProperty('--trim',playerTeam.accentCss);mock.style.setProperty('--number',playerTeam.numberColor);$('jerseyTeam').textContent=playerTeam.shortName.toUpperCase();$('jerseyPrint').textContent=numbers[0];$('quarterbackName').textContent=selectedRoster().offense[0].name+' · QB';$('realNumbers').textContent=playerTeam.custom?'RESET NUMBERS ↺':'USE REAL NUMBERS ↺';$('rosterStamp').textContent=playerTeam.custom?'Your club · fictional roster':selectedRoster().offense.some(p=>p.created)?'2026 NFL roster + your created players':'2026 NFL player names · checked '+ROSTER_CHECKED;
  const s=selectedRoster().specialTeams;$('specialTeamsList').innerHTML=[['K','Kicker'],['P','Punter'],['H','Holder'],['LS','Long snapper'],['KR','Kick returner'],['PR','Punt returner']].map(([role,label])=>`<div><small>${label}</small><b>${escapeHtml(s[role].name)} <em>#${s[role].number}</em></b></div>`).join('');$('specialTeamsStamp').textContent=playerTeam.custom?'Your club specialists':'Listed specialists · checked '+SPECIAL_TEAMS_CHECKED;$('specialTeamsSource').hidden=!s.sourcePage;if(s.sourcePage)$('specialTeamsSource').href=s.sourcePage;
 }

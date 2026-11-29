@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import {Box3,Vector3,Matrix4} from '../public/vendor/three.module.js';
+import {Box3,Vector3,Matrix4,Scene,PerspectiveCamera,HemisphereLight,DirectionalLight} from '../public/vendor/three.module.js';
 import {makeStadiumBowl,updateStadiumBowl} from '../public/games/touchdown-rush/stadium.js';
+import {makeWeatherScene} from '../public/games/touchdown-rush/weather-scene.js';
 import {STADIUMS,dispose} from '../public/games/touchdown-rush/scene.js';
 import {teamRoster} from '../public/games/touchdown-rush/rosters.js';
 import {makeSideline} from '../public/games/touchdown-rush/sideline.js';
@@ -17,6 +18,9 @@ const teams=[{name:'Cowboys',color:0x003594},{name:'Chiefs',color:0xe31837}];
 for(const [i,cfg] of STADIUMS.entries()){
  const homeIndex=i%2,bowl=makeStadiumBowl(i,cfg,teams,homeIndex),g=createGame(),before=JSON.stringify(g),matrix=new Matrix4(),p=new Vector3();let draws=0,triangles=0,logoCount=0,homeLogos=0;
  assert(bowl.userData.fanCount>8500,'each stadium has a full crowd');
+ const ribbons=bowl.children.filter(mesh=>mesh.name==='Live stadium ribbon board');
+ assert.equal(ribbons.length,4,'all sides of the stadium get a ribbon board');
+ assert.equal(new Set(ribbons.map(mesh=>mesh.material)).size,1,'ribbons share the same live display');
  assert.equal(bowl.userData.homeIndex,homeIndex);
  assert.equal(bowl.userData.homeFanCount,Math.round(bowl.userData.fanCount*.95),'95% quota uses occupied seats, not a random probability');
  assert.equal(bowl.userData.homeFanCount+bowl.userData.awayFanCount,bowl.userData.fanCount);
@@ -108,3 +112,22 @@ sidelines.update(3,sideGame);
 assert(trainers.every(person=>person.root.position.equals(person.home)),'old injury notices do not call staff out every play');
 dispose(sidelines.group);
 console.log('Both sideline crews, blue tents, first-down chains, and visual-only injury response passed.');
+
+
+// Weather changes the new sky and lighting while the dome follows the game camera.
+const skyScene=new Scene(),camera=new PerspectiveCamera(),ambient=new HemisphereLight(),sun=new DirectionalLight(),fill=new DirectionalLight();
+const venueWeather=makeWeatherScene(skyScene,{setClearColor(){}},ambient,sun,fill),sky=skyScene.getObjectByName('Stadium sky');
+camera.position.set(8,21,32);
+venueWeather.update({kind:'clear'},1,camera,0);
+const sunColor=sun.color.getHex(),dayFill=fill.intensity;
+assert(sky.position.equals(camera.position));
+assert(sky.material.uniforms.clouds.value>0);
+venueWeather.update({kind:'clear'},1,camera,1);
+assert.notEqual(sun.color.getHex(),sunColor);
+assert(fill.intensity>dayFill);
+assert.equal(sky.material.uniforms.daylight.value,0);
+venueWeather.update({kind:'snow'},1,camera,2);
+assert.equal(skyScene.fog.far,66);
+assert.equal(sky.material.uniforms.clouds.value,0);
+assert.equal(sky.material.uniforms.daylight.value,0);
+dispose(skyScene);

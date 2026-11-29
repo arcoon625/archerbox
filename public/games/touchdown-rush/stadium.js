@@ -2,6 +2,7 @@ import * as THREE from '../../vendor/three.module.js';
 import {SIDELINE} from './field.js?v=sidelinedetail1';
 import {fanLogoTexture} from './team-branding.js?v=creators1';
 import {makeScoreboard,drawScoreboard} from './scoreboard.js?v=tvclock1';
+import {createRibbon,sectionSigns} from './stadium-displays.js?v=venue1';
 
 // The stands and crowd are cosmetic. Instancing keeps thousands of spectators
 // inexpensive, and the crowd's motion stays on the GPU rather than game actors.
@@ -67,9 +68,17 @@ export function makeStadiumBowl(index,cfg,teams,homeIndex=0){
  homeIndex=homeIndex===1?1:0;const home=teams[homeIndex];
  const root=new THREE.Group();root.name='Stadium seating and fans';
  const uniform={time:{value:0},energy:{value:0}},crowdMat=crowdMaterial(uniform);
- const concrete=material(index===2?0xa9b0aa:0xadb1ad),edge=material(0xd3d4cc),steel=material(0x7d8b90,.65,.35),dark=material(0x24323b),roof=material(index===1?0x65717e:0xc5cec9,.3,.55),seat=material(home.color),glass=material(0x5d8795,.6,.22),light=new THREE.MeshBasicMaterial({color:0xffedc7,toneMapped:false}),led=new THREE.MeshBasicMaterial({color:home.color});
+ const venues=[
+  {stone:0xa5a8a5,edge:0xd8d6cc,steel:0x566875,roof:0xe5e7df,glass:0x5d798b,canopy:17,roofY:24.65},
+  {stone:0x7d8a92,edge:0xb5bcc0,steel:0x465569,roof:0x46556d,glass:0x6984a0,canopy:21,roofY:25.1},
+  {stone:0xb4bcb6,edge:0xe3e2d6,steel:0x62878e,roof:0xdaddd5,glass:0x5f9fa8,canopy:16,roofY:25.6}
+ ];
+ const venue=venues[index],concrete=material(venue.stone),edge=material(venue.edge),steel=material(venue.steel,.62,.45),dark=material(0x273945),roof=material(venue.roof,.24,.53),seat=material(home.color);
+ const glass=material(venue.glass,.41,.29);glass.emissive.setHex(index===1?0x213c5b:0x15323a);glass.emissiveIntensity=index===1?.68:.22;
+ const light=new THREE.MeshBasicMaterial({color:index===1?0xf2f8ff:0xf5eed8});
+ const ribbon=createRibbon(teams,homeIndex,()=>root.userData.disposed),wayfinding=[];
  const boxGeometry=new THREE.BoxGeometry(1,1,1),cylinderGeometry=new THREE.CylinderGeometry(1,1,1,8),items=new Map(),dummy=new THREE.Object3D();
- const place=(geo,m,x,y,z,w,h,d,rotation=0)=>{let byMaterial=items.get(geo);if(!byMaterial){byMaterial=new Map();items.set(geo,byMaterial)}let group=byMaterial.get(m);if(!group){group=[];byMaterial.set(m,group)}dummy.position.set(x,y,z);dummy.rotation.set(0,rotation,0);dummy.scale.set(w,h,d);dummy.updateMatrix();group.push(dummy.matrix.clone());};
+ const place=(geo,m,x,y,z,w,h,d,rotation=0)=>{let byMaterial=items.get(geo);if(!byMaterial){byMaterial=new Map();items.set(geo,byMaterial)}let group=byMaterial.get(m);if(!group){group=[];byMaterial.set(m,group)}dummy.position.set(x,y,z);if(typeof rotation==='number')dummy.rotation.set(0,rotation,0);else dummy.quaternion.copy(rotation);dummy.scale.set(w,h,d);dummy.updateMatrix();group.push(dummy.matrix.clone());};
  const box=(m,x,y,z,w,h,d,rotation=0)=>place(boxGeometry,m,x,y,z,w,h,d,rotation);
  const post=(x,y,z,h,r=.045)=>place(cylinderGeometry,steel,x,y,z,r,h,r);
  const seats=[],spectators=[[],[],[]];let seed=103+index;
@@ -88,6 +97,8 @@ export function makeStadiumBowl(index,cfg,teams,homeIndex=0){
   const block=(m,x,y,z,w,h,d)=>{const p=world(x,y,z);box(m,p.x,p.y,p.z,w,h,d,s.yaw);};
   const pole=(x,y,z,h)=>{const p=world(x,y,z);post(p.x,p.y,p.z,h);};
   block(dark,0,1.1,1.8,s.length,2.2,.55);
+  for(let x=-s.length/2+1.7;x<s.length/2;x+=3.4)block(steel,x,1.04,2.083,.048,1.88,.032);
+  block(edge,0,2.223,1.8,s.length,.075,.62);
   // Lower bowl, open concourse, and a steeper upper deck.
   for(let tier=0;tier<2;tier++){
    const rows=tier?9:10,baseY=tier?11.8:1.1,baseZ=tier?-19:0,rise=tier?.89:.72;
@@ -99,7 +110,11 @@ export function makeStadiumBowl(index,cfg,teams,homeIndex=0){
     for(let col=0;col<columns;col++){
      const x=(col-(columns-1)/2)*.84,isAisle=col%24<3;
      if(isAisle){
-      if(col%24===1){block(edge,x,y-rise*.28,z+.4,.83,.10,.5);if(row%2===0)pole(x,y+.5,z,1);}
+      if(col%24===1){
+       block(edge,x,y-rise*.34,z+.54,2.49,.09,.36);
+       block(edge,x,y-rise*.15,z+.39,2.49,.07,.27);
+       if(row%2===0)pole(x,y+.51,z,1.02);
+      }
       continue;
      }
      dummy.position.set(x,y+.47,z-.04);dummy.rotation.set(0,0,0);dummy.scale.set(.66,.09,.58);dummy.updateMatrix();seats.push(new THREE.Matrix4().multiplyMatrices(orient,dummy.matrix));
@@ -108,25 +123,70 @@ export function makeStadiumBowl(index,cfg,teams,homeIndex=0){
     }
    }
    // Safety rails line the first row, with openings at each aisle.
-   for(let x=-s.length/2+.8;x<s.length/2;x+=3.4)pole(x,baseY+.59,baseZ+.48,1.18);
-   block(steel,0,baseY+1.16,baseZ+.48,s.length,.045,.045);
+   const railSpacing=24*.84,railLength=railSpacing-2.60;
+   for(let start=-s.length/2+2.53;start<s.length/2;start+=railSpacing){
+    const length=Math.min(railLength,s.length/2-start),x=start+length/2;
+    if(length<.5)continue;
+    for(let t=0;t<=Math.ceil(length/3.4);t++)pole(start+length*t/Math.ceil(length/3.4),baseY+.59,baseZ+.48,1.18);
+    for(const y of [baseY+.53,baseY+1.16])block(steel,x,y,baseZ+.48,length,.047,.046);
+   }
   }
-  block(edge,0,9.05,-15.3,s.length,.7,5.8);block(dark,0,8.45,-12.4,s.length,1.05,.18);
-  block(led,0,8.53,-12.29,s.length,.28,.035);
+  // A recessed concourse behind the lower seats, with an LED fascia above them.
+  block(edge,0,9.05,-15.3,s.length,.7,5.8);
+  block(dark,0,8.62,-12.4,s.length,1.22,.22);
+  block(steel,0,9.25,-12.39,s.length,.08,.29);
+  const ribbonGeometry=new THREE.PlaneGeometry(s.length,.84),uv=ribbonGeometry.attributes.uv;
+  for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*s.length/18);
+  const strip=new THREE.Mesh(ribbonGeometry,ribbon.material);
+  strip.name='Live stadium ribbon board';strip.position.copy(world(0,8.62,-12.276));strip.rotation.y=s.yaw;root.add(strip);
   block(dark,0,20.45,-30.4,s.length,1.3,.4);
-  for(let x=-s.length/2+7;x<s.length/2;x+=18){
-   // Dark vomitory openings and warm concourse lights behind the lower bowl.
-   block(dark,x,9.7,-18.2,4,2.7,.15);block(light,x,10.78,-18.05,3.6,.12,.1);
-   block(concrete,x,14.7,-30,1.1,11,1.1);
+  block(concrete,0,10.14,-18.5,s.length,2.46,.52);
+  for(let x=-s.length/2+8,section=0;x<s.length/2;x+=18,section++){
+   block(dark,x,9.93,-18.18,4.6,2.45,.16);
+   block(edge,x,11.18,-18.02,4.88,.25,.46);
+   block(steel,x,9.93,-18.0,.048,2.44,.23);
+   for(const offset of [-2.38,2.38])block(edge,x+offset,9.95,-18.0,.34,2.46,.51);
+   block(light,x,10.95,-17.89,3.32,.065,.074);
+   block(concrete,x,14.7,-30,1.10,10.8,1.13);
+   const p=world(x,11.56,-17.82);
+   const blockNumber=1+section+(s.x>0?8:s.z>0?16:s.z<0?23:0);
+   wayfinding.push({label:'SEC '+String(100+blockNumber),x:p.x,y:p.y,z:p.z,yaw:s.yaw});
   }
-  if(!s.end){
-   // A light canopy, exposed rafters, and glass-fronted press/suite boxes.
-   block(roof,0,24.2,-24,s.length+3,.3,18);
-   for(let x=-s.length/2+2;x<s.length/2;x+=8.5){block(steel,x,23.64,-24,.15,.8,17);pole(x,20.8,-31,6.6);}
-   block(dark,0,21,-31.4,s.length-8,4,3.7);block(glass,0,21.3,-29.48,s.length-9,2.2,.07);
-   for(let x=-s.length/2+5;x<s.length/2-4;x+=4.4)block(steel,x,21.3,-29.35,.07,2.35,.15);
-   block(light,0,23.75,-16,s.length-6,.08,.13);
+
+  // Sunday has open end stands, Friday has illuminated end canopies, and
+  // Harbor uses a taller roof over staggered waterfront club windows.
+  if(!s.end||index===1){
+   const roofY=s.end?23.4:venue.roofY,depth=s.end?10:venue.canopy;
+   const z=-24.8,front=z+depth/2;
+   block(roof,0,roofY,z,s.length+3.4,.35,depth);
+   block(steel,0,roofY-.33,front,s.length+3.4,.48,.21);
+   block(edge,0,roofY+.185,front-.1,s.length+3.4,.11,.25);
+   for(let x=-s.length/2+2;x<s.length/2;x+=7.1){
+    block(steel,x,roofY-.48,z,.16,.8,depth-.16);
+    pole(x,roofY-2.9,z-depth/2+.8,5.6);
+    const a=world(x,roofY-.35,z-depth/2+.84),b=world(x,roofY-2.72,front-.9);
+    const beam=new THREE.Vector3().subVectors(b,a),length=beam.length(),mid=a.lerp(b,.5);
+    const rotation=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),beam.normalize());
+    place(boxGeometry,steel,mid.x,mid.y,mid.z,.14,length,.14,rotation);
+    if(index===1)block(light,x,roofY-.62,front-.55,1.18,.085,.38);
+   }
+   block(dark,0,21,-31.4,s.length-7,3.95,3.7);
+   for(let x=-s.length/2+5.8;x<s.length/2-4;x+=4.5){
+    block(glass,x,21.3,-29.44,4.11,2.18,.10);
+    block(steel,x-2.18,21.32,-29.34,.11,2.44,.15);
+    block(edge,x,20.22,-29.26,4.28,.075,.22);
+    if(index===1)block(light,x,22.25,-29.32,3.76,.06,.12);
+   }
+   block(light,0,roofY-.79,front-.48,s.length-6,.07,.12);
+  }else if(index===2){
+   block(dark,0,21.45,-31.4,s.length-12,4.10,4.1);
+   block(roof,0,23.55,-31.4,s.length-11,.24,4.76);
+   for(let x=-s.length/2+8;x<s.length/2-6;x+=4.45){
+    block(glass,x,21.4,-29.29,4.10,2.94,.12);
+    block(steel,x-2.18,21.3,-29.19,.095,3.1,.12);
+   }
   }
+
  }
  // Curved corner sections connect the four stands into one continuous bowl.
  const cornerParts=[];
@@ -164,12 +224,26 @@ export function makeStadiumBowl(index,cfg,teams,homeIndex=0){
   }
  }
  // Padded perimeter, entry tunnels and sideline equipment are outside play.
+ const wallPad=material(home.color),seam=steel;
  for(const side of [-1,1]){
-  box(material(home.color),side*SIDELINE.wall,.78,0,.35,1.55,126);
-  for(const z of [-56,56]){box(dark,side*(SIDELINE.wall+.1),1.4,z,.9,2.8,5);box(edge,side*(SIDELINE.wall-.2),2.9,z,.65,.25,5.6);}
+  for(let z=-61;z<=61;z+=3.5)box(wallPad,side*SIDELINE.wall,.78,z,.35,1.55,3.44);
+  box(edge,side*SIDELINE.wall,1.57,0,.41,.084,126);
+  for(const z of [-56,56]){
+   box(dark,side*(SIDELINE.wall+.1),1.4,z,1.12,2.8,5);
+   box(edge,side*(SIDELINE.wall-.2),2.9,z,.65,.23,5.6);
+   for(const dz of [-2.52,2.52])box(seam,side*(SIDELINE.wall-.42),1.49,z+dz,.29,2.75,.22);
+   for(const dz of [-2.18,2.18])post(side*(SIDELINE.wall-1.04),.52,z+dz,1.04,.068);
+   box(light,side*(SIDELINE.wall-.49),2.64,z,.14,.16,2.8);
+  }
   for(const z of [-37,37]){
-   post(side*46,20,z,40,.2);box(steel,side*46,39.6,z,8,.3,.8);
-   for(let n=0;n<6;n++)for(let row=0;row<2;row++)box(light,side*46-3.3+n*1.3,39+row*.9,z,.85,.65,.45);
+   for(const dx of [-.65,.65])post(side*46+dx,20,z,40,.115);
+   for(let y=3;y<39;y+=2.85)box(steel,side*46,y,z,1.59,.11,.20);
+   box(steel,side*46,39.68,z,8.0,2.40,.23);
+   for(let n=0;n<6;n++)for(let row=0;row<2;row++){
+    const x=side*46-3.25+n*1.3,y=39.18+row*.95;
+    box(dark,x,y,z,.98,.67,.68);
+    for(const offset of [-.373,.373])box(light,x,y,z+offset,.88,.49,.08);
+   }
   }
  }
  const board=makeScoreboard(teams,homeIndex,()=>root.userData.disposed),screenMaterial=new THREE.MeshBasicMaterial({map:board.texture,color:board.texture?0xffffff:0x172d39,toneMapped:false});
@@ -179,9 +253,10 @@ export function makeStadiumBowl(index,cfg,teams,homeIndex=0){
   for(const y of [22,30])box(steel,0,y,side*94.6,31,.35,.4);
   const mesh=new THREE.Mesh(new THREE.PlaneGeometry(38.4,16),screenMaterial);mesh.name='Live stadium scoreboard';mesh.position.set(0,28,side*92.99);mesh.rotation.y=side>0?Math.PI:0;root.add(mesh);
  }
+ const signs=sectionSigns(wayfinding);if(signs)root.add(signs);
  // Add collected architecture in a handful of instanced draws per material.
- for(const [geo,byMaterial] of items)for(const [m,matrices] of byMaterial){const mesh=new THREE.InstancedMesh(geo,m,matrices.length);matrices.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix));mesh.computeBoundingSphere();root.add(mesh);}
- root.userData={uniform,scoreboard:board,teams,index,cfg,homeIndex,homeTeamId:home.id,homeFanCount,awayFanCount:allFans.length-homeFanCount,fanCount:spectators.reduce((n,a)=>n+a.length,0),lastBoard:'',lastScores:null,cheerUntil:0,lastUpdate:-Infinity};
+ for(const [geo,byMaterial] of items)for(const [m,matrices] of byMaterial){const mesh=new THREE.InstancedMesh(geo,m,matrices.length);matrices.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix));mesh.computeBoundingSphere();mesh.receiveShadow=true;root.add(mesh);}
+ root.userData={uniform,scoreboard:board,ribbon,teams,index,cfg,homeIndex,homeTeamId:home.id,homeFanCount,awayFanCount:allFans.length-homeFanCount,fanCount:spectators.reduce((n,a)=>n+a.length,0),lastBoard:'',lastScores:null,cheerUntil:0,lastUpdate:-Infinity};
  return root;
 }
 
@@ -190,5 +265,5 @@ export function updateStadiumBowl(bowl,time,game,reducedMotion=false){
  if(time<d.lastTime)d.cheerUntil=0;d.lastTime=time;
  const scores=game?.scores||[0,0];if(d.lastScores&&scores.some((s,i)=>s>d.lastScores[i]))d.cheerUntil=time+7;
  d.lastScores=[...scores];d.uniform.energy.value=reducedMotion?0:Math.max(0,Math.min(1,(d.cheerUntil-time)/3));
- if(time-d.lastUpdate>.25||time<d.lastUpdate){drawScoreboard(bowl,game);d.lastUpdate=time;}
+ if(time-d.lastUpdate>.25||time<d.lastUpdate){drawScoreboard(bowl,game);d.ribbon.update(game);d.lastUpdate=time;}
 }
