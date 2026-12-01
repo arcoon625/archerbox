@@ -90,6 +90,27 @@ function hurdleStride(rig,progress){
  }
 }
 
+function slideFeetFirst(root,rig,time){
+ const down=smooth(time/.21),rise=smooth((time-.87)/.36);
+ const blend=down*(1-rise),settle=smooth((time-.20)/.47);
+ const glide=.85*(1-(1-clamp(time/.55,0,1))**2);
+ root.position.x-=Math.sin(root.rotation.y)*glide;
+ root.position.z-=Math.cos(root.rotation.y)*glide;
+ const hip=mix(rig.upperBody.position.y,.38-.035*settle,blend);
+ rig.upperBody.position.y=hip;
+ rig.upperBody.rotation.x=mix(rig.upperBody.rotation.x,.43,blend);
+ rig.head.rotation.x=mix(rig.head.rotation.x,-.19,blend);
+ for(let i=0;i<2;i++){
+  const hipPitch=i===0?1.53:1.69,knee=i===0?-.16:-.94;
+  rig.legs[i].position.y=hip-.015;
+  rig.legs[i].rotation.x=mix(rig.legs[i].rotation.x,hipPitch,blend);
+  rig.knees[i].rotation.x=mix(rig.knees[i].rotation.x,knee,blend);
+  rig.ankles[i].rotation.x=mix(rig.ankles[i].rotation.x,.11-hipPitch-knee,blend);
+ }
+ rig.arms[0].rotation.x=mix(rig.arms[0].rotation.x,-.30,blend);
+ rig.arms[0].rotation.z=mix(rig.arms[0].rotation.z,-.40,blend);
+}
+
 export function animatePlayer(root,actor,time,context={}){
  const rig=root.userData;if(!rig.elbows)return;
  const speed=clamp(actor.moving||0,0,11),run=clamp(speed/8.4,0,1),id=actor.id||0;
@@ -149,4 +170,5 @@ export function animatePlayer(root,actor,time,context={}){
  }
  if(context.hurdle!=null)hurdleStride(rig,context.hurdle);
  if(context.tackle)takeContact(root,rig,context.tackle);
+ if(context.slideTime!=null)slideFeetFirst(root,rig,context.slideTime);
 }

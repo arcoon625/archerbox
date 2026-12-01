@@ -21,7 +21,7 @@ export const DIFFICULTIES={
 export const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export const direction=team=>team===0?-1:1;
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-const passing=g=>g.carrier===g.offense*TEAM_SIZE&&!RUN_PLAYS[g.play]&&!g.scramble?.committed;
+export const hasPassingOption=g=>g.carrier===g.offense*TEAM_SIZE&&!RUN_PLAYS[g.play]&&!g.scramble?.committed;
 const HURDLE_SECONDS=.62,HURDLE_STAMINA=22,HURDLE_HEIGHT=.84,HURDLE_CLEARANCE=.56;
 export function hurdleProgress(actor){return actor.hurdle>0?clamp(1-actor.hurdle/HURDLE_SECONDS,0,1):null;}
 export function hurdleHeight(actor){
@@ -29,7 +29,7 @@ export function hurdleHeight(actor){
  return progress===null?0:4*HURDLE_HEIGHT*progress*(1-progress);
 }
 export function canHurdle(g,team=0){
- if(g.ended||g.phase!=='live'||g.offense!==team||passing(g)||g.finishContact)return false;
+ if(g.ended||g.phase!=='live'||g.offense!==team||hasPassingOption(g)||g.finishContact)return false;
  const control=g.multiplayer?g.controls[team]:g.control,runner=g.actors[g.carrier];
  return control===g.carrier&&runner.stamina>=HURDLE_STAMINA&&runner.cooldown<=0&&!runner.hurdle;
 }
@@ -95,7 +95,7 @@ export function lineup(g,carryClock=false){
   a.x=x;a.z=g.line+d*depth;a.yaw=d<0?0:Math.PI;a.role=role;
  }
  alignDefense(g);
- assignPlayers(g);g.finishContact=null;g.tacklePose=null;g.finishAttempted=false;g.runFit=null;g.scramble=null;g.returnPlay=null;g.placeKick=null;g.passResult=null;
+ assignPlayers(g);g.finishContact=null;g.tacklePose=null;g.qbSlide=false;g.finishAttempted=false;g.runFit=null;g.scramble=null;g.returnPlay=null;g.placeKick=null;g.passResult=null;
  g.carrier=o;g.control=g.offense===0?0:closestDefender(g);if(g.multiplayer){g.controls=[0,0];for(const team of [0,1])g.controls[team]=team===g.offense?o:closestDefender(g,team);g.control=g.controls[0];}g.selected=o+1;g.ball=null;g.playTime=0;g.phaseTime=0;g.phase='ready';
 }
 export function snap(g,play='deep'){
@@ -188,7 +188,7 @@ export function passRead(g,target){
 }
 export function passPosition(b,t){const arc=b.arc??clamp(1.2+distance(b.from,b.to)*.11,1.7,6.5);return {x:b.from.x+(b.to.x-b.from.x)*t,z:b.from.z+(b.to.z-b.from.z)*t,y:1.65*(1-t)+Math.sin(t*Math.PI)*arc};}
 export function throwPass(g,target=g.selected){
- if(g.phase!=='live'||!passing(g)||!g.actors[target]||g.actors[target].team!==g.offense||!PASS_TARGETS.includes(target%TEAM_SIZE))return false;
+ if(g.phase!=='live'||!hasPassingOption(g)||!g.actors[target]||g.actors[target].team!==g.offense||!PASS_TARGETS.includes(target%TEAM_SIZE))return false;
  const a=g.actors[g.carrier],r=g.actors[target],d=direction(g.offense),duration=clamp(.65+distance(a,r)*.02,.8,1.35),routeSpeed=(g.offense===0?7.2:DIFFICULTIES[g.difficulty].cpuRunnerSpeed)*speedFactor(r);
  const lead=routePoint(g.play,target%TEAM_SIZE,g.playTime+duration,routeSpeed);
  const idealTo=lead?{x:lead.x,z:clamp(g.line+d*lead.depth,-54,54)}:{x:r.x,z:clamp(r.z+d*routeSpeed*duration,-54,54)},read=passRead(g,target),moving=clamp((a.moving||0)/DIFFICULTIES[g.difficulty].playerSpeed,0,1),range=clamp((distance(a,idealTo)-28)/25,0,1);
@@ -237,7 +237,7 @@ export function action(g,team=0){const control=g.multiplayer?g.controls[team]:g.
  if(g.phase==='ready'){if(g.offense===team)snap(g,g.play);else if(!g.multiplayer&&team===0)callCpuOffense(g);return}
  if(g.phase!=='live')return;
  if(g.offense===team){
-  if(passing(g))throwPass(g);
+  if(hasPassingOption(g))throwPass(g);
   else {
    const a=g.actors[control];
    if(a.cooldown<=0){a.juke=Math.max(a.juke,DIFFICULTIES[g.difficulty].jukeDuration);a.cooldown=2.4;g.event='JUKE!';g.detail='A quick burst past the defense.';}
@@ -261,7 +261,7 @@ export function action(g,team=0){const control=g.multiplayer?g.controls[team]:g.
 function move(a,x,z,speed,dt){speed*=speedFactor(a);const dx=x-a.x,dz=z-a.z,l=Math.hypot(dx,dz);if(l<.08){a.moving=a.vx=a.vz=0;return}const amount=Math.min(l,speed*dt),oldX=a.x,oldZ=a.z;a.x=clamp(a.x+dx/l*amount,-25.3,25.3);a.z=clamp(a.z+dz/l*amount,-58,58);a.vx=(a.x-oldX)/dt;a.vz=(a.z-oldZ)/dt;a.yaw=Math.atan2(-dx,-dz);a.moving=amount/dt}
 const BODY_DISTANCE=1.08,BLOCK_DISTANCE=1.28;
 const isLineman=a=>['LT','LG','C','RG','RT'].includes(a.role);
-function blockingUnit(g){const o=g.offense*TEAM_SIZE,protect=passing(g)||(g.play==='qbDraw'&&g.playTime<.45);return g.actors.filter(a=>a.team===g.offense&&a.id!==g.carrier&&a.id!==o&&(a.id-o>=6||!protect));}
+function blockingUnit(g){const o=g.offense*TEAM_SIZE,protect=hasPassingOption(g)||(g.play==='qbDraw'&&g.playTime<.45);return g.actors.filter(a=>a.team===g.offense&&a.id!==g.carrier&&a.id!==o&&(a.id-o>=6||!protect));}
 function releaseBlock(g,a){const b=g.actors[a.blockedBy];if(b?.blocking===a.id)b.blocking=null;a.blockedBy=null;a.blockRemaining=0;a.blockCooldown=1.1;a.shedBlock=true;}
 function ageBlocks(g,dt){for(const a of g.actors){a.blockCooldown=Math.max(0,(a.blockCooldown||0)-dt);if(a.blockedBy==null)continue;a.blockRemaining-=dt;const b=g.actors[a.blockedBy];if(!b||b.team!==g.offense||b.id===g.carrier||distance(a,b)>BLOCK_DISTANCE+.35||a.blockRemaining<=0)releaseBlock(g,a);}}
 // Sweep the entire movement segment against solid blocker bodies, then slide
@@ -283,7 +283,7 @@ function blockAssignments(g,blockers,defenders){
  for(const b of blockers)if(b.blocking!=null){targets.set(b.id,g.actors[b.blocking]);used.add(b.blocking);}
  const ordered=[...blockers].sort((a,b)=>(a.id-o>=6?0:1)-(b.id-o>=6?0:1));
  for(const b of ordered){if(targets.has(b.id))continue;const k=b.id-o-6,preferred=defenders[[0,1,5,2,3][k]];let target;
-  if(preferred&&!used.has(preferred.id)&&(passing(g)||(carrier.z-g.line)*d<4))target=preferred;
+  if(preferred&&!used.has(preferred.id)&&(hasPassingOption(g)||(carrier.z-g.line)*d<4))target=preferred;
   else target=defenders.filter(a=>!used.has(a.id)).sort((a,c)=>{const score=a=>distance(b,a)+distance(carrier,a)*.35+((a.z-carrier.z)*d<-1?35:0);return score(a)-score(c);})[0];
   if(target){targets.set(b.id,target);used.add(target.id);}
  }return targets;
@@ -300,7 +300,7 @@ function resolveBlocks(g,blockers,defenders,dt){
  // Both players give ground. A receiver cannot stonewall a defensive tackle.
  const mode=g.multiplayer||g.offense===0?g.difficulty:'pro';
  for(const b of blockers)if(b.blocking!=null){const a=g.actors[b.blocking],length=Math.max(.001,distance(a,b)),nx=(a.x-b.x)/length,nz=(a.z-b.z)/length;
-  const drive=(passing(g)?-.18:.1)+(isLineman(b)?.16:-.45)-(a.role==='DT'?.3:a.role==='DE'?.15:0)+(mode==='rookie'?.1:mode==='allstar'?-.12:0);
+  const drive=(hasPassingOption(g)?-.18:.1)+(isLineman(b)?.16:-.45)-(a.role==='DT'?.3:a.role==='DE'?.15:0)+(mode==='rookie'?.1:mode==='allstar'?-.12:0);
   const run=RUN_PLAYS[g.play],lane=runLane(g.play,g.playTime),seal=run&&isLineman(b)&&g.playTime<1.5&&Math.abs(b.x-lane)<6?Math.sign((b.x+a.x)/2-lane)*.85:0;
   for(const p of [a,b]){p.x=clamp(p.x+(nx*drive+seal)*dt,-25.3,25.3);p.z=clamp(p.z+nz*drive*dt,-58,58);}
  }
@@ -309,7 +309,7 @@ function resolveBlocks(g,blockers,defenders,dt){
   b.x=clamp(b.x-nx*overlap*.45,-25.3,25.3);b.z=clamp(b.z-nz*overlap*.45,-58,58);a.x=clamp(a.x+nx*overlap*.55,-25.3,25.3);a.z=clamp(a.z+nz*overlap*.55,-58,58);}
  for(const b of blockers){if(b.blocking!=null)continue;const a=defenders.filter(a=>a.blockedBy==null&&!a.blockCooldown&&distance(a,b)<=BLOCK_DISTANCE&&blockLeverage(b,a)>0).sort((a,c)=>distance(a,b)-distance(c,b))[0];if(!a)continue;
   const variation=.84+(((b.id%TEAM_SIZE)*7+(a.id%TEAM_SIZE)*3+g.down*5)%7)*.055,leverage=blockLeverage(b,a),role=isLineman(b)?1:b.role==='TE'?.7:.5;
-  b.blocking=a.id;a.blockedBy=b.id;a.blockRemaining=(passing(g)?{rookie:2.1,pro:1.15,allstar:.8}:{rookie:1.5,pro:.8,allstar:.55})[mode]*variation*role*(.55+.45*leverage);
+  b.blocking=a.id;a.blockedBy=b.id;a.blockRemaining=(hasPassingOption(g)?{rookie:2.1,pro:1.15,allstar:.8}:{rookie:1.5,pro:.8,allstar:.55})[mode]*variation*role*(.55+.45*leverage);
  }
  for(const b of blockers)if(b.blocking!=null){const a=g.actors[b.blocking];b.yaw=Math.atan2(b.x-a.x,b.z-a.z);a.yaw=Math.atan2(a.x-b.x,a.z-b.z);}
 }
@@ -317,10 +317,21 @@ function tackleClear(g,a,carrier){
  const dx=carrier.x-a.x,dz=carrier.z-a.z,length=dx*dx+dz*dz;if(length<.001)return true;
  return !blockingUnit(g).some(b=>{const t=((b.x-a.x)*dx+(b.z-a.z)*dz)/length;return t>.05&&t<.95&&Math.hypot(b.x-a.x-dx*t,b.z-a.z-dz*t)<.57;});
 }
+function autoSlide(g,qb,defenders,d){
+ if(!g.scramble?.committed||g.finishContact||(qb.z-g.line)*d<0||qb.vz*d<2||qb.hurdle>0||qb.juke>0)return false;
+ return defenders.some(defender=>{
+  if(defender.blockedBy!=null||distance(defender,qb)>2.35)return false;
+  const x=defender.x-qb.x,z=defender.z-qb.z,vx=defender.vx-qb.vx,vz=defender.vz-qb.vz;
+  const closing=x*vx+z*vz;
+  if(closing>=0)return false;
+  const ahead=clamp(-closing/(vx*vx+vz*vz),0,.18);
+  return Math.hypot(x+vx*ahead,z+vz*ahead)<=1.5&&tackleClear(g,defender,qb);
+ });
+}
 function stopTackle(g,defender){
  const carrier=g.actors[g.carrier],behindLine=(carrier.z-g.line)*direction(g.offense)<0;
  addStat(g,defender.team,'tackles');
- endPlay(g,passing(g)||g.scramble&&behindLine?'sack':'tackle',defender);
+ endPlay(g,hasPassingOption(g)||g.scramble&&behindLine?'sack':'tackle',defender);
  return true;
 }
 export function attemptTackle(g,defender){
@@ -340,6 +351,7 @@ export function endPlay(g,reason,tackler=null){
  const injuryTimeout=g.medical?.revision!==medicalRevision&&g.medical?.notice?.type==='injury';
  const a=g.actors[g.carrier],d=direction(g.offense);g.phase='dead';g.phaseTime=0;g.ball=null;a.hurdle=0;
  g.tacklePose=tackler&&(reason==='tackle'||reason==='sack')?{carrier:a.id,tackler:tackler.id}:null;
+ g.qbSlide=reason==='slide';
  g.nextOffense=g.offense;g.nextLine=clamp(a.z,-49,49);g.nextDown=g.down+1;g.nextGoal=g.goal;
  const returnPlay=g.returnPlay;
  if(!returnPlay&&!['incomplete','interception','sack'].includes(reason)){
@@ -354,15 +366,19 @@ export function endPlay(g,reason,tackler=null){
   g.event='INTERCEPTED!';g.nextOffense=1-g.offense;g.nextDown=1;const newDirection=direction(g.nextOffense),touchback=a.z*newDirection<=-50;if(touchback)g.nextLine=-newDirection*30;g.nextGoal=g.nextLine+newDirection*10;g.detail=a.shortName+' intercepted the pass! '+g.teamNames[g.nextOffense]+' take over. '+(touchback?'Touchback — ball at their 20.':'First and ten at the catch spot.');
  }else if(reason==='incomplete'){
   g.nextLine=g.line;g.event='INCOMPLETE';const result=g.passResult;g.detail=result?.cause==='dropped'?g.actors[result.receiver].shortName+' could not hold onto the pass.':result?.cause==='brokenUp'?g.actors[result.defender].shortName+' knocked the pass away!':result?.cause==='bounds'?'The pass went out of bounds.':result?.cause==='pressure'?'The rush forced an off-target pass.':result?.cause==='offTarget'?'The throw missed the receiver.':'The ball hit the ground before a catch.';g.detail+=' No yards gained — ball back at the line.';
+ }else if(g.qbSlide){
+  const yards=Math.round((a.z-g.line)*d);
+  g.event='QB SLIDE!';
+  g.detail=a.shortName+' slides feet-first for '+yards+' '+(yards===1?'yard':'yards')+'. The play ends at the slide.';
  }else{
   g.event=reason==='bounds'?'OUT OF BOUNDS':reason==='sack'?'SACKED!':'TACKLED';const yards=Math.round((a.z-g.line)*d);g.detail=(yards>=0?'Gained '+yards+' yards.':'Lost '+Math.abs(yards)+' yards.')+' Choose your next play.';
  }
  if(returnPlay&&reason!=='touchdown'){g.nextDown=1;g.nextGoal=g.nextLine+d*10;g.event='RETURN STOPPED';g.detail='A '+Math.max(0,Math.round((a.z-returnPlay.start)*d))+'-yard return. First and ten!';}
  if(!returnPlay&&!['touchdown','interception'].includes(reason)){
-  if((g.nextLine-g.goal)*d>=-.05){g.nextDown=1;g.nextGoal=g.nextLine+d*10;g.event='FIRST DOWN!';g.detail='A fresh set of four downs. Keep the drive alive!'}
-  else if(g.nextDown>4){g.nextOffense=1-g.offense;g.nextDown=1;g.nextGoal=g.nextLine+direction(g.nextOffense)*10;g.event=reason==='incomplete'?'INCOMPLETE · TURNOVER ON DOWNS':'TURNOVER ON DOWNS';g.detail='Four tries used. The other team takes the ball.'}
+  if((g.nextLine-g.goal)*d>=-.05){g.nextDown=1;g.nextGoal=g.nextLine+d*10;g.event=g.qbSlide?'QB SLIDE · FIRST DOWN':'FIRST DOWN!';g.detail='A fresh set of four downs. Keep the drive alive!'}
+  else if(g.nextDown>4){g.nextOffense=1-g.offense;g.nextDown=1;g.nextGoal=g.nextLine+direction(g.nextOffense)*10;g.event=reason==='incomplete'?'INCOMPLETE · TURNOVER ON DOWNS':g.qbSlide?'QB SLIDE · TURNOVER ON DOWNS':'TURNOVER ON DOWNS';g.detail='Four tries used. The other team takes the ball.'}
  }
- g.clockRunsBetweenPlays=!returnPlay&&!injuryTimeout&&g.nextOffense===g.offense&&(reason==='tackle'||reason==='sack');
+ g.clockRunsBetweenPlays=!returnPlay&&!injuryTimeout&&g.nextOffense===g.offense&&(reason==='tackle'||reason==='sack'||g.qbSlide);
  g.returnPlay=null;
  finishMatch(g);
 }
@@ -499,7 +515,7 @@ export function step(g,input,dt){
    else if(targets.has(a.id)){
     const enemy=targets.get(a.id),k=a.id-o-6;
     if(a.blocking!=null){const length=Math.max(.01,distance(a,enemy));move(a,enemy.x-(enemy.x-a.x)/length*BODY_DISTANCE,enemy.z-(enemy.z-a.z)/length*BODY_DISTANCE,.65,dt);}
-    else if(passing(g)){const home=(k-2)*2.8;move(a,home+clamp(enemy.x-home,-.75,.75),g.line+d*.4,6.6,dt);}
+    else if(hasPassingOption(g)){const home=(k-2)*2.8;move(a,home+clamp(enemy.x-home,-.75,.75),g.line+d*.4,6.6,dt);}
     else{const ahead=(enemy.z-carrier.z)*d,tx=ahead>=-1?enemy.x:carrier.x+(k%3-1)*2.2,tz=ahead>=-1?enemy.z-d*1.1:carrier.z+d*4;move(a,tx,tz,cfg.teammateSpeed*(isLineman(a)?.92:1.02),dt);}
    }
    else {const k=a.id-o,speed=g.offense===0?7.2:cfg.cpuRunnerSpeed,route=routePoint(g.play,k,g.playTime,speed*speedFactor(a));let tx=[0,-21,21,-10,10,5][k],tz=g.line+d*Math.min(43,g.playTime*speed*speedFactor(a));if(k===5){tx=-6;tz=g.line+d*Math.min(14,g.playTime*4)}if(k===4)tz=g.line+d*Math.min(30,g.playTime*6.2);if(g.play==='slant'){tx=[0,7,-7,13,-4,6][k];tz=g.line+d*Math.min(27,g.playTime*6.6)}if(route){tx=route.x;tz=g.line+d*route.depth;}if(g.phase==='flight'&&g.ball?.target===a.id&&(g.ball.spread<.5||g.ball.elapsed>.22)){tx=g.ball.to.x;tz=g.ball.to.z}move(a,tx,tz,speed,dt)}
@@ -523,11 +539,17 @@ export function step(g,input,dt){
  }
  resolveBlocks(g,blockers,defenders,dt);for(const a of g.actors){a.vx=(a.x-before[a.id].x)/dt;a.vz=(a.z-before[a.id].z)/dt;a.moving=Math.hypot(a.vx,a.vz);}
  if(g.phase==='flight'){stepPass(g,dt,before);return;}
- if(!g.multiplayer&&g.offense===1&&passing(g)&&cpuQuarterback(g,cfg,carrier,defenders,d))return;
+ if((g.multiplayer||g.offense===0)&&hasPassingOption(g)&&(carrier.z-g.line)*d>.05){
+  g.scramble={committed:true,upfield:true};
+  g.event='QB TAKES OFF!';
+  g.detail='Keep running. The QB slides automatically when a defender closes in.';
+ }
+ if(!g.multiplayer&&g.offense===1&&hasPassingOption(g)&&cpuQuarterback(g,cfg,carrier,defenders,d))return;
  const ballCarrier=g.actors[g.carrier];
  if(g.finishContact){const limit=g.finishContact.fromZ+d*g.finishContact.yards;if((ballCarrier.z-limit)*d>0)ballCarrier.z=limit;}
  if(ballCarrier.z*d>=50){endPlay(g,'touchdown');return}
  if(Math.abs(ballCarrier.x)>=25.25){endPlay(g,'bounds');return}
+ if(g.carrier===o&&autoSlide(g,ballCarrier,defenders,d)){endPlay(g,'slide');return;}
  if(g.finishContact){const c=g.finishContact;if((ballCarrier.z-c.fromZ)*d>=c.yards||g.playTime-c.started>=.7){stopTackle(g,g.actors[c.defender]);return;}}
  if(ballCarrier.juke<=0&&hurdleHeight(ballCarrier)<HURDLE_CLEARANCE&&g.playTime>(g.play==='qbSneak'?.2:.5)){for(const a of defenders)if(!(g.multiplayer?g.controls.includes(a.id):a.id===g.control)&&distance(a,ballCarrier)<(g.offense===0&&g.difficulty==='allstar'?1.8:1.5)*tackleFactor(a)&&tackleClear(g,a,ballCarrier)){attemptTackle(g,a);if(g.phase==='dead')return;}}
  if(g.playTime>22)endPlay(g,'tackle');

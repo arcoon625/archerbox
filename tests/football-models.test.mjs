@@ -32,6 +32,10 @@ assert(rig.legs[0].rotation.x>1.4&&rig.knees[1].rotation.x<-1.5,'a hurdle raises
 animatePlayer(runner,{moving:0,role:'WR'},4,{tackle:{time:.62,side:1,role:'carrier'}});
 assert(runner.rotation.x<-1,'the tackle follows through toward the turf');
 runner.rotation.set(0,0,0);runner.position.y=0;
+animatePlayer(runner,{moving:7,role:'QB'},4.5,{carrier:true,slideTime:.38});
+assert(rig.upperBody.position.y<.45&&rig.legs[0].rotation.x>1.45,'a slide lowers the hips and sends the leading foot ahead');
+assert(runner.position.z<-.7,'the pose glides forward visually');
+runner.position.z=0;
 assert(rig.handShapes.every(({open,fist})=>open.visible&&!fist.visible));
 celebrationJoints(runner,'flex',1,celebrationPose('flex',1));
 assert(rig.handShapes.every(({open,fist})=>!open.visible&&fist.visible),'both gloves are clenched during Flex');

@@ -4,9 +4,9 @@ const clipLimit=24;
 const afterWhistle=.75;
 
 function capture(game,time){
- const {actors,ball,phase,phaseTime,offense,carrier,control,selected,scramble,tacklePose,passResult,placeKick,viewDirection,play,event,personnelVersion}=game;
+ const {actors,ball,phase,phaseTime,offense,carrier,control,selected,scramble,tacklePose,qbSlide,passResult,placeKick,viewDirection,play,event,personnelVersion}=game;
  return {
-  time,phase,phaseTime,offense,carrier,control,selected,viewDirection,play,event,personnelVersion,
+  time,phase,phaseTime,offense,carrier,control,selected,viewDirection,play,event,personnelVersion,qbSlide,
   actors:actors.map(actor=>({...actor})),
   ball:ball&&{...ball,from:ball.from&&{...ball.from},to:ball.to&&{...ball.to}},
   scramble:scramble&&{...scramble},
