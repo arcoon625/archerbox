@@ -258,6 +258,13 @@ export function throwPass(g,target=g.selected){
 function resolvePass(g,b,kind,point,receiver=null,defender=null,cause='ground'){
  if(b.resolved)return;b.resolved=true;const team=b.fromTeam??g.offense;
  g.passResult={id:b.id??g.passSequence,kind,fromTeam:team,receiver:receiver?.id??b.target,defender:defender?.id??null,cause:kind==='complete'?'caught':cause,x:point.x,y:point.y,z:point.z};
+ const catcher=kind==='interception'?defender:receiver;
+ if(catcher&&(kind!=='incomplete'||cause==='dropped')){
+  const dx=b.to.x-b.from.x,dz=b.to.z-b.from.z;
+  const arc=b.arc??clamp(1.2+Math.hypot(dx,dz)*.11,1.7,6.5);
+  const dy=-1.65+Math.cos(b.elapsed/b.duration*Math.PI)*Math.PI*arc;
+  Object.assign(g.passResult,{caughtAt:g.playTime,anchorX:catcher.x,anchorZ:catcher.z,arrivalTime:b.elapsed,arrivalYaw:Math.atan2(dx,dz),arrivalPitch:Math.atan2(-dy,Math.hypot(dx,dz)),spiral:Math.max(0,b.elapsed-.19)*35});
+ }
  if(kind==='complete'){
   addStat(g,team,'passes');g.carrier=receiver.id;receiver.juke=team===0?DIFFICULTIES[g.difficulty].catchGrace:.14;
   if(g.multiplayer){g.controls[team]=receiver.id;g.control=g.controls[0];}else if(team===0)g.control=receiver.id;

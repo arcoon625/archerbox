@@ -5,7 +5,7 @@ import {playerAppearance} from './appearance.js?v=appearance1';
 import {athleteProfile,addPortraitFace,headSections} from './athlete-detail.js?v=athletes2';
 
 import {portraitHair} from './hair.js?v=athletes2';
-import {animatePlayer} from './motion.js?v=carrymoves1';
+import {animatePlayer} from './motion.js?v=catchhands1';
 export {animatePlayer};
 const lines=new Set(['LT','LG','C','RG','RT','DT','DE']);
 const pantsColors={DAL:0xb3bdc2,SF:0xc6ad77,LV:0xb2b9be,TB:0x777065,PIT:0xe8b82c,NO:0xc6ae79,GB:0xeec12b,SEA:0x1d3042,NE:0x1b3044,JAX:0x192329};
@@ -170,7 +170,7 @@ export function makePlayer(teamColor,number,options={}){
  }
  const ballGrip=new THREE.Object3D();ballGrip.position.set(-.015,-.015,-.095);hands[1].add(ballGrip);
  const leftBallGrip=new THREE.Object3D();leftBallGrip.position.set(.015,-.015,-.095);hands[0].add(leftBallGrip);
- root.userData={arms,legs,elbows,knees,ankles,hands,handShapes,head,upperBody,ballGrip,leftBallGrip,uniform,helmet,helmetRig,hairRig,skin,appearance,profile,portrait,jerseyNumber:number,role,bulk,modelVersion:'athlete-2026'};
+ root.userData={arms,legs,elbows,knees,ankles,hands,handShapes,head,upperBody,ballGrip,leftBallGrip,catchBall:new THREE.Vector3(),uniform,helmet,helmetRig,hairRig,skin,appearance,profile,portrait,jerseyNumber:number,role,bulk,modelVersion:'athlete-2026'};
  batchParts(root);root.updateMatrixWorld(true);const height=new THREE.Box3().setFromObject(root).max.y,scale=profile.heightYards/height;root.scale.set(scale*.90,scale,scale*.96);
  animatePlayer(root,{moving:0,role},0,{ready:true});return root;
 }

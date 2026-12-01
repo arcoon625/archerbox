@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
-import {createGame,lineup,snap,step,throwPass,passRead,passPosition,direction} from '../public/games/touchdown-rush/rules.js';
+import {createGame,endPlay,lineup,snap,step,throwPass,passRead,passPosition,direction} from '../public/games/touchdown-rush/rules.js';
 import {makeRoom,readyPlayer,tickRoom,event,encodeRoom,publicRoom,safeInput} from '../server/matches.js';
+import {catchPresentation} from '../public/games/touchdown-rush/catch-motion.js';
+import {makeReplayRecorder,replayAt} from '../public/games/touchdown-rush/replay.js';
 
 const advance=(g,seconds,dt=1/120)=>{for(let t=0;t<seconds;t+=dt)step(g,()=>({}),dt);};
 function flight(team=0,scenario='ground',game=null,release=null){
@@ -59,7 +61,23 @@ for(const team of [0,1])for(const scenario of ['ground','breakup','pick']){
  for(let i=0;i<20&&room.match.phase==='flight';i++){const now=room.updatedAt+100;room.players.forEach(p=>p.seen=now);tickRoom(room,now);room=JSON.parse(encodeRoom(room));}
  const own=publicRoom(room,team?'b':'a').match,other=publicRoom(room,team?'a':'b').match;
  assert.equal(own.passResult.kind,scenario==='pick'?'interception':'incomplete');assert.equal(other.passResult.kind,own.passResult.kind);assert.equal(own.passResult.fromTeam,0);assert.equal(other.passResult.fromTeam,1);assert.equal(own.stats.passAttempts,1);assert(!room.celebration,'a pass outcome is not a touchdown celebration');
- if(scenario==='pick'){assert.equal(own.passResult.defender,19);assert.equal(other.passResult.defender,8);assert.equal(own.stats.interceptionsThrown,1);assert.equal(other.stats.interceptions,1);}
+ if(scenario==='pick'){assert.equal(own.passResult.defender,19);assert.equal(other.passResult.defender,8);assert.equal(own.stats.interceptionsThrown,1);assert.equal(other.stats.interceptions,1);assert.equal(catchPresentation(own)?.id,own.carrier);assert.equal(catchPresentation(other)?.id,other.carrier);}
  else assert.equal(own.stats.incompletions,1);
 }
+const secured=flight(0,'catch').g,replay=makeReplayRecorder(),interval=1/120;
+let time=0;
+replay.record(secured,time);
+while(secured.phase==='flight'){
+ step(secured,()=>({}),interval);
+ replay.record(secured,time+=interval);
+}
+const impact=secured.passResult,visual=catchPresentation(secured);
+assert.deepEqual([visual.x,visual.y,visual.z],[impact.x,impact.y,impact.z]);
+assert.equal(visual.tuck,0,'the ball keeps its landing position on the catch frame');
+endPlay(secured,'bounds');replay.record(secured,time+=interval);
+const clip=replay.latest(),transition=clip.frames.findIndex(frame=>frame.phase==='live');
+const before=clip.frames[transition-1],after=clip.frames[transition];
+const approaching=replayAt(clip,(before.time+after.time)/2-clip.frames[0].time);
+assert(approaching.ball.elapsed>before.ball.elapsed&&approaching.ball.elapsed<impact.arrivalTime,'slow motion continues the flight into the gloves');
+assert.equal(catchPresentation(replayAt(clip,after.time-clip.frames[0].time)).tuck,0);
 console.log('Passing passed: completions, ground/out-of-bounds misses, passing-lane interceptions, breakups, height/reach, ineligible players, both directions and three step sizes, fourth downs, touchbacks, deterministic accuracy, one-time stats and serialized friend outcomes.');

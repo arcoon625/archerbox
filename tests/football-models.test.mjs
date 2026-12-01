@@ -23,10 +23,21 @@ animatePlayer(runner,{moving:0,role:'QB'},2,{quarterback:true,throwTime:.085});
 rig.ballGrip.getWorldPosition(grip);const windup=grip.clone();
 animatePlayer(runner,{moving:0,role:'QB'},2.12,{throwTime:.205});
 rig.ballGrip.getWorldPosition(grip);assert(grip.z<windup.z-.24,'the hand carries the ball forward from a windup to release');
-animatePlayer(runner,{moving:7,role:'WR'},3,{catchReach:1,catchHeight:.7});
-rig.ballGrip.getWorldPosition(grip);const reaching=grip.clone();
-animatePlayer(runner,{moving:7,role:'WR'},3.25,{catchReach:1,catchHeight:.7,catchTuck:1});
-rig.ballGrip.getWorldPosition(grip);assert(reaching.z<grip.z-.08,'the receiver brings the ball back toward their chest');
+for(const [i,point] of [[0,new Vector3(.9,2.38,-.8)],[1,new Vector3(-.7,.64,-.7)],[2,new Vector3(.2,1.58,.78)]]){
+ const receive={x:point.x,y:point.y,z:point.z,reach:1,secured:true};
+ runner.position.set(0,0,0);runner.rotation.set(0,0,0);
+ animatePlayer(runner,{moving:7,role:'WR'},3+i/20,{carrier:true,receive});
+ assert(rig.catchBall.equals(point),'the first frame keeps the ball at its exact contact point');
+ const hands=rig.hands.map(hand=>hand.getWorldPosition(new Vector3()));
+ assert(hands.every(hand=>hand.distanceTo(point)<.32),'both gloves reach toward high, low and over-the-shoulder passes');
+ if(i===0)assert(runner.position.y>0,'the athlete rises to catch a high pass');
+ if(i===1)assert(rig.upperBody.position.y<.75,'a low pass pulls the torso down');
+ runner.position.set(0,0,0);runner.rotation.set(0,0,0);
+ animatePlayer(runner,{moving:7,role:'WR'},3.22+i/20,{carrier:true,receive:{...receive,tuck:1}});
+ rig.ballGrip.getWorldPosition(grip);
+ assert(rig.catchBall.distanceTo(grip)<.001,'the ball settles into the running grip smoothly');
+}
+runner.position.set(0,0,0);runner.rotation.set(0,0,0);
 animatePlayer(runner,{moving:8,role:'WR'},3.5,{carrier:true,hurdle:.5});
 assert(rig.legs[0].rotation.x>1.4&&rig.knees[1].rotation.x<-1.5,'a hurdle raises the lead leg and tucks the trailing leg');
 const moveActor={moving:8,role:'RB'};

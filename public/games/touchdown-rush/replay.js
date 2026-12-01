@@ -69,7 +69,9 @@ export function replayAt(clip,seconds){
   else high=middle;
  }
  const a=frames[low],b=frames[high];
- if(a.phase!==b.phase||a.personnelVersion!==b.personnelVersion)return a;
+ const result=b.passResult;
+ const landing=a.phase==='flight'&&a.ball?.id===result?.id&&Number.isFinite(result?.arrivalTime);
+ if(a.personnelVersion!==b.personnelVersion||a.phase!==b.phase&&!landing)return a;
  const t=(time-a.time)/(b.time-a.time);
  return {...a,time,phaseTime:mix(a.phaseTime,b.phaseTime,t),playTime:mix(a.playTime,b.playTime,t),
   actors:a.actors.map((actor,i)=>{
@@ -79,6 +81,7 @@ export function replayAt(clip,seconds){
    pose.yaw=actor.yaw+angle*t;
    return pose;
   }),
-  ball:a.ball&&b.ball?.kind===a.ball.kind?mixPose(a.ball,b.ball,t,['x','y','z','elapsed']):a.ball
+  ball:landing?mixPose(a.ball,{...result,elapsed:result.arrivalTime},t,['x','y','z','elapsed']):
+   a.ball&&b.ball?.kind===a.ball.kind?mixPose(a.ball,b.ball,t,['x','y','z','elapsed']):a.ball
  };
 }

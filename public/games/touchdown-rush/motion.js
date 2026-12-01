@@ -1,3 +1,4 @@
+import {animateCatch} from './catch-motion.js?v=catchhands1';
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 const smooth=value=>{const t=clamp(value,0,1);return t*t*(3-2*t);};
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -45,17 +46,6 @@ function throwPass(rig,time,run){
   plantLeg(rig,0,.16,-.21*smooth(time/.18)*blend,0);
   plantLeg(rig,1,.16,.17*smooth(time/.18)*blend,-.12*blend);
  }
-}
-
-function receivePass(rig,reach,height,tuck){
- for(let i=0;i<2;i++){
-  const side=i===0?-1:1,shoulder=mix(1.38+height*.73,i===1?.31:.56,tuck);
-  const elbow=mix(.22+Math.max(0,height)*.22,i===1?1.64:1.14,tuck);
-  rig.arms[i].rotation.set(mix(rig.arms[i].rotation.x,shoulder,reach),0,mix(rig.arms[i].rotation.z,-side*(.21+tuck*.20),reach));
-  rig.elbows[i].rotation.set(mix(rig.elbows[i].rotation.x,elbow,reach),side*.12,0);
-  rig.hands[i].rotation.x=-.18*reach*(1-tuck);
- }
- rig.head.rotation.x+=height*.19*reach*(1-tuck);
 }
 
 function takeContact(root,rig,contact){
@@ -228,9 +218,7 @@ export function animatePlayer(root,actor,time,context={}){
   rig.arms[0].rotation.set(.32,0,.44);rig.arms[1].rotation.set(.33,0,-.38);
   rig.elbows[0].rotation.set(1.36,-.37,0);rig.elbows[1].rotation.set(1.42,.32,0);
  }
- if(context.catching||context.catchReach>0){
-  receivePass(rig,context.catchReach??1,clamp(context.catchHeight??.23,-.65,1.1),clamp(context.catchTuck??0,0,1));
- }
+ if(context.receive)animateCatch(root,rig,context.receive);
  if(context.throwTime!==undefined)throwPass(rig,context.throwTime,run);
  if(context.kickTime!==undefined&&context.kickTime<.65){
   const kick=Math.sin(context.kickTime/.65*Math.PI);
