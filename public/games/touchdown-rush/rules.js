@@ -320,14 +320,14 @@ function tackleClear(g,a,carrier){
 function autoSlide(g,qb,defenders,d){
  if(!g.scramble?.committed||g.finishContact||(qb.z-g.line)*d<0||qb.vz*d<2||qb.hurdle>0||qb.juke>0)return false;
  return defenders.some(defender=>{
-  if(defender.blockedBy!=null||distance(defender,qb)>2.35)return false;
+  if(distance(defender,qb)>2.35)return false;
   const x=defender.x-qb.x,z=defender.z-qb.z,vx=defender.vx-qb.vx,vz=defender.vz-qb.vz;
   const closing=x*vx+z*vz;
-  if(closing>=0)return false;
-  const ahead=clamp(-closing/(vx*vx+vz*vz),0,.18);
-  return Math.hypot(x+vx*ahead,z+vz*ahead)<=1.5&&tackleClear(g,defender,qb);
+  const ahead=closing<0?clamp(-closing/(vx*vx+vz*vz),0,.18):0;
+  return Math.hypot(x+vx*ahead,z+vz*ahead)<=aiTackleReach(g,defender)&&tackleClear(g,defender,qb);
  });
 }
+const aiTackleReach=(g,defender)=>(g.offense===0&&g.difficulty==='allstar'?1.8:1.5)*tackleFactor(defender);
 function stopTackle(g,defender){
  const carrier=g.actors[g.carrier],behindLine=(carrier.z-g.line)*direction(g.offense)<0;
  addStat(g,defender.team,'tackles');
@@ -551,6 +551,6 @@ export function step(g,input,dt){
  if(Math.abs(ballCarrier.x)>=25.25){endPlay(g,'bounds');return}
  if(g.carrier===o&&autoSlide(g,ballCarrier,defenders,d)){endPlay(g,'slide');return;}
  if(g.finishContact){const c=g.finishContact;if((ballCarrier.z-c.fromZ)*d>=c.yards||g.playTime-c.started>=.7){stopTackle(g,g.actors[c.defender]);return;}}
- if(ballCarrier.juke<=0&&hurdleHeight(ballCarrier)<HURDLE_CLEARANCE&&g.playTime>(g.play==='qbSneak'?.2:.5)){for(const a of defenders)if(!(g.multiplayer?g.controls.includes(a.id):a.id===g.control)&&distance(a,ballCarrier)<(g.offense===0&&g.difficulty==='allstar'?1.8:1.5)*tackleFactor(a)&&tackleClear(g,a,ballCarrier)){attemptTackle(g,a);if(g.phase==='dead')return;}}
+ if(ballCarrier.juke<=0&&hurdleHeight(ballCarrier)<HURDLE_CLEARANCE&&g.playTime>(g.play==='qbSneak'?.2:.5)){for(const a of defenders)if(!(g.multiplayer?g.controls.includes(a.id):a.id===g.control)&&distance(a,ballCarrier)<aiTackleReach(g,a)&&tackleClear(g,a,ballCarrier)){attemptTackle(g,a);if(g.phase==='dead')return;}}
  if(g.playTime>22)endPlay(g,'tackle');
 }

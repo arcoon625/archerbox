@@ -119,6 +119,19 @@ test('the player can scramble in the open and automatically slides at the record
  assert.equal(game.clock,clock-.5);
 });
 
+test('a rusher who can reach around a blocker can trigger the slide',()=>{
+ const teamIds=['cincinnati-bengals','kansas-city-chiefs'];
+ for(const [x,sprint] of [[-1,true],[1,false]]){
+  const game=createGame('pro',{teamIds,teamRosters:teamIds.map(teamRoster)});
+  assert(snap(game,'slant'));
+  for(let i=0;i<240&&game.phase==='live';i++){
+   step(game,{x:i<36?x:0,z:i<36?0:-1,sprint},dt);
+  }
+  assert.equal(game.event,'QB SLIDE!');
+  assert.equal(game.tacklePose,null);
+ }
+});
+
 test('the friend match ends the slide at the same spot for both players',()=>{
  const room=makeRoom('qb-slide',{id:'a',name:'Archer'},{id:'b',name:'Echo'},0,100,'touchdown-rush');
  readyPlayer(room,'a',{team:'dallas-cowboys'},100);
