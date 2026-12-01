@@ -1,21 +1,23 @@
 import * as THREE from '../../vendor/three.module.js';
 import {GOALPOST} from './kicking.js?v=placekicks1';
-import {makeStadiumBowl,updateStadiumBowl} from './stadium.js?v=venue1';
+import {makeStadiumBowl,updateStadiumBowl} from './stadium.js?v=realvenue1';
 import {makeSideline} from './sideline.js?v=sidelinedetail1';
-import {makeField} from './field.js?v=sidelinedetail1';
+import {makeField} from './field.js?v=realvenue1';
+import {homeVenue} from './nfl-venues.js?v=realvenue1';
 export const STADIUMS=[{name:'Sunday Field',tag:'SUNSHINE & GRASS',sky:0xb6d4e3,grass:0x3c8247,accent:0x284e74},{name:'Friday Lights',tag:'NIGHT GAME',sky:0x111c32,grass:0x286b49,accent:0x7c86b8},{name:'Harbor Stadium',tag:'BY THE WATER',sky:0xb7dce5,grass:0x41816d,accent:0x2c7789}];
 export const UNIFORMS=[{name:'Royal Blue',color:0x3a80c2,css:'#3a80c2'},{name:'Crimson',color:0xc94f56,css:'#c94f56'},{name:'Gold',color:0xd3a244,css:'#d3a244'}];
 function print(text,color='#f4f0de',bg=null,w=512,h=128){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');if(bg){x.fillStyle=bg;x.fillRect(0,0,w,h)}x.fillStyle=color;x.font='900 '+Math.round(h*.7)+'px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(text,w/2,h*.54,w*.95);const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshBasicMaterial({map,transparent:!bg,side:THREE.DoubleSide,depthWrite:!!bg})}
 export function makeStadium(index,teams=[{name:'Cowboys',color:0x003594},{name:'Chiefs',color:0xe31837}],homeIndex=0,rosters=[]){
- const cfg=STADIUMS[index],root=new THREE.Group(),home=teams[homeIndex===1?1:0];
+ const root=new THREE.Group(),home=teams[homeIndex===1?1:0],venue=homeVenue(home);
+ const cfg=venue?{...STADIUMS[index],turf:venue.turf}:STADIUMS[index];
  const mat=(color,metalness=0,roughness=.85)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
  const white=mat(0xf2f0d9),metal=mat(0xaab5bc,.7,.35),dark=mat(cfg.accent),yellow=mat(0xf4c551,.3,.35);
  const add=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.receiveShadow=true;root.add(o);return o};
  const box=(x,y,z,w,h,d,m)=>add(new THREE.BoxGeometry(w,h,d),m,x,y,z);
- const ground=add(new THREE.PlaneGeometry(230,250),mat(index===2?0x46777a:0x63715e),0,-.08,0);ground.rotation.x=-Math.PI/2;
+ const ground=add(new THREE.PlaneGeometry(230,250),mat(!venue&&index===2?0x46777a:0x63715e),0,-.08,0);ground.rotation.x=-Math.PI/2;
  const field=makeField(cfg,home);root.add(field);
  for(const side of [-1,1]){const z=side*GOALPOST.z,h=GOALPOST.crossbar,w=GOALPOST.halfWidth;box(0,.03,z,53.3,.04,.2,white);const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,z+side*2),new THREE.Vector3(0,h*.65,z+side*2),new THREE.Vector3(0,h,z+side),new THREE.Vector3(0,h,z)]);add(new THREE.TubeGeometry(curve,24,.105,10,false),yellow,0,0,0);const bar=add(new THREE.CylinderGeometry(.075,.075,w*2,10),yellow,0,h,z);bar.rotation.z=Math.PI/2;for(const x of [-w,w])add(new THREE.CylinderGeometry(.075,.075,GOALPOST.uprightHeight,10),yellow,x,h+GOALPOST.uprightHeight/2,z);box(0,1,z+side*2,.6,2,.6,mat(cfg.accent));}
- const bowl=makeStadiumBowl(index,cfg,teams,homeIndex),sidelines=makeSideline(teams,homeIndex,rosters);root.add(bowl,sidelines.group);
+ const bowl=makeStadiumBowl(index,cfg,teams,homeIndex,venue),sidelines=makeSideline(teams,homeIndex,rosters);root.add(bowl,sidelines.group);
  // Low sideline yard placards, instead of traffic cones on every ten yards.
  for(const side of [-1,1])for(let z=-40;z<=40;z+=10){
   box(side*28.5,.28,z,.35,.55,1.05,mat(0xf07821));
@@ -28,10 +30,10 @@ export function makeStadium(index,teams=[{name:'Cowboys',color:0x003594},{name:'
  // Silhouettes beyond the end stands establish the setting of each park.
  const skyline=new THREE.Group();skyline.name='Stadium surroundings';root.add(skyline);
  const architecture=index===1?[0x263849,0x33465b,0x263448]:index===2?[0x799699,0x8ba7a7,0x6b8890]:[0xb2b5a5,0x9dada2,0x8da995];
- const blocks=[],windows=[];
- for(let i=0;i<(index===1?31:22);i++){
-  const x=(i-(index===1?15:10.5))*8.8,z=-117-(i%4)*9.2;
-  const height=index===1?13+(i*7%13)*2.6:index===2?5+(i*6%15)*1.6:5+(i*7%9)*1.1;
+ const blocks=[],windows=[],city=venue?.urban??index===1;
+ for(let i=0;i<(city?31:22);i++){
+  const x=(i-(city?15:10.5))*8.8,z=-117-(i%4)*9.2;
+  const height=city?13+(i*7%13)*2.6:index===2?5+(i*6%15)*1.6:5+(i*7%9)*1.1;
   blocks.push({x,y:height/2,z,w:5.7+i%4*.9,h:height,d:7.7+i%3,color:architecture[i%3]});
   if(index===1){
    for(let row=3;row<height-2;row+=3.4)for(const offset of [-1.9,0,1.9]){
@@ -46,10 +48,25 @@ export function makeStadium(index,teams=[{name:'Cowboys',color:0x003594},{name:'
   data.forEach(({x,y,z,w,h,d,color},i)=>{pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.updateMatrix();many.setMatrixAt(i,pose.matrix);many.setColorAt(i,new THREE.Color(color));});
   many.computeBoundingSphere();skyline.add(many);
  }
- if(index===2){
+ if(venue?.structure==='ridge'){
+  const heights=[19,27,21,33,43,34,49,31,43,55,42,34,42,28,34,17];
+  const peaks=[],caps=[];
+  for(let i=0;i<heights.length-1;i++){
+   const x=-174+i*23,z=-153,h=heights[i],next=heights[i+1];
+   peaks.push(x,0,z,x+23,0,z,x,h,z, x,h,z,x+23,0,z,x+23,next,z);
+   if(h>40&&h>=next)caps.push(x-7,h-9,z+.04,x+11,h-9,z+.04,x,h,z+.04);
+  }
+  for(const [verts,color] of [[peaks,0x7890a0],[caps,0xe5e9eb]]){
+   const geom=new THREE.BufferGeometry();
+   geom.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geom.computeVertexNormals();
+   const ridge=new THREE.Mesh(geom,new THREE.MeshBasicMaterial({color,toneMapped:false,side:THREE.DoubleSide}));
+   skyline.add(ridge);
+  }
+ }
+ if(venue?.water||(!venue&&index===2)){
   const water=add(new THREE.PlaneGeometry(272,149),mat(0x467f95,.25,.34),0,-.061,-149);water.rotation.x=-Math.PI/2;
   const dock=mat(0x9d9b87),pilings=mat(0x596869),sail=new THREE.MeshStandardMaterial({color:0xeaece0,side:THREE.DoubleSide,roughness:.85});
-  for(const x of [-79,-46,48,78]){
+  for(const x of venue?[]:[-79,-46,48,78]){
    box(x,.12,-122,2.8,.24,28,dock);
    for(const z of [-115,-125,-134])box(x,.36,z,.22,.72,.23,pilings);
    const boat=add(new THREE.SphereGeometry(1,10,6),white,x+3.7,.18,-127);boat.scale.set(1.1,.37,3.15);
@@ -61,7 +78,7 @@ export function makeStadium(index,teams=[{name:'Cowboys',color:0x003594},{name:'
    }
   }
  }
- root.userData={bowl,field,sidelines,downMarker,downText,downValue:1,homeIndex};updateStadiumBowl(bowl,0);return root;
+ root.userData={bowl,field,sidelines,downMarker,downText,downValue:1,homeIndex,venue};updateStadiumBowl(bowl,0);return root;
 }
 export function animateStadium(root,time,game,reducedMotion=false){
  updateStadiumBowl(root?.userData.bowl,time,game,reducedMotion);if(!root||!game)return;const d=root.userData;d.sidelines.update(time,game,reducedMotion);d.downMarker.position.z=Math.max(-50,Math.min(50,game.line));

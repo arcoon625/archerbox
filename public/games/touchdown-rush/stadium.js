@@ -1,8 +1,10 @@
 import * as THREE from '../../vendor/three.module.js';
-import {SIDELINE} from './field.js?v=sidelinedetail1';
+import {SIDELINE} from './field.js?v=realvenue1';
 import {fanLogoTexture} from './team-branding.js?v=creators1';
 import {makeScoreboard,drawScoreboard} from './scoreboard.js?v=tvclock1';
-import {createRibbon,sectionSigns} from './stadium-displays.js?v=venue1';
+import {createRibbon,sectionSigns} from './stadium-displays.js?v=realvenue1';
+import {addVenueArchitecture} from './venue-architecture.js?v=realvenue1';
+import {coveredVenue} from './nfl-venues.js?v=realvenue1';
 
 // The stands and crowd are cosmetic. Instancing keeps thousands of spectators
 // inexpensive, and the crowd's motion stays on the GPU rather than game actors.
@@ -64,19 +66,20 @@ function crowdMaterial(uniforms){
  m.customProgramCacheKey=()=> 'archerbox-stadium-crowd-v1';return m;
 }
 
-export function makeStadiumBowl(index,cfg,teams,homeIndex=0){
+export function makeStadiumBowl(index,cfg,teams,homeIndex=0,nflVenue=null){
  homeIndex=homeIndex===1?1:0;const home=teams[homeIndex];
  const root=new THREE.Group();root.name='Stadium seating and fans';
  const uniform={time:{value:0},energy:{value:0}},crowdMat=crowdMaterial(uniform);
+ const covered=coveredVenue(nflVenue),type=nflVenue?.structure;
  const venues=[
   {stone:0xa5a8a5,edge:0xd8d6cc,steel:0x566875,roof:0xe5e7df,glass:0x5d798b,canopy:17,roofY:24.65},
   {stone:0x7d8a92,edge:0xb5bcc0,steel:0x465569,roof:0x46556d,glass:0x6984a0,canopy:21,roofY:25.1},
   {stone:0xb4bcb6,edge:0xe3e2d6,steel:0x62878e,roof:0xdaddd5,glass:0x5f9fa8,canopy:16,roofY:25.6}
  ];
- const venue=venues[index],concrete=material(venue.stone),edge=material(venue.edge),steel=material(venue.steel,.62,.45),dark=material(0x273945),roof=material(venue.roof,.24,.53),seat=material(home.color);
+ const venue=venues[index],concrete=material(venue.stone),edge=material(venue.edge),steel=material(venue.steel,.62,.45),dark=material(0x273945),roof=material(venue.roof,.24,.53),seat=material(nflVenue?.seat??home.color);
  const glass=material(venue.glass,.41,.29);glass.emissive.setHex(index===1?0x213c5b:0x15323a);glass.emissiveIntensity=index===1?.68:.22;
  const light=new THREE.MeshBasicMaterial({color:index===1?0xf2f8ff:0xf5eed8});
- const ribbon=createRibbon(teams,homeIndex,()=>root.userData.disposed),wayfinding=[];
+ const ribbon=createRibbon(teams,homeIndex,()=>root.userData.disposed,nflVenue),wayfinding=[];
  const boxGeometry=new THREE.BoxGeometry(1,1,1),cylinderGeometry=new THREE.CylinderGeometry(1,1,1,8),items=new Map(),dummy=new THREE.Object3D();
  const place=(geo,m,x,y,z,w,h,d,rotation=0)=>{let byMaterial=items.get(geo);if(!byMaterial){byMaterial=new Map();items.set(geo,byMaterial)}let group=byMaterial.get(m);if(!group){group=[];byMaterial.set(m,group)}dummy.position.set(x,y,z);if(typeof rotation==='number')dummy.rotation.set(0,rotation,0);else dummy.quaternion.copy(rotation);dummy.scale.set(w,h,d);dummy.updateMatrix();group.push(dummy.matrix.clone());};
  const box=(m,x,y,z,w,h,d,rotation=0)=>place(boxGeometry,m,x,y,z,w,h,d,rotation);
@@ -155,7 +158,7 @@ export function makeStadiumBowl(index,cfg,teams,homeIndex=0){
 
   // Sunday has open end stands, Friday has illuminated end canopies, and
   // Harbor uses a taller roof over staggered waterfront club windows.
-  if(!s.end||index===1){
+  if(!nflVenue&&(!s.end||index===1)){
    const roofY=s.end?23.4:venue.roofY,depth=s.end?10:venue.canopy;
    const z=-24.8,front=z+depth/2;
    block(roof,0,roofY,z,s.length+3.4,.35,depth);
@@ -178,7 +181,7 @@ export function makeStadiumBowl(index,cfg,teams,homeIndex=0){
     if(index===1)block(light,x,22.25,-29.32,3.76,.06,.12);
    }
    block(light,0,roofY-.79,front-.48,s.length-6,.07,.12);
-  }else if(index===2){
+  }else if(!nflVenue&&index===2){
    block(dark,0,21.45,-31.4,s.length-12,4.10,4.1);
    block(roof,0,23.55,-31.4,s.length-11,.24,4.76);
    for(let x=-s.length/2+8;x<s.length/2-6;x+=4.45){
@@ -235,7 +238,7 @@ export function makeStadiumBowl(index,cfg,teams,homeIndex=0){
    for(const dz of [-2.18,2.18])post(side*(SIDELINE.wall-1.04),.52,z+dz,1.04,.068);
    box(light,side*(SIDELINE.wall-.49),2.64,z,.14,.16,2.8);
   }
-  for(const z of [-37,37]){
+  for(const z of covered||['hardrock','canopy','seattle','wing'].includes(type)?[]:[-37,37]){
    for(const dx of [-.65,.65])post(side*46+dx,20,z,40,.115);
    for(let y=3;y<39;y+=2.85)box(steel,side*46,y,z,1.59,.11,.20);
    box(steel,side*46,39.68,z,8.0,2.40,.23);
@@ -247,16 +250,17 @@ export function makeStadiumBowl(index,cfg,teams,homeIndex=0){
   }
  }
  const board=makeScoreboard(teams,homeIndex,()=>root.userData.disposed),screenMaterial=new THREE.MeshBasicMaterial({map:board.texture,color:board.texture?0xffffff:0x172d39,toneMapped:false});
- for(const side of [-1,1]){
+ for(const side of type==='pirate'?[1]:[-1,1]){
   box(steel,0,28,side*94,41,17.2,1.2);box(dark,0,28,side*93.3,39.6,16.4,.32);
   for(const x of [-15,15]){post(x,13,side*94,26,.42);box(dark,x,7,side*94,1.6,14,1.7);}
   for(const y of [22,30])box(steel,0,y,side*94.6,31,.35,.4);
   const mesh=new THREE.Mesh(new THREE.PlaneGeometry(38.4,16),screenMaterial);mesh.name='Live stadium scoreboard';mesh.position.set(0,28,side*92.99);mesh.rotation.y=side>0?Math.PI:0;root.add(mesh);
  }
+ if(nflVenue)addVenueArchitecture(root,nflVenue,{box,boardMaterial:screenMaterial,ribbonMaterial:ribbon.material,index,teamColor:home.color});
  const signs=sectionSigns(wayfinding);if(signs)root.add(signs);
  // Add collected architecture in a handful of instanced draws per material.
  for(const [geo,byMaterial] of items)for(const [m,matrices] of byMaterial){const mesh=new THREE.InstancedMesh(geo,m,matrices.length);matrices.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix));mesh.computeBoundingSphere();mesh.receiveShadow=true;root.add(mesh);}
- root.userData={uniform,scoreboard:board,ribbon,teams,index,cfg,homeIndex,homeTeamId:home.id,homeFanCount,awayFanCount:allFans.length-homeFanCount,fanCount:spectators.reduce((n,a)=>n+a.length,0),lastBoard:'',lastScores:null,cheerUntil:0,lastUpdate:-Infinity};
+ root.userData={uniform,scoreboard:board,ribbon,teams,index,cfg,homeIndex,homeTeamId:home.id,venue:nflVenue,homeFanCount,awayFanCount:allFans.length-homeFanCount,fanCount:spectators.reduce((n,a)=>n+a.length,0),lastBoard:'',lastScores:null,cheerUntil:0,lastUpdate:-Infinity};
  return root;
 }
 

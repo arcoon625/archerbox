@@ -10,7 +10,7 @@ const canvasSurface=(w,h)=>{
  return {map,ctx:canvas.getContext('2d')};
 };
 
-export function createRibbon(teams,homeIndex,isDisposed){
+export function createRibbon(teams,homeIndex,isDisposed,venue){
  const home=teams[homeIndex],art=canvasSurface(1024,64);
  const material=new THREE.MeshBasicMaterial({map:art?.map??null,color:art?0xffffff:0x224a62,toneMapped:false});
  if(!art)return {material,update(){}};
@@ -31,7 +31,7 @@ export function createRibbon(teams,homeIndex,isDisposed){
   ctx.fillStyle='#86abc7';ctx.fillRect(0,1,1024,2);ctx.fillRect(0,61,1024,2);
   if(logo)drawTeamLogo(ctx,logo,21,9,60,46);
   ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillStyle='#f1f3f4';ctx.font='900 22px Arial';
-  ctx.fillText((home.shortName||home.name).toUpperCase()+' HOME FIELD',logo?92:26,33,454);
+  ctx.fillText((venue?.name||(home.shortName||home.name)+' HOME FIELD').toUpperCase(),logo?92:26,33,454);
   ctx.textAlign='right';ctx.font='800 22px Arial';
   ctx.fillText(score.toUpperCase(),819,33,320);
   ctx.fillStyle='#f8d48a';ctx.font='800 23px monospace';ctx.fillText(view.clock,963,33,123);
@@ -70,4 +70,71 @@ export function sectionSigns(signs){
  const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({map,toneMapped:false,alphaTest:.66}));
  mesh.name='Concourse section signs';
  return mesh;
+}
+
+export function venueSigns(venue,placements){
+ const art=canvasSurface(1024,128);
+ const material=new THREE.MeshBasicMaterial({map:art?.map??null,color:art?0xffffff:venue.sign??0x253844,toneMapped:false});
+ if(art){
+  const {ctx,map}=art;
+  const gradient=ctx.createLinearGradient(0,0,0,128);
+  gradient.addColorStop(0,'#'+new THREE.Color(venue.sign??0x253844).getHexString());
+  gradient.addColorStop(1,'#101921');
+  ctx.fillStyle=gradient;ctx.fillRect(0,0,1024,128);
+  ctx.fillStyle='#b8d6ea';ctx.fillRect(0,3,1024,3);ctx.fillRect(0,123,1024,2);
+  const dallas=venue.structure==='dallas';
+  const label=venue.name.toUpperCase();
+  ctx.font='900 60px Arial';
+  const titleWidth=Math.min(ctx.measureText(label).width,dallas?842:944);
+  const titleOffset=dallas?54:0;
+  if(dallas){
+   const x=(1024-titleWidth)/2-12,y=53,r=30;
+   ctx.save();
+   ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.clip();
+   ctx.fillStyle='#e6f6fb';ctx.fillRect(x-r,y-r,r*2,r*2);
+   ctx.strokeStyle='#23b7ed';ctx.lineWidth=6;
+   for(let stripe=-24;stripe<=24;stripe+=9){
+    ctx.beginPath();ctx.moveTo(x-r,y+stripe+4);
+    ctx.bezierCurveTo(x-r*.33,y+stripe-8,x+r*.34,y+stripe+8,x+r,y+stripe-2);
+    ctx.stroke();
+   }
+   ctx.restore();
+  }
+  ctx.fillStyle='#f5f8ff';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(label,512+titleOffset,55,dallas?842:944);
+  ctx.font='700 22px Arial';ctx.fillStyle='#c9dfec';ctx.letterSpacing='5px';
+  ctx.fillText(venue.city.toUpperCase(),512,99,960);
+  map.needsUpdate=true;
+ }
+ const positions=[],uvs=[],indices=[];
+ for(const {x=0,y,z=0,w,h,yaw=0} of placements){
+  const dx=Math.cos(yaw)*w/2,dz=-Math.sin(yaw)*w/2;
+  const j=positions.length/3;
+  positions.push(x-dx,y-h/2,z-dz,x+dx,y-h/2,z+dz,x+dx,y+h/2,z+dz,x-dx,y+h/2,z-dz);
+  uvs.push(0,0,1,0,1,1,0,1);indices.push(j,j+1,j+2,j,j+2,j+3);
+ }
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+ geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setIndex(indices);
+ const mesh=new THREE.Mesh(geometry,material);mesh.name='Venue sign: '+venue.name;mesh.userData.venueName=venue.name;
+ return mesh;
+}
+
+export function hangingRibbon(material,rx,rz,y,height,twoSided){
+ const positions=[],uvs=[],indices=[],slices=64;
+ const repeat=Math.round(Math.PI*(rx+rz)/20);
+ for(const outside of twoSided?[false,true]:[false]){
+  const base=positions.length/3;
+  for(let i=0;i<=slices;i++){
+   const angle=(outside?-1:1)*i*2*Math.PI/slices;
+   const x=Math.cos(angle)*(rx+(outside?.32:0)),z=Math.sin(angle)*(rz+(outside?.32:0));
+   positions.push(x,y-height/2,z,x,y+height/2,z);
+   uvs.push(i/slices*repeat,0,i/slices*repeat,1);
+   if(i<slices){const a=base+i*2;indices.push(a,a+2,a+1,a+1,a+2,a+3);}
+  }
+ }
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+ geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setIndex(indices);
+ return new THREE.Mesh(geometry,material);
 }

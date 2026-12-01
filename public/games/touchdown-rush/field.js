@@ -14,7 +14,8 @@ export function makeField(cfg,home){
   const half=FIELD.width/2,rect=(x,z,w,d,color)=>{c.fillStyle=color;c.fillRect(x-w/2,z-d/2,w,d);};
   // Six-foot white safety border, with the playing surface inset inside it.
   rect(0,0,FIELD.width+4,124,'#eeeede');
-  for(let z=-47.5;z<50;z+=5)rect(0,z,FIELD.width,5,((z+47.5)/5)%2?'#3c7840':'#458547');
+  const fieldColors=cfg.turf?['#378147','#41894c']:['#458547','#3c7840'];
+ for(let z=-47.5;z<50;z+=5)rect(0,z,FIELD.width,5,fieldColors[((z+47.5)/5)%2]);
   for(const z of [-55,55]){
    rect(0,z,FIELD.width,10,'#'+new THREE.Color(home.color).getHexString());
    c.save();c.translate(0,z);if(z>0)c.rotate(Math.PI);c.scale(1,.96);c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.font='900 5.3px Arial';c.lineWidth=.16;c.strokeStyle='#'+new THREE.Color(home.accent??0xffffff).getHexString();c.fillStyle='#f6f3e6';
