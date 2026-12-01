@@ -12,12 +12,12 @@ import {injuryTraining,isUnavailable} from './injuries.js?v=injuries1';
 import {connectMatch} from '../../multiplayer/client.js?v=football27';
 let net=null,remoteStarted=false;
 import * as THREE from '../../vendor/three.module.js';
-import {TEAM_SIZE,PASS_TARGETS,DIFFICULTIES,RUN_PLAYS,playForKey,createGame,step,action,snap,punt,beginPlaceKick,aimPlaceKick,strikePlaceKick,practicePlaceKicks,kickDistance,selectReceiver,switchDefender,direction,distance,passRead,DEFENSIVE_PLAYS,CPU_DEFENSE_CALL_SECONDS,defenseForKey,chooseDefense,canHurdle,hurdle,hurdleHeight,hurdleProgress,hasPassingOption} from './rules.js?v=qbslide2';
+import {TEAM_SIZE,PASS_TARGETS,DIFFICULTIES,RUN_PLAYS,playForKey,createGame,step,action,snap,punt,beginPlaceKick,aimPlaceKick,strikePlaceKick,practicePlaceKicks,kickDistance,selectReceiver,switchDefender,direction,distance,passRead,DEFENSIVE_PLAYS,CPU_DEFENSE_CALL_SECONDS,defenseForKey,chooseDefense,canHurdle,hurdle,hurdleHeight,hurdleProgress,hasPassingOption,canBreakTackle,canUseRunnerMove,runnerMove,runnerMoveProgress} from './rules.js?v=carrymoves1';
 import {OFFENSE_PLAYS,playById,teamPlaybook,recommendedPlays} from './playbook.js?v=playdiagram1';
 import {drawPlayDiagram} from './play-diagram.js?v=playdiagram1';
-import {makeReplayRecorder,replayAt} from './replay.js?v=qbslide1';
+import {makeReplayRecorder,replayAt} from './replay.js?v=carrymoves1';
 import {GOALPOST,KICK_CLEARANCE,kickVelocity,kickPosition,goalCrossing,kickIsGood} from './kicking.js?v=seasons1';
-import {STADIUMS,makeStadium,makePlayer,makeBall,dispose,animateStadium,animatePlayer,celebrationJoints,playerEnvironment} from './scene.js?v=qbslide1';
+import {STADIUMS,makeStadium,makePlayer,makeBall,dispose,animateStadium,animatePlayer,celebrationJoints,playerEnvironment} from './scene.js?v=carrymoves1';
 import {TEAMS,DEFAULT_TEAM_ID,DEFAULT_OPPONENT_ID,findTeams,teamById,rosterNumbers,captainNumber} from './teams.js?v=realism2026';
 import {teamRoster,realNumbers,ROSTER_CHECKED} from './rosters.js?v=injuries1';
 import {SPECIAL_TEAMS_CHECKED} from './special-teams.js?v=specialists1';
@@ -262,6 +262,8 @@ function updateScorebar(){
 }
 function hud(){if(game&&!game.practiceKicks&&!game.injuryTraining&&!game.weatherPractice)coinRun.counter('touchdown',game.stats.touchdowns);
  const defending=game.offense!==0,calling=state==='playing'&&game.phase==='ready',passing=hasPassingOption(game);
+ const canRunMove=state==='playing'&&!defending&&game.phase==='live'&&!passing;
+ const breakReady=canRunMove&&canBreakTackle(game);
  const kicking=!defending&&game.carrier===0&&!game.returnPlay&&(game.phase==='ready'||game.phase==='live'&&passing);
  if(queuedPlay&&(game.phase!=='ready'||defending||!selectedPlay())){
   queuedPlay=null;
@@ -291,8 +293,12 @@ function hud(){if(game&&!game.practiceKicks&&!game.injuryTraining&&!game.weather
   for(const b of $('defensivePlays').children)b.setAttribute('aria-pressed',b.dataset.defense===selected);
  }$('receivers').hidden=state!=='playing'||game.offense!==0||game.phase!=='live'||!passing;
  const ability=game.actors[game.control].traits||playerTraits(game.actors[game.control].playerId,game.actors[game.control].position);$('controlledTraits').textContent=(game.playerTraits===false?'BALANCED ABILITIES':game.actors[game.control].role==='QB'?'ACCURACY '+ability.accuracy+' · SPEED '+ability.speed:'SPEED '+ability.speed+' · '+(game.offense===0?'FINISH '+ability.finish:'TACKLING '+ability.tackle));
- $('controlledName').textContent='YOU · '+game.actors[game.control].name+' #'+game.actors[game.control].jerseyNumber+' · '+game.actors[game.control].position;$('staminaBar').style.width=game.actors[game.control].stamina+'%';$('action').textContent=game.phase==='ready'?(game.offense===0?'SNAP BALL':net?'GET READY':'START PLAY'):game.offense===1?'TACKLE':passing?'THROW':'JUKE';$('action').disabled=state!=='playing'||['dead','finished','flight','kick'].includes(game.phase)||(game.phase==='ready'&&defending&&!!net);$('hurdle').hidden=state!=='playing'||defending||game.phase!=='live'||passing;
- $('hurdle').disabled=!canHurdle(game);
+ $('controlledName').textContent='YOU · '+game.actors[game.control].name+' #'+game.actors[game.control].jerseyNumber+' · '+game.actors[game.control].position;$('staminaBar').style.width=game.actors[game.control].stamina+'%';$('action').textContent=game.phase==='ready'?(game.offense===0?'SNAP BALL':net?'GET READY':'START PLAY'):game.offense===1?'TACKLE':passing?'THROW':breakReady?'BREAK TACKLE':'JUKE';$('action').disabled=state!=='playing'||['dead','finished','flight','kick'].includes(game.phase)||(game.phase==='ready'&&defending&&!!net);$('action').dataset.breakReady=String(breakReady);
+ $('announcement').dataset.breakReady=String(breakReady);
+ for(const kind of ['spin','stiffArm','hurdle']){
+  $(kind).hidden=!canRunMove;
+  $(kind).disabled=kind==='hurdle'?!canHurdle(game):!canUseRunnerMove(game,kind);
+ }
  $('switch').hidden=game.offense===0;$('punt').hidden=!kicking;
  $('targets').querySelectorAll('button').forEach(b=>{const a=game.actors[+b.dataset.target];b.classList.toggle('active',a.id===game.selected);b.setAttribute('aria-pressed',a.id===game.selected);const read=passRead(game,a.id);b.dataset.risk=read.risk;b.setAttribute('aria-label','Pass to '+a.name+' · '+read.risk);b.querySelector('strong').textContent=a.shortName;b.querySelector('small').textContent='#'+a.jerseyNumber+' · '+read.risk});
  const read=passRead(game,game.selected);$('passAdvice').textContent=read.pressure>.3?'UNDER PRESSURE · This throw may miss. Find space or release quickly.':game.actors[game.carrier].moving>5?'ON THE RUN · Harder to throw accurately. OPEN receivers are safest.':'OPEN is safest · RISKY throws can be intercepted. Running or pressure can make a pass miss.';
@@ -321,6 +327,12 @@ const spiralAxis=new THREE.Vector3(0,0,1),flightDirection=new THREE.Vector3(),pa
 function updateActors(time,match=game,actorViews=views,watchingReplay=false){
  const pass=match.ball?.kind==='pass'?match.ball:null,result=match.passResult;
  const sliding=match.phase==='dead'&&match.qbSlide;
+ const moveProgress=runnerMoveProgress(match);
+ const motion=moveProgress==null?null:{...match.runnerMove,progress:moveProgress};
+ const carryLeft=motion?.kind==='stiffArm'&&motion.side>0
+  ?THREE.MathUtils.smoothstep(moveProgress,0,.18)*(1-THREE.MathUtils.smoothstep(moveProgress,.72,1)):0;
+ const wrap=match.phase==='live'?match.finishContact:null;
+ const gripSide=wrap?Math.sign(match.actors[wrap.defender].x-match.actors[wrap.carrier].x)||1:1;
  const tackle=match.phase==='dead'&&(watchingReplay||!celebration)?match.tacklePose:null;
  const contactSide=tackle?Math.sign(match.actors[tackle.tackler].x-match.actors[tackle.carrier].x)||1:1;
  match.actors.forEach((a,i)=>{
@@ -332,6 +344,9 @@ function updateActors(time,match=game,actorViews=views,watchingReplay=false){
   const lift=hurdleHeight(a);m.position.set(a.x,lift,a.z);m.rotation.set(0,a.yaw,0);
   animatePlayer(m,a,time,{
    ready:match.phase==='ready',hurdle:hurdleProgress(a),slideTime,blocking:a.blocking!=null||a.blockedBy!=null,carrier:hasBall,
+   runnerMove:a.id===motion?.carrier?motion:null,carryLeft,
+   stumble:a.id===motion?.defender?motion:null,
+   grapple:a.id===wrap?.carrier?{side:gripSide,defender:false}:a.id===wrap?.defender?{side:-gripSide,defender:true}:null,
    quarterback:hasBall&&a.role==='QB'&&!RUN_PLAYS[match.play]&&!match.scramble,
    catchReach:hasCatch?1:THREE.MathUtils.smoothstep(incoming,.54,.82),
    catchHeight:((hasCatch?result.y:pass?.y??1.6)-1.45)*1.15,
@@ -355,7 +370,7 @@ function updateActors(time,match=game,actorViews=views,watchingReplay=false){
   ball.position.set(pass.x,pass.y,pass.z).lerp(passOrigin,1-physicsWeight);
   flightDirection.set(pass.to.x-pass.from.x,-1.65+Math.cos(along*Math.PI)*Math.PI*pass.arc,pass.to.z-pass.from.z).normalize();
   ball.quaternion.setFromUnitVectors(spiralAxis,flightDirection);ball.rotateZ(Math.max(0,pass.elapsed-.19)*35);
- }else if(match.ball){ball.position.set(match.ball.x,match.ball.y,match.ball.z);ball.rotation.set(time*9,0,Math.PI/4)}else if(match.placeKick){ball.position.set(match.placeKick.from.x,.28,match.placeKick.from.z);ball.rotation.set(.12,0,Math.PI/2);}else{const m=actorViews[match.carrier].mesh;m.updateMatrixWorld(true);m.userData.ballGrip.getWorldPosition(ball.position);ball.rotation.set(.25,m.rotation.y+(carrier.role==='QB'&&!RUN_PLAYS[match.play]&&!match.scramble?Math.PI/2:0),Math.PI/3)}
+ }else if(match.ball){ball.position.set(match.ball.x,match.ball.y,match.ball.z);ball.rotation.set(time*9,0,Math.PI/4)}else if(match.placeKick){ball.position.set(match.placeKick.from.x,.28,match.placeKick.from.z);ball.rotation.set(.12,0,Math.PI/2);}else{const m=actorViews[match.carrier].mesh;m.updateMatrixWorld(true);m.userData.ballGrip.getWorldPosition(ball.position);if(carryLeft>0){m.userData.leftBallGrip.getWorldPosition(passOrigin);ball.position.lerp(passOrigin,carryLeft);}ball.rotation.set(.25,m.rotation.y+(carrier.role==='QB'&&!RUN_PLAYS[match.play]&&!match.scramble?Math.PI/2:0),Math.PI/3)}
  if(watchingReplay){ring.visible=scrimmage.visible=firstDown.visible=kickGuide.visible=false;return;}
  if(celebration)renderCelebration();
  ring.visible=state!=='menu'&&!celebration&&!match.placeKick;ring.position.set(match.actors[match.control].x,.085,match.actors[match.control].z);ring.scale.setScalar(carrier.juke>0?1.25:1);scrimmage.visible=firstDown.visible=state!=='menu'&&!celebration&&match.phase!=='kick'&&!match.returnPlay&&!match.placeKick;
@@ -603,11 +618,15 @@ $('kickAim').oninput=()=>{const draft=getKickDraft();if(draft)setKickAim(Number(
 $('practiceKick').onclick=()=>{if(net)return;saveSeasonGame();seasonFixtureId=null;$('seasonReturn').hidden=true;clearCelebration();newMatch();practicePlaceKicks(game);state='playing';resetInput();accumulator=0;poseTime=0;lastEvent='';$('menu').hidden=true;$('hud').hidden=false;$('overlay').hidden=true;hud();broadcast.start(game);updateCamera(1,true);updateActors(0);};
 $('cameraView').onclick=cycleCamera;
 function doPunt(){if(state==='playing'&&game.offense===0){if(game.phase==='ready'){selectPlay('punt');return;}if(net)net.event('punt');else punt(game);hud()}}
-function doHurdle(){
- if(state!=='playing'||!canHurdle(game))return;
- if(net)net.event('hurdle');else if(hurdle(game))hud();
+const runnerShortcuts={KeyC:'spin',KeyX:'stiffArm',KeyZ:'hurdle'};
+function doRunnerMove(kind){
+ if(state!=='playing')return;
+ const jumping=kind==='hurdle',available=jumping?canHurdle(game):canUseRunnerMove(game,kind);
+ if(!available)return;
+ if(net)net.event(kind);
+ else if(jumping?hurdle(game):runnerMove(game,kind))hud();
 }
-$('hurdle').onclick=doHurdle;
+for(const kind of Object.values(runnerShortcuts))$(kind).onclick=()=>doRunnerMove(kind);
 function doAction(){
  if(state!=='playing')return;
  if(game.phase==='placekick-aim'){doPlaceKick();return;}
@@ -623,7 +642,7 @@ function doAction(){
  window.addEventListener('keydown',e=>{
   if(activeReplay){if(!e.repeat&&['Escape','KeyI'].includes(e.code)){e.preventDefault();closeReplay();}return;}
   if(e.code==='KeyI'&&replayAvailable()&&!e.repeat){e.preventDefault();openReplay();return;}
-  if(state==='celebrating'){if(/^Digit[12345]$/.test(e.code)&&!e.repeat){e.preventDefault();chooseCelebration(CELEBRATIONS[+e.code.at(-1)-1].id)}if(e.code==='Escape'){e.preventDefault();pause()}return}if(state!=='playing')return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.repeat)return;if(game.phase==='ready'){const defending=game.offense!==0,play=defending?defenseForKey(e.code):playForKey(e.code);if(play){e.preventDefault();if(defending)callDefense(play.id);else selectPlay(play.id);return;}}if(e.code==='Escape')pause();if(e.code==='Space')doAction();if(e.code==='KeyZ'){e.preventDefault();doHurdle();}if(e.code==='KeyP')doPunt();if(e.code==='KeyF')doFieldGoal();if(e.code==='KeyE'){if(net)net.event('switch');else switchDefender(game);}if(e.code==='KeyV')cycleCamera();if(game.phase==='placekick-aim')return;if(/^Digit[12345]$/.test(e.code)&&game.offense===0&&game.phase==='live'&&hasPassingOption(game)){const n=+e.code.at(-1);if(net)net.event('target',{target:n});else selectReceiver(game,n)}});window.addEventListener('keyup',e=>keys[e.code]=false);window.addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+  if(state==='celebrating'){if(/^Digit[12345]$/.test(e.code)&&!e.repeat){e.preventDefault();chooseCelebration(CELEBRATIONS[+e.code.at(-1)-1].id)}if(e.code==='Escape'){e.preventDefault();pause()}return}if(state!=='playing')return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.repeat)return;if(game.phase==='ready'){const defending=game.offense!==0,play=defending?defenseForKey(e.code):playForKey(e.code);if(play){e.preventDefault();if(defending)callDefense(play.id);else selectPlay(play.id);return;}}if(e.code==='Escape')pause();if(e.code==='Space')doAction();if(runnerShortcuts[e.code]){e.preventDefault();doRunnerMove(runnerShortcuts[e.code]);}if(e.code==='KeyP')doPunt();if(e.code==='KeyF')doFieldGoal();if(e.code==='KeyE'){if(net)net.event('switch');else switchDefender(game);}if(e.code==='KeyV')cycleCamera();if(game.phase==='placekick-aim')return;if(/^Digit[12345]$/.test(e.code)&&game.offense===0&&game.phase==='live'&&hasPassingOption(game)){const n=+e.code.at(-1);if(net)net.event('target',{target:n});else selectReceiver(game,n)}});window.addEventListener('keyup',e=>keys[e.code]=false);window.addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
  const sprint=$('sprint');sprint.onpointerdown=e=>{e.preventDefault();sprint.setPointerCapture(e.pointerId);touch.sprint=true};sprint.onpointerup=sprint.onpointercancel=()=>touch.sprint=false;
  const stick=$('stick');let stickId=null,origin={x:0,y:0};stick.onpointerdown=e=>{e.preventDefault();stick.setPointerCapture(e.pointerId);stickId=e.pointerId;const r=stick.getBoundingClientRect();origin={x:r.left+r.width/2,y:r.top+r.height/2};moveStick(e)};function moveStick(e){if(e.pointerId!==stickId)return;let x=(e.clientX-origin.x)/32,z=(e.clientY-origin.y)/32,l=Math.max(1,Math.hypot(x,z));touch.x=x/l;touch.z=z/l;$('stickKnob').style.transform=`translate(${touch.x*25}px,${touch.z*25}px)`}stick.onpointermove=moveStick;stick.onpointerup=stick.onpointercancel=()=>{stickId=null;touch.x=touch.z=0;$('stickKnob').style.transform=''};
  creators=setupCreators({getData:()=>{try{creations=readCreations(localStorage);}catch{}return creations;},getTeam:()=>playerTeam,commit(next,options={}){const previousVenue=JSON.stringify([playerTeam,cpuTeam]);let saved;try{saved=saveCreations(localStorage,next);}catch{throw Error('Could not save on this browser. Your previous creations are unchanged.');}creations=saved;remoteCreations=null;renderedTraitKey='';for(const id of Object.keys(customNumbers))if(id.startsWith('club-')||creations.players.some(p=>p.team===id))delete customNumbers[id];playerTeam=resolveTeam(options.team||playerTeam.id,creations)||teamById(DEFAULT_TEAM_ID);cpuTeam=resolveTeam(cpuTeam.id,creations)||teamById(DEFAULT_OPPONENT_ID);if(cpuTeam.id===playerTeam.id)cpuTeam=TEAMS.find(t=>t.id!==playerTeam.id);selectTeam(playerTeam);saveCustom();if(previousVenue===JSON.stringify([playerTeam,cpuTeam])){newMatch();actors();menu();}else load();state='creator';},onSelectTeam(id){if(playerTeam.id===id)return;const t=resolveTeam(id,creations);if(!t)return;selectTeam(t);if(cpuTeam.id===t.id)cpuTeam=teamById(DEFAULT_OPPONENT_ID);if(cpuTeam.id===t.id)cpuTeam=teamById(DEFAULT_TEAM_ID);saveCustom();load();},onOpen(){broadcast.suspend();state='creator';resetInput();},onClose(){if(state==='creator')state='menu';},onSpotlight(id){if(net)return;openStudio();$('studioPlayer').value=id;studioAthlete();}});

@@ -23,15 +23,28 @@ export const direction=team=>team===0?-1:1;
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const hasPassingOption=g=>g.carrier===g.offense*TEAM_SIZE&&!RUN_PLAYS[g.play]&&!g.scramble?.committed;
 const HURDLE_SECONDS=.62,HURDLE_STAMINA=22,HURDLE_HEIGHT=.84,HURDLE_CLEARANCE=.56;
+const RUNNER_MOVES={
+ spin:{duration:.58,stamina:18,cooldown:1.9,label:'SPIN MOVE!',detail:'Time your spin as a defender closes from in front.'},
+ stiffArm:{duration:.53,stamina:20,cooldown:1.9,label:'STIFF-ARM!',detail:'Reach for a defender running beside you.'},
+ breakTackle:{duration:.61,stamina:14,cooldown:1.8,label:'TACKLE BROKEN!',detail:'You pulled free. Keep running!'}
+};
+function controlsRunner(g,team){
+ return (g.multiplayer?g.controls[team]:g.control)===g.carrier;
+}
+function runningWithBall(g,team){
+ return !g.ended&&g.phase==='live'&&g.offense===team&&!hasPassingOption(g)&&controlsRunner(g,team);
+}
+function canStartRunnerMove(g,team,stamina){
+ const runner=g.actors[g.carrier];
+ return runningWithBall(g,team)&&!g.finishContact&&runner.stamina>=stamina&&runner.cooldown<=0&&!runner.hurdle;
+}
 export function hurdleProgress(actor){return actor.hurdle>0?clamp(1-actor.hurdle/HURDLE_SECONDS,0,1):null;}
 export function hurdleHeight(actor){
  const progress=hurdleProgress(actor);
  return progress===null?0:4*HURDLE_HEIGHT*progress*(1-progress);
 }
 export function canHurdle(g,team=0){
- if(g.ended||g.phase!=='live'||g.offense!==team||hasPassingOption(g)||g.finishContact)return false;
- const control=g.multiplayer?g.controls[team]:g.control,runner=g.actors[g.carrier];
- return control===g.carrier&&runner.stamina>=HURDLE_STAMINA&&runner.cooldown<=0&&!runner.hurdle;
+ return canStartRunnerMove(g,team,HURDLE_STAMINA);
 }
 export function hurdle(g,team=0){
  if(!canHurdle(g,team))return false;
@@ -39,6 +52,51 @@ export function hurdle(g,team=0){
  runner.hurdle=HURDLE_SECONDS;runner.stamina-=HURDLE_STAMINA;runner.cooldown=1.9;
  g.event='HURDLE!';g.detail='Keep running through the landing.';
  return true;
+}
+export function canUseRunnerMove(g,kind,team=0){
+ return (kind==='spin'||kind==='stiffArm')&&canStartRunnerMove(g,team,RUNNER_MOVES[kind].stamina);
+}
+function startRunnerMove(g,kind,runner,defender,side,detail){
+ const move=RUNNER_MOVES[kind];
+ runner.stamina=Math.max(0,runner.stamina-move.stamina);
+ runner.cooldown=Math.max(runner.cooldown,move.cooldown);
+ g.runnerMove={kind,carrier:runner.id,defender:defender?.id??null,side,started:g.playTime};
+ g.event=move.label;g.detail=detail||move.detail;
+}
+export function runnerMoveProgress(g){
+ const move=g.runnerMove;
+ if(!move||!(g.phase==='live'||g.phase==='dead'))return null;
+ const elapsed=g.playTime-move.started+(g.phase==='dead'?g.phaseTime:0),duration=RUNNER_MOVES[move.kind].duration;
+ return elapsed>=0&&elapsed<duration?elapsed/duration:null;
+}
+export function runnerMove(g,kind,team=0){
+ if(!canUseRunnerMove(g,kind,team))return false;
+ const runner=g.actors[g.carrier],sin=Math.sin(runner.yaw),cos=Math.cos(runner.yaw),finish=runner.traits?.finish??75;
+ let target=null,side=1,nearest=Infinity;
+ for(const defender of g.actors){
+  if(defender.team===team)continue;
+  const x=defender.x-runner.x,z=defender.z-runner.z,gap=Math.hypot(x,z);
+  const ahead=-sin*x-cos*z,lateral=cos*x-sin*z;
+  const inReach=kind==='spin'?gap<2.65&&ahead>=gap*.36:
+   gap<2.05+(finish-75)*.021&&ahead>=-.85&&Math.abs(lateral)>=gap*.50;
+  if(!inReach||gap>=nearest||!tackleClear(g,defender,runner))continue;
+  target=defender;nearest=gap;side=Math.sign(lateral)||1;
+ }
+ const detail=target?(kind==='spin'?'You slipped past ':'You pushed away ')+target.shortName+'.':null;
+ startRunnerMove(g,kind,runner,target,side,detail);
+ return true;
+}
+export function canBreakTackle(g,team=0){
+ const contact=g.finishContact;
+ return runningWithBall(g,team)&&!!contact?.breakWindow&&g.playTime-contact.started<contact.breakWindow;
+}
+function breakTackle(g,team){
+ if(!canBreakTackle(g,team))return;
+ const runner=g.actors[g.carrier],defender=g.actors[g.finishContact.defender];
+ const dx=defender.x-runner.x,dz=defender.z-runner.z;
+ const side=Math.sign(Math.cos(runner.yaw)*dx-Math.sin(runner.yaw)*dz)||1;
+ g.finishContact=null;
+ startRunnerMove(g,'breakTackle',runner,defender,side);
 }
 const statsFor=(g,team)=>g.statsByTeam?.[team]||(team===0?g.stats:null);
 const addStat=(g,team,key,amount=1)=>{const stats=statsFor(g,team);if(stats)stats[key]=(stats[key]||0)+amount;};
@@ -55,7 +113,7 @@ function setIdentity(g,a,plan,unit){
 }
 function assignPlayers(g){
  const defenseRoles=['DE','DT','DT','DE','LB','LB','LB','CB','CB','S','S'];
- g.specialTeams=null;g.personnelVersion=(g.personnelVersion||0)+1;
+ g.specialTeams=null;g.runnerMove=null;g.personnelVersion=(g.personnelVersion||0)+1;
  for(const team of [0,1]){
   const unit=team===g.offense?'offense':'defense',plans=g.teamRosters[team][unit].map((p,i)=>({player:p,role:(unit==='offense'?OFFENSE_FORMATION[i].role:defenseRoles[i]),depthSlot:p.depthSlot,number:unit==='offense'?(g.offenseNumbers[team]?.[i]??p.number):p.number}));
   substituteUnit(g,team,plans).forEach((plan,i)=>{const a=g.actors[team*TEAM_SIZE+i];setIdentity(g,a,plan,unit);a.stamina=100;a.hurdle=a.juke=a.cooldown=a.moving=a.vx=a.vz=0;a.blocking=a.blockedBy=null;a.blockRemaining=a.blockCooldown=0;a.shedBlock=false;});
@@ -237,7 +295,8 @@ export function action(g,team=0){const control=g.multiplayer?g.controls[team]:g.
  if(g.phase==='ready'){if(g.offense===team)snap(g,g.play);else if(!g.multiplayer&&team===0)callCpuOffense(g);return}
  if(g.phase!=='live')return;
  if(g.offense===team){
-  if(hasPassingOption(g))throwPass(g);
+  if(g.finishContact)breakTackle(g,team);
+  else if(hasPassingOption(g))throwPass(g);
   else {
    const a=g.actors[control];
    if(a.cooldown<=0){a.juke=Math.max(a.juke,DIFFICULTIES[g.difficulty].jukeDuration);a.cooldown=2.4;g.event='JUKE!';g.detail='A quick burst past the defense.';}
@@ -277,6 +336,23 @@ function moveDefender(a,x,z,speed,dt,blockers){
   const nx=(px-hit.x)/BODY_DISTANCE,nz=(pz-hit.z)/BODY_DISTANCE;px+=nx*.001;pz+=nz*.001;dx*=1-first;dz*=1-first;const inward=Math.min(0,dx*nx+dz*nz);dx-=nx*inward;dz-=nz*inward;
  }
  a.x=clamp(px,-25.3,25.3);a.z=clamp(pz,-58,58);
+}
+function movePursuer(g,a,x,z,speed,dt,blockers){
+ if(g.finishContact?.defender===a.id){
+  const runner=g.actors[g.carrier],dx=a.x-runner.x,dz=a.z-runner.z,gap=Math.hypot(dx,dz);
+  x=runner.x+(gap>.01?dx/gap*.8:.8);z=runner.z+(gap>.01?dz/gap*.8:0);
+ }else if(g.runnerMove?.defender===a.id&&runnerMoveProgress(g)!=null){
+  const move=g.runnerMove,runner=g.actors[move.carrier];
+  if(move.kind==='spin')speed*=.42;
+  else{
+   const dx=a.x-runner.x,dz=a.z-runner.z,gap=Math.hypot(dx,dz);
+   const awayX=gap>.01?dx:Math.cos(runner.yaw)*move.side;
+   const awayZ=gap>.01?dz:-Math.sin(runner.yaw)*move.side;
+   x=a.x+awayX*4;z=a.z+awayZ*4;
+   speed=move.kind==='breakTackle'?3.6:3.1;
+  }
+ }
+ moveDefender(a,x,z,speed,dt,blockers);
 }
 function blockAssignments(g,blockers,defenders){
  const targets=new Map(),used=new Set(),o=g.offense*TEAM_SIZE,d=direction(g.offense),carrier=g.actors[g.carrier];
@@ -319,8 +395,9 @@ function tackleClear(g,a,carrier){
 }
 function autoSlide(g,qb,defenders,d){
  if(!g.scramble?.committed||g.finishContact||(qb.z-g.line)*d<0||qb.vz*d<2||qb.hurdle>0||qb.juke>0)return false;
+ const evading=runnerMoveProgress(g)!=null?g.runnerMove.defender:null;
  return defenders.some(defender=>{
-  if(distance(defender,qb)>2.35)return false;
+  if(defender.id===evading||distance(defender,qb)>2.35)return false;
   const x=defender.x-qb.x,z=defender.z-qb.z,vx=defender.vx-qb.vx,vz=defender.vz-qb.vz;
   const closing=x*vx+z*vz;
   const ahead=closing<0?clamp(-closing/(vx*vx+vz*vz),0,.18):0;
@@ -336,11 +413,19 @@ function stopTackle(g,defender){
 }
 export function attemptTackle(g,defender){
  if(g.phase!=='live'||g.ended)return false;
+ if(g.runnerMove?.defender===defender.id&&runnerMoveProgress(g)!=null)return false;
  if(g.finishContact){if(g.finishContact.defender===defender.id)return false;return stopTackle(g,defender);}
  const carrier=g.actors[g.carrier],running=RUN_PLAYS[g.play]||g.scramble?.committed||g.passResult?.kind==='complete'||g.returnPlay;
  if(!g.finishAttempted&&running&&(carrier.z-g.line)*direction(g.offense)>=0){
   g.finishAttempted=true;const yards=finishYards(g,carrier,defender);
-  if(yards){g.finishContact={carrier:carrier.id,defender:defender.id,fromZ:carrier.z,yards,started:g.playTime};g.event='FIGHTING FOR YARDS!';g.detail=carrier.shortName+' can drive for up to '+yards+' extra yards. Keep moving forward! A second defender can stop the run.';return false;}
+  const breakWindow=controlsRunner(g,g.offense)&&carrier.stamina>=RUNNER_MOVES.breakTackle.stamina&&(yards>0||carrier.moving>=2.5)
+   ?clamp(.48+((carrier.traits?.finish??75)-75)*.009,.35,.68):0;
+  if(yards||breakWindow){
+   g.finishContact={carrier:carrier.id,defender:defender.id,fromZ:carrier.z,yards,started:g.playTime,breakWindow};
+   g.event=breakWindow?'BREAK TACKLE!':'FIGHTING FOR YARDS!';
+   g.detail=breakWindow?'Tap Space or the Break Tackle button to pull free.':carrier.shortName+' can drive for up to '+yards+' extra yards. Keep moving forward! A second defender can stop the run.';
+   return false;
+  }
  }
  return stopTackle(g,defender);
 }
@@ -503,7 +588,13 @@ export function step(g,input,dt){
  g.playTime+=dt;ageBlocks(g,dt);const cfg=DIFFICULTIES[g.difficulty],call=defenseCall(g),d=direction(g.offense),o=g.offense*TEAM_SIZE,f=(1-g.offense)*TEAM_SIZE,carrier=g.actors[g.carrier],blockers=blockingUnit(g),defenders=g.actors.slice(f,f+TEAM_SIZE),targets=blockAssignments(g,blockers,defenders),before=g.actors.map(a=>({x:a.x,z:a.z})),run=RUN_PLAYS[g.play];
  for(const a of g.actors){a.juke=Math.max(0,a.juke-dt);a.hurdle=Math.max(0,(a.hurdle||0)-dt);a.cooldown=Math.max(0,a.cooldown-dt);a.moving=0}
  for(const control of g.multiplayer?g.controls:[g.control]){const user=g.actors[control],controls=typeof input==='function'?input(user.team):input;let ix=controls.x||0,iz=controls.z||0,l=Math.max(1,Math.hypot(ix,iz));ix/=l;iz/=l;const sprint=controls.sprint&&user.stamina>0&&Math.hypot(ix,iz)>.1;user.stamina=clamp(user.stamina+(sprint?-22:17)*dt,0,100);const speed=cfg.playerSpeed*(sprint?1.28:1)*(user.juke>0?1.2:1);
- if(g.phase==='live'||g.offense===1||(g.multiplayer&&user.team!==g.offense)){const movePlayer=user.team===g.offense?move:moveDefender;movePlayer(user,user.x+ix*10,user.z+iz*10,speed*(run&&user.id===g.carrier?1.06:1),dt,blockers);}}
+  if(user.team!==g.offense)movePursuer(g,user,user.x+ix*10,user.z+iz*10,speed,dt,blockers);
+  else if(g.phase==='live'||g.offense===1){
+   const runBoost=run&&user.id===g.carrier?1.06:1;
+   const contactSlowdown=g.finishContact?.carrier===user.id ? .62 : 1;
+   move(user,user.x+ix*10,user.z+iz*10,speed*runBoost*contactSlowdown,dt);
+  }
+ }
  for(const a of g.actors){
   if(g.multiplayer?g.controls.includes(a.id):a.id===g.control)continue;
   if(a.team===g.offense){
@@ -534,7 +625,7 @@ export function step(g,input,dt){
    else if(zone)target=zoneTarget(k,g.line,d);
    else if(k>=9){const r=g.actors[o+(k===9?1:2)];target={x:r.x*.65,z:Math.max(-49,Math.min(49,r.z+d*7))};}
    else {const assignment={4:4,5:5,6:3,7:1,8:2},r=g.actors[o+assignment[k]];target={x:clamp(r.x+r.vx*predict,-24,24),z:r.z+d*(g.offense===0&&g.difficulty!=='rookie'?.6:2.2)}}
-   const ds=g.offense===0?cfg.defenderSpeed:cfg.teammateSpeed,path=detour(a,target,blockers);moveDefender(a,path.x,path.z,ds,dt,blockers);
+   const ds=g.offense===0?cfg.defenderSpeed:cfg.teammateSpeed,path=detour(a,target,blockers);movePursuer(g,a,path.x,path.z,ds,dt,blockers);
   }
  }
  resolveBlocks(g,blockers,defenders,dt);for(const a of g.actors){a.vx=(a.x-before[a.id].x)/dt;a.vz=(a.z-before[a.id].z)/dt;a.moving=Math.hypot(a.vx,a.vz);}
@@ -550,7 +641,16 @@ export function step(g,input,dt){
  if(ballCarrier.z*d>=50){endPlay(g,'touchdown');return}
  if(Math.abs(ballCarrier.x)>=25.25){endPlay(g,'bounds');return}
  if(g.carrier===o&&autoSlide(g,ballCarrier,defenders,d)){endPlay(g,'slide');return;}
- if(g.finishContact){const c=g.finishContact;if((ballCarrier.z-c.fromZ)*d>=c.yards||g.playTime-c.started>=.7){stopTackle(g,g.actors[c.defender]);return;}}
+ if(g.finishContact){
+  const c=g.finishContact,elapsed=g.playTime-c.started;
+  if(elapsed>=.7||elapsed>=(c.breakWindow||0)&&(ballCarrier.z-c.fromZ)*d>=c.yards){
+   stopTackle(g,g.actors[c.defender]);return;
+  }
+  if(g.event==='BREAK TACKLE!'&&!canBreakTackle(g,g.offense)){
+   g.event='FIGHTING FOR YARDS!';
+   g.detail='Keep driving forward.';
+  }
+ }
  if(ballCarrier.juke<=0&&hurdleHeight(ballCarrier)<HURDLE_CLEARANCE&&g.playTime>(g.play==='qbSneak'?.2:.5)){for(const a of defenders)if(!(g.multiplayer?g.controls.includes(a.id):a.id===g.control)&&distance(a,ballCarrier)<aiTackleReach(g,a)&&tackleClear(g,a,ballCarrier)){attemptTackle(g,a);if(g.phase==='dead')return;}}
  if(g.playTime>22)endPlay(g,'tackle');
 }

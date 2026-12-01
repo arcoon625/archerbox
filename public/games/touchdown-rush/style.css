@@ -215,3 +215,8 @@ body:has(#injuryPanel:not([hidden])) #replayButton,body:has(#injuryNotice:not([h
   .scoreFieldKey {font-size:6px;}
   #hud #weatherBadge {top:103px; max-width:calc(100vw - 111px);}
 }
+
+#announcement[data-break-ready="true"] strong{color:#fff1ab}
+.actions #action[data-break-ready="true"]{background:#f3d76d;border-color:#fff0ac;color:#142512;animation:break-tackle-prompt .45s ease-out}
+@keyframes break-tackle-prompt{from{box-shadow:0 0 0 4px #f3d76d77}to{box-shadow:0 0 0 0 #f3d76d00}}
+@media(prefers-reduced-motion:reduce){.actions #action[data-break-ready="true"]{animation:none}}

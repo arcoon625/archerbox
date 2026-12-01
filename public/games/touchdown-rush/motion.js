@@ -79,15 +79,84 @@ function takeContact(root,rig,contact){
 
 function hurdleStride(rig,progress){
  const lift=Math.sin(Math.PI*progress);
- rig.upperBody.rotation.x-=.20*lift;
+ const land=Math.sin(Math.PI*smooth((progress-.72)/.28));
+ rig.upperBody.rotation.x-=.24*lift+.13*land;
+ rig.upperBody.rotation.z+=.095*lift;
+ rig.head.rotation.x+=.14*lift;
  rig.arms[0].rotation.x=mix(rig.arms[0].rotation.x,1.04,lift);
  rig.elbows[0].rotation.x=mix(rig.elbows[0].rotation.x,.70,lift);
  const hips=[1.46,-.54],knees=[-1.06,-1.59];
  for(let i=0;i<2;i++){
   rig.legs[i].rotation.x=mix(rig.legs[i].rotation.x,hips[i],lift);
   rig.knees[i].rotation.x=mix(rig.knees[i].rotation.x,knees[i],lift);
-  rig.ankles[i].rotation.x=mix(rig.ankles[i].rotation.x,.20,lift);
+  rig.ankles[i].rotation.x=mix(rig.ankles[i].rotation.x,i===0?-.10:.32,lift);
  }
+}
+
+function tuckBall(rig,index){
+ const side=index===0?-1:1;
+ rig.arms[index].rotation.set(.31,-.10*side,-.13*side);
+ rig.elbows[index].rotation.x=1.64;
+ rig.hands[index].rotation.set(-.09,.14*side,0);
+}
+
+function carrierMove(root,rig,{kind,progress,side},carryLeft){
+ const peak=Math.sin(Math.PI*progress);
+ if(kind==='spin'){
+  const turn=smooth((progress-.06)/.86),plant=Math.sin(Math.PI*smooth(progress));
+  root.rotation.y-=side*turn*2*Math.PI;
+  rig.upperBody.rotation.y+=side*.46*peak;
+  rig.upperBody.rotation.z-=side*.21*plant;
+  rig.head.rotation.y-=side*.31*plant;
+  const foot=side>0?0:1;
+  rig.legs[foot].rotation.x-=.32*plant;
+  rig.knees[foot].rotation.x-=.37*plant;
+  rig.arms[0].rotation.x+=.37*peak;
+  rig.elbows[0].rotation.x+=.42*peak;
+ }else if(kind==='stiffArm'){
+  const reach=smooth(progress/.30)*(1-smooth((progress-.60)/.40)),arm=side>0?1:0;
+  if(carryLeft>0)tuckBall(rig,0);
+  rig.arms[arm].rotation.set(mix(rig.arms[arm].rotation.x,.68,reach),side*.18*reach,mix(rig.arms[arm].rotation.z,side*1.12,reach));
+  rig.elbows[arm].rotation.x=mix(rig.elbows[arm].rotation.x,.13,reach);
+  rig.hands[arm].rotation.x=-.2*reach;
+  rig.upperBody.rotation.y-=side*.27*reach;
+  rig.upperBody.rotation.z-=side*.11*reach;
+ }else{
+  const rip=smooth(progress/.40)*(1-smooth((progress-.55)/.45));
+  rig.upperBody.rotation.x-=.34*rip;
+  rig.upperBody.rotation.y+=side*.63*rip;
+  rig.upperBody.rotation.z-=side*.21*rip;
+  rig.arms[0].rotation.x+=1.02*rip;
+  rig.arms[0].rotation.z-=.58*rip;
+  rig.elbows[0].rotation.x+=.5*rip;
+  rig.legs[0].rotation.x+=.60*rip;
+  rig.knees[0].rotation.x-=.45*rip;
+ }
+}
+
+function fightForYards(rig,{side,defender}){
+ rig.upperBody.rotation.x-=defender?.28:.22;
+ rig.upperBody.rotation.z+=side*.13;
+ if(defender){
+  for(let i=0;i<2;i++){
+   rig.arms[i].rotation.set(1.19,0,i===0?-.24:.24);
+   rig.elbows[i].rotation.x=.81;
+  }
+ }else{
+  rig.arms[0].rotation.x+=.50;
+  rig.elbows[0].rotation.x+=.38;
+ }
+}
+
+function stumble(rig,{kind,progress,side}){
+ const recoil=Math.sin(Math.PI*progress);
+ rig.upperBody.rotation.x+=(kind==='spin'?-.29:.43)*recoil;
+ rig.upperBody.rotation.z+=side*.46*recoil;
+ for(let i=0;i<2;i++){
+  rig.arms[i].rotation.z+=(i===0?-1:1)*.57*recoil;
+  rig.arms[i].rotation.x+=.33*recoil;
+ }
+ rig.knees[side>0?0:1].rotation.x-=.37*recoil;
 }
 
 function slideFeetFirst(root,rig,time){
@@ -153,8 +222,7 @@ export function animatePlayer(root,actor,time,context={}){
   }
  }
  if(context.carrier){
-  rig.arms[1].rotation.set(.31,-.10,-.13);rig.elbows[1].rotation.x=1.64;
-  rig.hands[1].rotation.set(-.09,.14,0);rig.upperBody.rotation.y-=.09;
+  tuckBall(rig,1);rig.upperBody.rotation.y-=.09;
  }
  if(context.quarterback){
   rig.arms[0].rotation.set(.32,0,.44);rig.arms[1].rotation.set(.33,0,-.38);
@@ -169,6 +237,9 @@ export function animatePlayer(root,actor,time,context={}){
   rig.legs[1].rotation.x=kick*1.42;rig.knees[1].rotation.x=-.15-kick*.2;rig.upperBody.rotation.x=kick*.10;
  }
  if(context.hurdle!=null)hurdleStride(rig,context.hurdle);
+ if(context.grapple)fightForYards(rig,context.grapple);
+ if(context.runnerMove)carrierMove(root,rig,context.runnerMove,context.carryLeft);
+ if(context.stumble)stumble(rig,context.stumble);
  if(context.tackle)takeContact(root,rig,context.tackle);
  if(context.slideTime!=null)slideFeetFirst(root,rig,context.slideTime);
 }

@@ -4,12 +4,14 @@ const clipLimit=24;
 const afterWhistle=.75;
 
 function capture(game,time){
- const {actors,ball,phase,phaseTime,offense,carrier,control,selected,scramble,tacklePose,qbSlide,passResult,placeKick,viewDirection,play,event,personnelVersion}=game;
+ const {actors,ball,phase,phaseTime,playTime,offense,carrier,control,selected,scramble,tacklePose,qbSlide,passResult,placeKick,viewDirection,play,event,personnelVersion,runnerMove,finishContact}=game;
  return {
-  time,phase,phaseTime,offense,carrier,control,selected,viewDirection,play,event,personnelVersion,qbSlide,
+  time,phase,phaseTime,playTime,offense,carrier,control,selected,viewDirection,play,event,personnelVersion,qbSlide,
   actors:actors.map(actor=>({...actor})),
   ball:ball&&{...ball,from:ball.from&&{...ball.from},to:ball.to&&{...ball.to}},
   scramble:scramble&&{...scramble},
+  runnerMove:runnerMove&&{...runnerMove},
+  finishContact:finishContact&&{...finishContact},
   tacklePose:tacklePose&&{...tacklePose},
   passResult:passResult&&{...passResult},
   placeKick:placeKick&&{...placeKick,from:{...placeKick.from}}
@@ -69,7 +71,7 @@ export function replayAt(clip,seconds){
  const a=frames[low],b=frames[high];
  if(a.phase!==b.phase||a.personnelVersion!==b.personnelVersion)return a;
  const t=(time-a.time)/(b.time-a.time);
- return {...a,time,phaseTime:mix(a.phaseTime,b.phaseTime,t),
+ return {...a,time,phaseTime:mix(a.phaseTime,b.phaseTime,t),playTime:mix(a.playTime,b.playTime,t),
   actors:a.actors.map((actor,i)=>{
    const next=b.actors[i];
    const pose=mixPose(actor,next,t,['x','z','moving','hurdle']);

@@ -29,6 +29,16 @@ animatePlayer(runner,{moving:7,role:'WR'},3.25,{catchReach:1,catchHeight:.7,catc
 rig.ballGrip.getWorldPosition(grip);assert(reaching.z<grip.z-.08,'the receiver brings the ball back toward their chest');
 animatePlayer(runner,{moving:8,role:'WR'},3.5,{carrier:true,hurdle:.5});
 assert(rig.legs[0].rotation.x>1.4&&rig.knees[1].rotation.x<-1.5,'a hurdle raises the lead leg and tucks the trailing leg');
+const moveActor={moving:8,role:'RB'};
+animatePlayer(runner,moveActor,3.65,{carrier:true,runnerMove:{kind:'spin',progress:.5,side:1}});
+assert(runner.rotation.y< -2.8,'spin rotates the whole athlete');
+runner.rotation.y=0;
+animatePlayer(runner,moveActor,3.72,{carrier:true,runnerMove:{kind:'stiffArm',progress:.5,side:1},carryLeft:1});
+assert(rig.arms[1].rotation.z>1&&rig.elbows[1].rotation.x<.2,'the stiff-arm reaches to the side');
+assert.equal(rig.elbows[0].rotation.x,1.64,'the other hand protects the football');
+rig.leftBallGrip.getWorldPosition(grip);assert(grip.toArray().every(Number.isFinite));
+animatePlayer(runner,moveActor,3.79,{carrier:true,runnerMove:{kind:'breakTackle',progress:.46,side:1}});
+assert(rig.upperBody.rotation.y>.35&&rig.arms[0].rotation.x>.5,'breaking a tackle turns the shoulders and rips away');
 animatePlayer(runner,{moving:0,role:'WR'},4,{tackle:{time:.62,side:1,role:'carrier'}});
 assert(runner.rotation.x<-1,'the tackle follows through toward the turf');
 runner.rotation.set(0,0,0);runner.position.y=0;
