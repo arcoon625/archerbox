@@ -12,13 +12,13 @@ import {injuryTraining,isUnavailable} from './injuries.js?v=injuries1';
 import {connectMatch} from '../../multiplayer/client.js?v=football27';
 let net=null,remoteStarted=false;
 import * as THREE from '../../vendor/three.module.js';
-import {TEAM_SIZE,PASS_TARGETS,DIFFICULTIES,RUN_PLAYS,playForKey,createGame,step,action,snap,punt,beginPlaceKick,aimPlaceKick,strikePlaceKick,practicePlaceKicks,kickDistance,selectReceiver,switchDefender,direction,distance,passRead,passSlope,DEFENSIVE_PLAYS,CPU_DEFENSE_CALL_SECONDS,defenseForKey,chooseDefense,canHurdle,hurdle,hurdleHeight,hurdleProgress,hasPassingOption,canBreakTackle,canUseRunnerMove,runnerMove,runnerMoveProgress} from './rules.js?v=passheight1';
+import {TEAM_SIZE,PASS_TARGETS,DIFFICULTIES,RUN_PLAYS,playForKey,createGame,step,action,snap,punt,beginPlaceKick,aimPlaceKick,strikePlaceKick,practicePlaceKicks,kickDistance,selectReceiver,switchDefender,direction,distance,passRead,passSlope,DEFENSIVE_PLAYS,CPU_DEFENSE_CALL_SECONDS,defenseForKey,chooseDefense,canHurdle,hurdle,hurdleHeight,hurdleProgress,hasPassingOption,canBreakTackle,canUseRunnerMove,runnerMove,runnerMoveProgress} from './rules.js?v=divingplays1';
 import {OFFENSE_PLAYS,playById,teamPlaybook,recommendedPlays} from './playbook.js?v=playdiagram1';
 import {drawPlayDiagram} from './play-diagram.js?v=playdiagram1';
 import {makeReplayRecorder,replayAt} from './replay.js?v=catchhands1';
-import {approachCatch,catchPresentation,catchTuck,CATCH_SETTLE_SECONDS} from './catch-motion.js?v=turncatch1';
+import {approachCatch,catchPresentation,catchTuck,CATCH_SETTLE_SECONDS} from './catch-motion.js?v=divingplays1';
 import {GOALPOST,KICK_CLEARANCE,kickVelocity,kickPosition,goalCrossing,kickIsGood} from './kicking.js?v=seasons1';
-import {STADIUMS,makeStadium,makePlayer,makeBall,dispose,animateStadium,animatePlayer,celebrationJoints,playerEnvironment} from './scene.js?v=turncatch1';
+import {STADIUMS,makeStadium,makePlayer,makeBall,dispose,animateStadium,animatePlayer,celebrationJoints,playerEnvironment} from './scene.js?v=divingplays1';
 import {TEAMS,DEFAULT_TEAM_ID,DEFAULT_OPPONENT_ID,findTeams,teamById,rosterNumbers,captainNumber} from './teams.js?v=realism2026';
 import {teamRoster,realNumbers,ROSTER_CHECKED} from './rosters.js?v=injuries1';
 import {SPECIAL_TEAMS_CHECKED} from './special-teams.js?v=specialists1';
@@ -91,24 +91,27 @@ function closeStudio(){
 function renderStudio(time){
  for(const v of views){v.mesh.visible=false;v.tag.hidden=true;}ball.visible=ring.visible=scrimmage.visible=firstDown.visible=false;
  if(!studioModel)return;const pose=$('studioPose').value,height=studioModel.userData.profile.heightYards;
- const t=time%2.6,rig=studioModel.userData,helmetOn=$('studioHelmet').value==='on';
+ const t=time%2.6,rig=studioModel.userData,diving=pose==='diveCatch',catching=pose==='catch'||diving,helmetOn=$('studioHelmet').value==='on';
  const arrival=.84,catchAge=t-arrival;
  const armReach=THREE.MathUtils.smoothstep(t,.48,arrival);
- const catchX=.72*Math.cos(studioYaw)+.28*Math.sin(studioYaw),catchZ=35-.72*Math.sin(studioYaw)+.28*Math.cos(studioYaw);
+ const sideReach=diving?1.45:.72;
+ const catchX=sideReach*Math.cos(studioYaw)+.28*Math.sin(studioYaw),catchZ=35-sideReach*Math.sin(studioYaw)+.28*Math.cos(studioYaw);
  const approach=Math.max(0,-catchAge)*2.9;
- const receiving=pose==='catch'&&catchAge<CATCH_SETTLE_SECONDS?{
-  x:catchX+Math.cos(studioYaw)*approach,y:height*.85+approach*.15,z:catchZ-Math.sin(studioYaw)*approach,
-  reach:armReach,look:THREE.MathUtils.smoothstep(t,.31,.65),secured:catchAge>=0,age:catchAge,tuck:catchTuck(catchAge)
+ const receiving=catching&&catchAge<CATCH_SETTLE_SECONDS?{
+  x:catchX+Math.cos(studioYaw)*approach,y:height*(diving?.38:.85)+approach*.15,z:catchZ-Math.sin(studioYaw)*approach,
+  reach:armReach,look:THREE.MathUtils.smoothstep(t,.31,.65),secured:catchAge>=0,age:catchAge,tuck:catchTuck(catchAge),
+  dive:diving?THREE.MathUtils.smoothstep(t,.55,arrival)*(1-THREE.MathUtils.smoothstep(catchAge,.38,.80)):0
  }:null;
  rig.helmetRig.visible=helmetOn;rig.hairRig.visible=!helmetOn;
- studioModel.position.set(0,0,35);studioModel.rotation.set(0,studioYaw,0);
- animatePlayer(studioModel,{id:0,moving:pose==='run'?7.5:pose==='catch'?2.7:0,role:rig.role},time,{
-  quarterback:pose==='throw',carrier:pose==='throw'||pose==='catch'&&catchAge>=0,
+ studioModel.position.set(0,0,35);studioModel.rotation.set(0,studioYaw,0,'YXZ');
+ animatePlayer(studioModel,{id:0,moving:pose==='run'?7.5:catching?2.7:0,role:rig.role},time,{
+  quarterback:pose==='throw',carrier:pose==='throw'||catching&&catchAge>=0,
   throwTime:pose==='throw'&&t<.62?t:undefined,
   receive:receiving?.look>0||receiving?.reach>0?receiving:null,
+  runnerMove:diving&&catchAge>=0&&catchAge<.84?{kind:'catchDive',progress:catchAge/.84}:null,
   tackle:pose==='tackle'?{time:Math.max(0,t-.45),side:1,role:'tackler'}:null
  });
- if(pose==='catch'){
+ if(catching){
   ball.visible=true;
   if(catchAge<0)ball.position.set(receiving.x,receiving.y,receiving.z);
   else if(receiving)ball.position.copy(rig.catchBall);
@@ -309,7 +312,7 @@ function hud(){if(game&&!game.practiceKicks&&!game.injuryTraining&&!game.weather
  const ability=game.actors[game.control].traits||playerTraits(game.actors[game.control].playerId,game.actors[game.control].position);$('controlledTraits').textContent=(game.playerTraits===false?'BALANCED ABILITIES':game.actors[game.control].role==='QB'?'ACCURACY '+ability.accuracy+' · SPEED '+ability.speed:'SPEED '+ability.speed+' · '+(game.offense===0?'FINISH '+ability.finish:'TACKLING '+ability.tackle));
  $('controlledName').textContent='YOU · '+game.actors[game.control].name+' #'+game.actors[game.control].jerseyNumber+' · '+game.actors[game.control].position;$('staminaBar').style.width=game.actors[game.control].stamina+'%';$('action').textContent=game.phase==='ready'?(game.offense===0?'SNAP BALL':net?'GET READY':'START PLAY'):game.offense===1?'TACKLE':passing?'THROW':breakReady?'BREAK TACKLE':'JUKE';$('action').disabled=state!=='playing'||['dead','finished','flight','kick'].includes(game.phase)||(game.phase==='ready'&&defending&&!!net);$('action').dataset.breakReady=String(breakReady);
  $('announcement').dataset.breakReady=String(breakReady);
- for(const kind of ['spin','stiffArm','hurdle']){
+ for(const kind of ['spin','stiffArm','hurdle','dive']){
   $(kind).hidden=!canRunMove;
   $(kind).disabled=kind==='hurdle'?!canHurdle(game):!canUseRunnerMove(game,kind);
  }
@@ -318,7 +321,7 @@ function hud(){if(game&&!game.practiceKicks&&!game.injuryTraining&&!game.weather
  const read=passRead(game,game.selected);$('passAdvice').textContent=read.pressure>.3?'UNDER PRESSURE · This throw may miss. Find space or release quickly.':game.actors[game.carrier].moving>5?'ON THE RUN · Harder to throw accurately. OPEN receivers are safest.':'OPEN is safest · RISKY throws can be intercepted. Running or pressure can make a pass miss.';
  $('fieldGoal').hidden=!kicking;
  const fg=$('plays').querySelector('[data-play="fieldGoal"] small');if(fg)fg.textContent=kickDistance(game.line,d)+' YARDS · 3 POINTS';updateKickUI();
- if(lastEvent!==game.event){lastEvent=game.event;if(game.event.includes('TOUCHDOWN')){sound(660,.2);setTimeout(()=>sound(880,.18),140)}else if(game.event==='CAUGHT!')sound(520,.06);else if(game.event.includes('INTERCEPTED')){sound(180,.18);setTimeout(()=>sound(130,.13),100);}else if(game.event.includes('INCOMPLETE'))sound(200,.1);else if(game.event.includes('GOOD!'))sound(760,.18);}
+ if(lastEvent!==game.event){lastEvent=game.event;if(game.event.includes('TOUCHDOWN')){sound(660,.2);setTimeout(()=>sound(880,.18),140)}else if(['CAUGHT!','DIVING CATCH!'].includes(game.event))sound(520,.06);else if(game.event.includes('INTERCEPTED')){sound(180,.18);setTimeout(()=>sound(130,.13),100);}else if(game.event.includes('INCOMPLETE'))sound(200,.1);else if(game.event.includes('GOOD!'))sound(760,.18);}
  scrimmage.position.z=game.line;firstDown.position.z=Math.max(-50,Math.min(50,game.goal));
 }
 function medicalUI(){
@@ -339,9 +342,12 @@ $('practiceInjury').onclick=()=>{if(net)return;start(true);if(injuryTraining(gam
 
 const spiralAxis=new THREE.Vector3(0,0,1),flightDirection=new THREE.Vector3(),passOrigin=new THREE.Vector3();
 function updateActors(time,match=game,actorViews=views,watchingReplay=false){
- const pass=match.ball?.kind==='pass'?match.ball:null,result=match.passResult,receiving=catchPresentation(match);
+ const diveMove=['dive','catchDive'].includes(match.runnerMove?.kind);
+ const touchdownDive=!watchingReplay&&celebration&&!celebration.preview&&diveMove&&match.runnerMove.carrier===match.carrier&&runnerMoveProgress(match)!=null&&celebration.elapsed<.5;
+ const landingTime=touchdownDive?celebration.elapsed:0;
+ const pass=match.ball?.kind==='pass'?match.ball:null,result=match.passResult,receiving=catchPresentation(match,landingTime);
  const sliding=match.phase==='dead'&&match.qbSlide;
- const moveProgress=runnerMoveProgress(match);
+ const moveProgress=runnerMoveProgress(match,landingTime);
  const motion=moveProgress==null?null:{...match.runnerMove,progress:moveProgress};
  const carryLeft=motion?.kind==='stiffArm'&&motion.side>0
   ?THREE.MathUtils.smoothstep(moveProgress,0,.18)*(1-THREE.MathUtils.smoothstep(moveProgress,.72,1)):0;
@@ -354,8 +360,8 @@ function updateActors(time,match=game,actorViews=views,watchingReplay=false){
   const receive=receiving?.id===a.id?receiving:pass?.target===a.id?approachCatch(a,pass):null;
   const slideTime=hasBall&&sliding?match.phaseTime:null;
   const contactRole=a.id===tackle?.carrier?'carrier':a.id===tackle?.tackler?'tackler':null;
-  m.visible=watchingReplay||!celebration||i===celebration.actor;
-  const lift=hurdleHeight(a);m.position.set(a.x,lift,a.z);m.rotation.set(0,a.yaw,0);
+  m.visible=watchingReplay||!celebration||touchdownDive||i===celebration.actor;
+  const lift=hurdleHeight(a);m.position.set(a.x,lift,a.z);m.rotation.set(0,a.yaw,0,'YXZ');
   animatePlayer(m,a,time,{
    ready:match.phase==='ready',hurdle:hurdleProgress(a),slideTime,blocking:a.blocking!=null||a.blockedBy!=null,carrier:hasBall,
    runnerMove:a.id===motion?.carrier?motion:null,carryLeft,
@@ -369,7 +375,7 @@ function updateActors(time,match=game,actorViews=views,watchingReplay=false){
   });
   if(watchingReplay)return;
   const injured=match.phase==='dead'&&isUnavailable(game,a.team,a.playerId);if(injured){const r=v.mesh.userData;v.mesh.position.y=-.30;v.mesh.rotation.x=v.mesh.rotation.z=0;r.upperBody.rotation.x=-.12;r.legs[0].rotation.x=.9;r.knees[0].rotation.x=-1.7;r.legs[1].rotation.x=-.2;r.knees[1].rotation.x=-.75;}
-  const slump=slideTime!=null?THREE.MathUtils.smoothstep(slideTime,0,.21)*(1-THREE.MathUtils.smoothstep(slideTime,.87,1.23)):contactRole?THREE.MathUtils.smoothstep(match.phaseTime,.13,.64):0;
+  const slump=(diveMove&&motion?.carrier===a.id) ? .62 : slideTime!=null?THREE.MathUtils.smoothstep(slideTime,0,.21)*(1-THREE.MathUtils.smoothstep(slideTime,.87,1.23)):contactRole?THREE.MathUtils.smoothstep(match.phaseTime,.13,.64):0;
   const labelHeight=m.userData.profile.heightYards*(1-.67*slump)+.38;
   const p=new THREE.Vector3(m.position.x,labelHeight+m.position.y,m.position.z).project(camera);v.tag.hidden=state==='menu'||!!celebration||p.z<0||p.z>1||Math.abs(p.x)>1||Math.abs(p.y)>1||(match.weather?.kind==='snow'&&Math.hypot(a.x-camera.position.x,a.z-camera.position.z)>26);v.tag.className='nameTag'+(a.id===match.control?' you':a.id===match.selected&&match.offense===0?' selected':'')+(a.blocking!=null?' blocking':'');v.tag.textContent=(a.id===match.control?'★ ':!match.specialTeams&&a.id===match.selected&&match.offense===0?'['+(a.id%TEAM_SIZE)+'] ':'')+a.shortName+' #'+a.jerseyNumber+(a.specialRole?' · '+a.specialRole:'')+(injured?' · SIDELINE':a.backupFor?' · SUB':a.blocking!=null?' · BLOCK':'');if(!v.tag.hidden){v.tag.style.left=(p.x+1)*innerWidth/2+'px';v.tag.style.top=(-p.y+1)*innerHeight/2+'px'}
  });
@@ -393,7 +399,7 @@ function updateActors(time,match=game,actorViews=views,watchingReplay=false){
   ball.quaternion.slerp(carrying,receiving.tuck);
  }else if(match.ball){ball.position.set(match.ball.x,match.ball.y,match.ball.z);ball.rotation.set(time*9,0,Math.PI/4)}else if(match.placeKick){ball.position.set(match.placeKick.from.x,.28,match.placeKick.from.z);ball.rotation.set(.12,0,Math.PI/2);}else{const m=actorViews[match.carrier].mesh;m.updateMatrixWorld(true);m.userData.ballGrip.getWorldPosition(ball.position);if(carryLeft>0){m.userData.leftBallGrip.getWorldPosition(passOrigin);ball.position.lerp(passOrigin,carryLeft);}ball.rotation.set(.25,m.rotation.y+(carrier.role==='QB'&&!RUN_PLAYS[match.play]&&!match.scramble?Math.PI/2:0),Math.PI/3)}
  if(watchingReplay){ring.visible=scrimmage.visible=firstDown.visible=kickGuide.visible=false;return;}
- if(celebration)renderCelebration();
+ if(celebration&&!touchdownDive)renderCelebration();
  ring.visible=state!=='menu'&&!celebration&&!match.placeKick;ring.position.set(match.actors[match.control].x,.085,match.actors[match.control].z);ring.scale.setScalar(carrier.juke>0?1.25:1);scrimmage.visible=firstDown.visible=state!=='menu'&&!celebration&&match.phase!=='kick'&&!match.returnPlay&&!match.placeKick;
 }
 function updateCamera(dt,snapNow=false){if(game.phase==='dead'&&game.passResult&&game.passResult.kind!=='complete'&&!celebration){const r=game.passResult,d=game.viewDirection??direction(game.offense),fit=Math.max(1,.8/camera.aspect);camera.position.lerp(new THREE.Vector3(r.x+8*fit,12*fit,r.z-d*15*fit),snapNow?1:Math.min(1,dt*4));camera.lookAt(r.x,1,r.z);camera.updateMatrixWorld();return;}if(game.placeKick&&!celebration){
@@ -639,7 +645,7 @@ $('kickAim').oninput=()=>{const draft=getKickDraft();if(draft)setKickAim(Number(
 $('practiceKick').onclick=()=>{if(net)return;saveSeasonGame();seasonFixtureId=null;$('seasonReturn').hidden=true;clearCelebration();newMatch();practicePlaceKicks(game);state='playing';resetInput();accumulator=0;poseTime=0;lastEvent='';$('menu').hidden=true;$('hud').hidden=false;$('overlay').hidden=true;hud();broadcast.start(game);updateCamera(1,true);updateActors(0);};
 $('cameraView').onclick=cycleCamera;
 function doPunt(){if(state==='playing'&&game.offense===0){if(game.phase==='ready'){selectPlay('punt');return;}if(net)net.event('punt');else punt(game);hud()}}
-const runnerShortcuts={KeyC:'spin',KeyX:'stiffArm',KeyZ:'hurdle'};
+const runnerShortcuts={KeyC:'spin',KeyX:'stiffArm',KeyZ:'hurdle',KeyG:'dive'};
 function doRunnerMove(kind){
  if(state!=='playing')return;
  const jumping=kind==='hurdle',available=jumping?canHurdle(game):canUseRunnerMove(game,kind);

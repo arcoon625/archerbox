@@ -1,4 +1,4 @@
-import {animateCatch} from './catch-motion.js?v=turncatch1';
+import {animateCatch} from './catch-motion.js?v=divingplays1';
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 const smooth=value=>{const t=clamp(value,0,1);return t*t*(3-2*t);};
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -90,7 +90,35 @@ function tuckBall(rig,index){
  rig.hands[index].rotation.set(-.09,.14*side,0);
 }
 
+function divePose(root,rig,extension,catching,landing){
+ if(!catching){
+  // The field coordinates follow the ball spot. Keep the hips behind the reach.
+  const offset=1.52*extension;
+  root.position.x+=Math.sin(root.rotation.y)*offset;
+  root.position.z+=Math.cos(root.rotation.y)*offset;
+ }
+ root.rotateX(-1.34*extension);
+ root.position.y+=(.36-.25*landing)*extension;
+ rig.upperBody.rotation.x=mix(rig.upperBody.rotation.x,-.06,extension);
+ rig.head.rotation.x=mix(rig.head.rotation.x,.43,extension);
+ for(let i=0;i<2;i++){
+  rig.legs[i].rotation.x=mix(rig.legs[i].rotation.x,i===0?-.17:.24,extension);
+  rig.knees[i].rotation.x=mix(rig.knees[i].rotation.x,i===0?-.42:-.84,extension);
+  rig.ankles[i].rotation.x=mix(rig.ankles[i].rotation.x,.34,extension);
+  if(catching)continue;
+  rig.arms[i].rotation.x=mix(rig.arms[i].rotation.x,i===1?2.72:2.26,extension);
+  rig.arms[i].rotation.z=mix(rig.arms[i].rotation.z,i===1?.18:-.26,extension);
+  rig.elbows[i].rotation.x=mix(rig.elbows[i].rotation.x,i===1?.14:.58,extension);
+ }
+}
+
 function carrierMove(root,rig,{kind,progress,side},carryLeft){
+ if(kind==='dive'){
+  const extension=smooth(progress/.34)*(1-smooth((progress-.55)/.40));
+  divePose(root,rig,extension,false,smooth((progress-.32)/.19));
+  return;
+ }
+ if(kind==='catchDive')return;
  const peak=Math.sin(Math.PI*progress);
  if(kind==='spin'){
   const turn=smooth((progress-.06)/.86),plant=Math.sin(Math.PI*smooth(progress));
@@ -218,7 +246,18 @@ export function animatePlayer(root,actor,time,context={}){
   rig.arms[0].rotation.set(.32,0,.44);rig.arms[1].rotation.set(.33,0,-.38);
   rig.elbows[0].rotation.set(1.36,-.37,0);rig.elbows[1].rotation.set(1.42,.32,0);
  }
- if(context.receive)animateCatch(root,rig,context.receive);
+ const move=context.runnerMove,receive=context.receive;
+ const catchDive=receive?.dive||(move?.kind==='catchDive'?1-smooth((move.progress-.46)/.5):0);
+ if(catchDive>0){
+  if(receive){
+   const dx=receive.x-root.position.x,dz=receive.z-root.position.z;
+   const turn=Math.atan2(-dx,-dz)-root.rotation.y;
+   if(Math.hypot(dx,dz)>.3)root.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*catchDive*(1-(receive.tuck??0));
+  }
+  const elapsed=receive?.age??(move?.progress??0)*.84;
+  divePose(root,rig,catchDive,true,smooth((elapsed-.14)/.24));
+ }
+ if(receive)animateCatch(root,rig,receive);
  if(context.throwTime!==undefined)throwPass(rig,context.throwTime,run);
  if(context.kickTime!==undefined&&context.kickTime<.65){
   const kick=Math.sin(context.kickTime/.65*Math.PI);
@@ -228,6 +267,6 @@ export function animatePlayer(root,actor,time,context={}){
  if(context.grapple)fightForYards(rig,context.grapple);
  if(context.runnerMove)carrierMove(root,rig,context.runnerMove,context.carryLeft);
  if(context.stumble)stumble(rig,context.stumble);
- if(context.tackle)takeContact(root,rig,context.tackle);
+ if(context.tackle&&move?.kind!=='dive'&&!catchDive)takeContact(root,rig,context.tackle);
  if(context.slideTime!=null)slideFeetFirst(root,rig,context.slideTime);
 }

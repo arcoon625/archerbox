@@ -47,6 +47,16 @@ for(const [i,point] of [[0,new Vector3(.9,2.38,-.8)],[1,new Vector3(-.7,.64,-.7)
  rig.ballGrip.getWorldPosition(grip);
  assert(rig.catchBall.distanceTo(grip)<.001,'the ball settles into the running grip smoothly');
 }
+runner.position.set(0,0,0);runner.rotation.set(0,0,0,'YXZ');
+const diveBall=new Vector3(1.9,1.02,0);
+animatePlayer(runner,{moving:7,role:'WR'},3.4,{carrier:true,receive:{x:diveBall.x,y:diveBall.y,z:diveBall.z,dive:1,reach:1,secured:true}});
+assert(runner.rotation.x<-1.2,'a diving receiver lays out horizontally');
+assert(rig.catchBall.equals(diveBall),'the diving catch preserves the ball’s contact point');
+assert(rig.hands.every(hand=>hand.getWorldPosition(new Vector3()).distanceTo(diveBall)<.26),'both gloves reach the ball while diving');
+runner.position.set(0,0,0);runner.rotation.set(0,0,0,'YXZ');
+animatePlayer(runner,{moving:0,role:'RB'},3.42,{carrier:true,runnerMove:{kind:'dive',progress:.49,side:1}});
+rig.ballGrip.getWorldPosition(grip);
+assert(runner.rotation.x<-1.2&&grip.z<-.45&&grip.y<.65,'the runner stretches the ball forward close to the turf');
 const tracking=approachCatch({x:0,z:0},{x:2.95,y:2.5,z:0,elapsed:.51,duration:1});
 assert(tracking.look>.5&&tracking.reach===0,'the receiver looks at the pass before extending the hands');
 runner.position.set(0,0,0);runner.rotation.set(0,0,0);

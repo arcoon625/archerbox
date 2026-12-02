@@ -23,7 +23,11 @@ export const direction=team=>team===0?-1:1;
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const hasPassingOption=g=>g.carrier===g.offense*TEAM_SIZE&&!RUN_PLAYS[g.play]&&!g.scramble?.committed;
 const HURDLE_SECONDS=.62,HURDLE_STAMINA=22,HURDLE_HEIGHT=.84,HURDLE_CLEARANCE=.56;
+const DIVE_TRAVEL_SECONDS=.38;
+const DIVE_MOTION_SECONDS=.84;
 const RUNNER_MOVES={
+ dive:{duration:DIVE_MOTION_SECONDS,stamina:19,cooldown:1.9,label:'DIVING!',detail:'Reach forward with the ball. The play ends when you land.'},
+ catchDive:{duration:DIVE_MOTION_SECONDS},
  spin:{duration:.58,stamina:18,cooldown:1.9,label:'SPIN MOVE!',detail:'Time your spin as a defender closes from in front.'},
  stiffArm:{duration:.53,stamina:20,cooldown:1.9,label:'STIFF-ARM!',detail:'Reach for a defender running beside you.'},
  breakTackle:{duration:.61,stamina:14,cooldown:1.8,label:'TACKLE BROKEN!',detail:'You pulled free. Keep running!'}
@@ -36,7 +40,7 @@ function runningWithBall(g,team){
 }
 function canStartRunnerMove(g,team,stamina){
  const runner=g.actors[g.carrier];
- return runningWithBall(g,team)&&!g.finishContact&&runner.stamina>=stamina&&runner.cooldown<=0&&!runner.hurdle;
+ return runningWithBall(g,team)&&!g.finishContact&&!activeDive(g)&&runner.stamina>=stamina&&runner.cooldown<=0&&!runner.hurdle;
 }
 export function hurdleProgress(actor){return actor.hurdle>0?clamp(1-actor.hurdle/HURDLE_SECONDS,0,1):null;}
 export function hurdleHeight(actor){
@@ -54,7 +58,11 @@ export function hurdle(g,team=0){
  return true;
 }
 export function canUseRunnerMove(g,kind,team=0){
- return (kind==='spin'||kind==='stiffArm')&&canStartRunnerMove(g,team,RUNNER_MOVES[kind].stamina);
+ return (kind==='spin'||kind==='stiffArm'||kind==='dive')&&canStartRunnerMove(g,team,RUNNER_MOVES[kind].stamina);
+}
+function activeDive(g,previousTime=g.playTime){
+ const move=g.runnerMove;
+ return g.phase==='live'&&move?.carrier===g.carrier&&['dive','catchDive'].includes(move.kind)&&previousTime-move.started<RUNNER_MOVES[move.kind].duration?move:null;
 }
 function startRunnerMove(g,kind,runner,defender,side,detail){
  const move=RUNNER_MOVES[kind];
@@ -63,15 +71,21 @@ function startRunnerMove(g,kind,runner,defender,side,detail){
  g.runnerMove={kind,carrier:runner.id,defender:defender?.id??null,side,started:g.playTime};
  g.event=move.label;g.detail=detail||move.detail;
 }
-export function runnerMoveProgress(g){
+export function runnerMoveProgress(g,extraTime=0){
  const move=g.runnerMove;
  if(!move||!(g.phase==='live'||g.phase==='dead'))return null;
- const elapsed=g.playTime-move.started+(g.phase==='dead'?g.phaseTime:0),duration=RUNNER_MOVES[move.kind].duration;
+ const elapsed=g.playTime-move.started+(g.phase==='dead'?g.phaseTime+extraTime:0),duration=RUNNER_MOVES[move.kind].duration;
  return elapsed>=0&&elapsed<duration?elapsed/duration:null;
 }
 export function runnerMove(g,kind,team=0){
  if(!canUseRunnerMove(g,kind,team))return false;
  const runner=g.actors[g.carrier],sin=Math.sin(runner.yaw),cos=Math.cos(runner.yaw),finish=runner.traits?.finish??75;
+ if(kind==='dive'){
+  startRunnerMove(g,kind,runner,null,1);
+  runner.juke=0;
+  Object.assign(g.runnerMove,{dx:-sin*2.15,dz:-cos*2.15});
+  return true;
+ }
  let target=null,side=1,nearest=Infinity;
  for(const defender of g.actors){
   if(defender.team===team)continue;
@@ -284,7 +298,7 @@ export function throwPass(g,target=g.selected){
   arc:clamp(.35+distance(a,to)*.068,.75,4.8),targetHeight,target,elapsed:0,duration,x:a.x,y:PASS_RELEASE_HEIGHT,z:a.z};
  addStat(g,g.offense,'passAttempts');g.scramble=null;g.passResult=null;g.phase='flight';g.phaseTime=0;g.event='BALL IN THE AIR';g.detail=read.pressure>.3?'PRESSURE! This throw may be off target.':read.risk==='RISKY'?'Risky throw — watch the defender in the passing lane!':'Watch your receiver make the catch.';return true;
 }
-function resolvePass(g,b,kind,point,receiver=null,defender=null,cause='ground'){
+function resolvePass(g,b,kind,point,receiver=null,defender=null,cause='ground',diving=false){
  if(b.resolved)return;b.resolved=true;const team=b.fromTeam??g.offense;
  g.passResult={id:b.id??g.passSequence,kind,fromTeam:team,receiver:receiver?.id??b.target,defender:defender?.id??null,cause:kind==='complete'?'caught':cause,x:point.x,y:point.y,z:point.z};
  const catcher=kind==='interception'?defender:receiver;
@@ -293,10 +307,20 @@ function resolvePass(g,b,kind,point,receiver=null,defender=null,cause='ground'){
   const dy=passSlope(b,b.elapsed/b.duration);
   Object.assign(g.passResult,{caughtAt:g.playTime,anchorX:catcher.x,anchorZ:catcher.z,arrivalTime:b.elapsed,arrivalYaw:Math.atan2(dx,dz),arrivalPitch:Math.atan2(-dy,Math.hypot(dx,dz)),spiral:Math.max(0,b.elapsed-.19)*35});
  }
+ if(diving)g.passResult.diving=true;
  if(kind==='complete'){
-  addStat(g,team,'passes');g.carrier=receiver.id;receiver.juke=team===0?DIFFICULTIES[g.difficulty].catchGrace:.14;
+  addStat(g,team,'passes');g.carrier=receiver.id;
+  receiver.juke=diving?0:team===0?DIFFICULTIES[g.difficulty].catchGrace:.14;
   if(g.multiplayer){g.controls[team]=receiver.id;g.control=g.controls[0];}else if(team===0)g.control=receiver.id;
-  g.ball=null;g.phase='live';g.phaseTime=0;g.event='CAUGHT!';g.detail=receiver.shortName+' caught it! '+(team===0?'You control the receiver now. Run for the end zone!':'Stop the receiver! E switches to the nearest defender.');return;
+  g.ball=null;g.phase='live';g.phaseTime=0;
+  if(diving){
+   const x=point.x-receiver.x,z=point.z-receiver.z,gap=Math.hypot(x,z);
+   const travel=clamp(1-.8/Math.max(.01,gap),0,.72);
+   g.runnerMove={kind:'catchDive',carrier:receiver.id,defender:null,side:1,started:g.playTime,dx:x*travel,dz:z*travel};
+  }
+  g.event=diving?'DIVING CATCH!':'CAUGHT!';
+  g.detail=diving?receiver.shortName+' laid out for the catch!':receiver.shortName+' caught it! '+(team===0?'You control the receiver now. Run for the end zone!':'Stop the receiver! E switches to the nearest defender.');
+  return;
  }
  if(kind==='interception'){
   addStat(g,team,'interceptionsThrown');addStat(g,1-team,'interceptions');g.carrier=defender.id;
@@ -314,14 +338,23 @@ function stepPass(g,dt,before){
   const t=from+(to-from)*i/count,fraction=dt?clamp((t-from)*b.duration/dt,0,1):1,p=passPosition(b,t);Object.assign(b,p);b.elapsed=t*b.duration;
   if(Math.abs(p.x)>=26.65||Math.abs(p.z)>=60){resolvePass(g,b,'incomplete',p,null,null,'bounds');return;}
   if(t<.18||p.y>2.7||p.y<.35)continue;
-  let receiver=null,defender=null,receiverDistance=Infinity,defenderDistance=Infinity,defenderSide=Infinity;
+  let receiver=null,diving=false,defender=null,receiverDistance=Infinity,defenderDistance=Infinity,defenderSide=Infinity;
   for(const a of g.actors){const old=before[a.id],x=old.x+(a.x-old.x)*fraction,z=old.z+(a.z-old.z)*fraction,near=Math.hypot(x-p.x,z-p.z);
-   if(a.team===g.offense){if(t>=.55&&PASS_TARGETS.includes(a.id%TEAM_SIZE)&&near<=catchReach(a,catchRadius)&&near<receiverDistance){receiver=a;receiverDistance=near;}}
+   if(a.team===g.offense){
+    if(t<.55||!PASS_TARGETS.includes(a.id%TEAM_SIZE)||near>=receiverDistance)continue;
+    const reach=catchReach(a,catchRadius);
+    const canDive=a.id===b.target&&t>=.75&&p.y<=1.2&&near<=reach+.72&&passSlope(b,t)<0;
+    if(near<=reach||canDive){receiver=a;receiverDistance=near;diving=near>reach;}
+   }
    else if(a.blockedBy==null&&near<=swatRadius&&near<defenderDistance){defender=a;defenderDistance=near;const dx=b.to.x-b.from.x,dz=b.to.z-b.from.z;defenderSide=Math.abs((x-b.from.x)*dz-(z-b.from.z)*dx)/Math.max(.001,Math.hypot(dx,dz));}
   }
   if(defender&&(!receiver||defenderDistance+.18<receiverDistance)&&defenderSide<.48){if(defenderDistance<=.68){resolvePass(g,b,'interception',p,null,defender,'intercepted');return;}continue;}
   if(defender&&(!receiver||defenderDistance<receiverDistance+.35)){if(defenderDistance<=.9){resolvePass(g,b,'incomplete',p,receiver,defender,'brokenUp');return;}if(receiver)continue;}
-  if(receiver){if(dropsPass(g,receiver,b))resolvePass(g,b,'incomplete',p,receiver,null,'dropped');else resolvePass(g,b,'complete',p,receiver);return;}
+  if(receiver){
+   if(dropsPass(g,receiver,b))resolvePass(g,b,'incomplete',p,receiver,null,'dropped',diving);
+   else resolvePass(g,b,'complete',p,receiver,null,'caught',diving);
+   return;
+  }
  }
  if(to>=ground)resolvePass(g,b,'incomplete',{...passPosition(b,ground),y:0},null,null,b.pressure>.2?'pressure':b.spread>.5?'offTarget':'ground');
 }
@@ -334,7 +367,7 @@ export function action(g,team=0){const control=g.multiplayer?g.controls[team]:g.
  if(g.offense===team){
   if(g.finishContact)breakTackle(g,team);
   else if(hasPassingOption(g))throwPass(g);
-  else {
+  else if(!activeDive(g)){
    const a=g.actors[control];
    if(a.cooldown<=0){a.juke=Math.max(a.juke,DIFFICULTIES[g.difficulty].jukeDuration);a.cooldown=2.4;g.event='JUKE!';g.detail='A quick burst past the defense.';}
   }
@@ -452,6 +485,7 @@ export function attemptTackle(g,defender){
  if(g.phase!=='live'||g.ended)return false;
  if(g.runnerMove?.defender===defender.id&&runnerMoveProgress(g)!=null)return false;
  if(g.finishContact){if(g.finishContact.defender===defender.id)return false;return stopTackle(g,defender);}
+ if(activeDive(g))return stopTackle(g,defender);
  const carrier=g.actors[g.carrier],running=RUN_PLAYS[g.play]||g.scramble?.committed||g.passResult?.kind==='complete'||g.returnPlay;
  if(!g.finishAttempted&&running&&(carrier.z-g.line)*direction(g.offense)>=0){
   g.finishAttempted=true;const yards=finishYards(g,carrier,defender);
@@ -488,6 +522,9 @@ export function endPlay(g,reason,tackler=null){
   g.event='INTERCEPTED!';g.nextOffense=1-g.offense;g.nextDown=1;const newDirection=direction(g.nextOffense),touchback=a.z*newDirection<=-50;if(touchback)g.nextLine=-newDirection*30;g.nextGoal=g.nextLine+newDirection*10;g.detail=a.shortName+' intercepted the pass! '+g.teamNames[g.nextOffense]+' take over. '+(touchback?'Touchback — ball at their 20.':'First and ten at the catch spot.');
  }else if(reason==='incomplete'){
   g.nextLine=g.line;g.event='INCOMPLETE';const result=g.passResult;g.detail=result?.cause==='dropped'?g.actors[result.receiver].shortName+' could not hold onto the pass.':result?.cause==='brokenUp'?g.actors[result.defender].shortName+' knocked the pass away!':result?.cause==='bounds'?'The pass went out of bounds.':result?.cause==='pressure'?'The rush forced an off-target pass.':result?.cause==='offTarget'?'The throw missed the receiver.':'The ball hit the ground before a catch.';g.detail+=' No yards gained — ball back at the line.';
+ }else if(reason==='dive'){
+  g.event='DIVE COMPLETE';
+  g.detail='Ball spotted where the dive ended. Choose your next play.';
  }else if(g.qbSlide){
   const yards=Math.round((a.z-g.line)*d);
   g.event='QB SLIDE!';
@@ -497,10 +534,10 @@ export function endPlay(g,reason,tackler=null){
  }
  if(returnPlay&&reason!=='touchdown'){g.nextDown=1;g.nextGoal=g.nextLine+d*10;g.event='RETURN STOPPED';g.detail='A '+Math.max(0,Math.round((a.z-returnPlay.start)*d))+'-yard return. First and ten!';}
  if(!returnPlay&&!['touchdown','interception'].includes(reason)){
-  if((g.nextLine-g.goal)*d>=-.05){g.nextDown=1;g.nextGoal=g.nextLine+d*10;g.event=g.qbSlide?'QB SLIDE · FIRST DOWN':'FIRST DOWN!';g.detail='A fresh set of four downs. Keep the drive alive!'}
+  if((g.nextLine-g.goal)*d>=-.05){g.nextDown=1;g.nextGoal=g.nextLine+d*10;g.event=g.qbSlide?'QB SLIDE · FIRST DOWN':reason==='dive'?'DIVE · FIRST DOWN!':'FIRST DOWN!';g.detail='A fresh set of four downs. Keep the drive alive!'}
   else if(g.nextDown>4){g.nextOffense=1-g.offense;g.nextDown=1;g.nextGoal=g.nextLine+direction(g.nextOffense)*10;g.event=reason==='incomplete'?'INCOMPLETE · TURNOVER ON DOWNS':g.qbSlide?'QB SLIDE · TURNOVER ON DOWNS':'TURNOVER ON DOWNS';g.detail='Four tries used. The other team takes the ball.'}
  }
- g.clockRunsBetweenPlays=!returnPlay&&!injuryTimeout&&g.nextOffense===g.offense&&(reason==='tackle'||reason==='sack'||g.qbSlide);
+ g.clockRunsBetweenPlays=!returnPlay&&!injuryTimeout&&g.nextOffense===g.offense&&(reason==='tackle'||reason==='sack'||reason==='dive'||g.qbSlide);
  g.returnPlay=null;
  finishMatch(g);
 }
@@ -623,8 +660,17 @@ export function step(g,input,dt){
   return;
  }
  g.playTime+=dt;ageBlocks(g,dt);const cfg=DIFFICULTIES[g.difficulty],call=defenseCall(g),d=direction(g.offense),o=g.offense*TEAM_SIZE,f=(1-g.offense)*TEAM_SIZE,carrier=g.actors[g.carrier],blockers=blockingUnit(g),defenders=g.actors.slice(f,f+TEAM_SIZE),targets=blockAssignments(g,blockers,defenders),before=g.actors.map(a=>({x:a.x,z:a.z})),run=RUN_PLAYS[g.play];
+ const dive=activeDive(g,g.playTime-dt);
+ if(dive){
+  const runner=g.actors[dive.carrier],elapsed=g.playTime-dive.started;
+  const start=clamp((elapsed-dt)/DIVE_TRAVEL_SECONDS,0,1),end=clamp(elapsed/DIVE_TRAVEL_SECONDS,0,1);
+  const advance=(1-start)**2-(1-end)**2;
+  runner.x=clamp(runner.x+dive.dx*advance,-25.3,25.3);
+  runner.z=clamp(runner.z+dive.dz*advance,-50,50);
+  if(Math.hypot(dive.dx,dive.dz)>.01)runner.yaw=Math.atan2(-dive.dx,-dive.dz);
+ }
  for(const a of g.actors){a.juke=Math.max(0,a.juke-dt);a.hurdle=Math.max(0,(a.hurdle||0)-dt);a.cooldown=Math.max(0,a.cooldown-dt);a.moving=0}
- for(const control of g.multiplayer?g.controls:[g.control]){const user=g.actors[control],controls=typeof input==='function'?input(user.team):input;let ix=controls.x||0,iz=controls.z||0,l=Math.max(1,Math.hypot(ix,iz));ix/=l;iz/=l;const sprint=controls.sprint&&user.stamina>0&&Math.hypot(ix,iz)>.1;user.stamina=clamp(user.stamina+(sprint?-22:17)*dt,0,100);const speed=cfg.playerSpeed*(sprint?1.28:1)*(user.juke>0?1.2:1);
+ for(const control of g.multiplayer?g.controls:[g.control]){if(control===dive?.carrier)continue;const user=g.actors[control],controls=typeof input==='function'?input(user.team):input;let ix=controls.x||0,iz=controls.z||0,l=Math.max(1,Math.hypot(ix,iz));ix/=l;iz/=l;const sprint=controls.sprint&&user.stamina>0&&Math.hypot(ix,iz)>.1;user.stamina=clamp(user.stamina+(sprint?-22:17)*dt,0,100);const speed=cfg.playerSpeed*(sprint?1.28:1)*(user.juke>0?1.2:1);
   if(user.team!==g.offense)movePursuer(g,user,user.x+ix*10,user.z+iz*10,speed,dt,blockers);
   else if(g.phase==='live'||g.offense===1){
    const runBoost=run&&user.id===g.carrier?1.06:1;
@@ -633,7 +679,7 @@ export function step(g,input,dt){
   }
  }
  for(const a of g.actors){
-  if(g.multiplayer?g.controls.includes(a.id):a.id===g.control)continue;
+  if(a.id===dive?.carrier||(g.multiplayer?g.controls.includes(a.id):a.id===g.control))continue;
   if(a.team===g.offense){
    if(a.id===g.carrier&&(g.carrier!==o||run||g.scramble?.upfield)){if(g.play==='qbDraw'&&g.playTime<.45){move(a,0,g.line-d*5,3,dt);continue;}const near=[...defenders].filter(b=>b.blockedBy==null).sort((b,c)=>distance(a,b)-distance(a,c))[0];let tx=run&&(a.z-g.line)*d<5?runLane(g.play,g.playTime):a.x;if(near&&distance(a,near)<5)tx=clamp(a.x+(a.x>=near.x?5:-5),-22,22);move(a,tx,a.z+d*10,(g.offense===0?7.3:cfg.cpuRunnerSpeed)*(run?1.06:1),dt)}
    else if(a.id===o){
@@ -677,7 +723,7 @@ export function step(g,input,dt){
  if(g.finishContact){const limit=g.finishContact.fromZ+d*g.finishContact.yards;if((ballCarrier.z-limit)*d>0)ballCarrier.z=limit;}
  if(ballCarrier.z*d>=50){endPlay(g,'touchdown');return}
  if(Math.abs(ballCarrier.x)>=25.25){endPlay(g,'bounds');return}
- if(g.carrier===o&&autoSlide(g,ballCarrier,defenders,d)){endPlay(g,'slide');return;}
+ if(!dive&&g.carrier===o&&autoSlide(g,ballCarrier,defenders,d)){endPlay(g,'slide');return;}
  if(g.finishContact){
   const c=g.finishContact,elapsed=g.playTime-c.started;
   if(elapsed>=.7||elapsed>=(c.breakWindow||0)&&(ballCarrier.z-c.fromZ)*d>=c.yards){
@@ -689,5 +735,6 @@ export function step(g,input,dt){
   }
  }
  if(ballCarrier.juke<=0&&hurdleHeight(ballCarrier)<HURDLE_CLEARANCE&&g.playTime>(g.play==='qbSneak'?.2:.5)){for(const a of defenders)if(!(g.multiplayer?g.controls.includes(a.id):a.id===g.control)&&distance(a,ballCarrier)<aiTackleReach(g,a)&&tackleClear(g,a,ballCarrier)){attemptTackle(g,a);if(g.phase==='dead')return;}}
+ if(dive?.kind==='dive'&&g.playTime-dive.started>=DIVE_TRAVEL_SECONDS){endPlay(g,'dive');return;}
  if(g.playTime>22)endPlay(g,'tackle');
 }

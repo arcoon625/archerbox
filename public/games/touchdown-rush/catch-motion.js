@@ -36,7 +36,7 @@ function reachWithHand(arm,elbow,hand,point,side,reach){
 // USA Football: track the pass with the eyes and absorb it toward the body.
 // https://blogs.usafootball.com/blog/7859/principles-of-catching-the-football
 export function animateCatch(root,rig,receive){
- const {x,y,z,reach,age=0,tuck=0,secured=false,look=reach}=receive;
+ const {x,y,z,reach,age=0,tuck=0,secured=false,look=reach,dive=0}=receive;
  const absorb=secured?smooth(age,.018,.19):0;
  const effort=reach*(1-.28*absorb)*(1-tuck);
  target.set(x,y,z);
@@ -62,8 +62,8 @@ export function animateCatch(root,rig,receive){
  }
  const relativeY=target.y-root.position.y;
  const height=rig.profile.heightYards;
- const hop=clamp(relativeY-height*.90,0,.56)*effort;
- const scoop=clamp((height*.66-relativeY)*.57,0,.37)*effort;
+ const hop=clamp(relativeY-height*.90,0,.56)*effort*(1-dive);
+ const scoop=clamp((height*.66-relativeY)*.57,0,.37)*effort*(1-dive);
  root.position.y+=hop;
  rig.upperBody.position.y-=scoop;
  rig.upperBody.rotation.x-=scoop*.87+Math.sin(Math.PI*absorb)*.13;
@@ -87,22 +87,24 @@ export function animateCatch(root,rig,receive){
  if(secured)rig.catchBall.copy(target);
 }
 
-export function catchPresentation(match){
+export function catchPresentation(match,extraTime=0){
  const result=match.passResult;
  if(!result||!Number.isFinite(result.caughtAt)||!['live','dead'].includes(match.phase))return null;
  const secured=result.kind!=='incomplete';
  const id=result.kind==='interception'?result.defender:result.receiver;
  if(secured&&match.carrier!==id)return null;
- const age=match.playTime-result.caughtAt+(match.phase==='dead'?match.phaseTime:0);
+ const age=match.playTime-result.caughtAt+(match.phase==='dead'?match.phaseTime+extraTime:0);
  if(age<0||age>=CATCH_SETTLE_SECONDS)return null;
  const athlete=match.actors[id],tuck=catchTuck(age);
- return {id,secured,age,tuck,reach:secured?1:1-tuck,
-  x:result.x+(athlete.x-result.anchorX),y:result.y,z:result.z+(athlete.z-result.anchorZ)};
+ const diving=result.diving===true,follow=diving?smooth(age,.09,.26):1;
+ return {id,secured,age,tuck,reach:secured?1:1-tuck,dive:diving?1-smooth(age,.38,secured?.81:.61):0,
+  x:result.x+(athlete.x-result.anchorX)*follow,y:result.y,z:result.z+(athlete.z-result.anchorZ)*follow};
 }
 
 export function approachCatch(actor,pass){
  const gap=Math.hypot(actor.x-pass.x,actor.z-pass.z),along=pass.elapsed/pass.duration;
  const look=(1-smooth(gap,1.55,5.5))*smooth(along,.31,.54);
  const reach=(1-smooth(gap,.92,2.85))*(1-smooth(pass.y,2.65,3.75))*smooth(along,.45,.62);
- return look>.01||reach>.01?{x:pass.x,y:pass.y,z:pass.z,look,reach}:null;
+ const dive=smooth(along,.73,.91)*(1-smooth(pass.y,1.12,1.61))*smooth(gap,1.3,1.71)*(1-smooth(gap,2.05,2.60));
+ return look>.01||reach>.01||dive>.01?{x:pass.x,y:pass.y,z:pass.z,look,reach,dive}:null;
 }
