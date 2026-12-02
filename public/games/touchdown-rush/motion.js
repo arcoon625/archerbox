@@ -1,4 +1,4 @@
-import {animateCatch} from './catch-motion.js?v=catchhands1';
+import {animateCatch} from './catch-motion.js?v=turncatch1';
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 const smooth=value=>{const t=clamp(value,0,1);return t*t*(3-2*t);};
 const mix=(a,b,t)=>a+(b-a)*t;

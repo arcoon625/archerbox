@@ -16,9 +16,9 @@ import {TEAM_SIZE,PASS_TARGETS,DIFFICULTIES,RUN_PLAYS,playForKey,createGame,step
 import {OFFENSE_PLAYS,playById,teamPlaybook,recommendedPlays} from './playbook.js?v=playdiagram1';
 import {drawPlayDiagram} from './play-diagram.js?v=playdiagram1';
 import {makeReplayRecorder,replayAt} from './replay.js?v=catchhands1';
-import {approachCatch,catchPresentation,CATCH_SETTLE_SECONDS} from './catch-motion.js?v=catchhands1';
+import {approachCatch,catchPresentation,catchTuck,CATCH_SETTLE_SECONDS} from './catch-motion.js?v=turncatch1';
 import {GOALPOST,KICK_CLEARANCE,kickVelocity,kickPosition,goalCrossing,kickIsGood} from './kicking.js?v=seasons1';
-import {STADIUMS,makeStadium,makePlayer,makeBall,dispose,animateStadium,animatePlayer,celebrationJoints,playerEnvironment} from './scene.js?v=catchhands1';
+import {STADIUMS,makeStadium,makePlayer,makeBall,dispose,animateStadium,animatePlayer,celebrationJoints,playerEnvironment} from './scene.js?v=turncatch1';
 import {TEAMS,DEFAULT_TEAM_ID,DEFAULT_OPPONENT_ID,findTeams,teamById,rosterNumbers,captainNumber} from './teams.js?v=realism2026';
 import {teamRoster,realNumbers,ROSTER_CHECKED} from './rosters.js?v=injuries1';
 import {SPECIAL_TEAMS_CHECKED} from './special-teams.js?v=specialists1';
@@ -94,18 +94,18 @@ function renderStudio(time){
  const t=time%2.6,rig=studioModel.userData,helmetOn=$('studioHelmet').value==='on';
  const arrival=.84,catchAge=t-arrival;
  const armReach=THREE.MathUtils.smoothstep(t,.48,arrival);
- const catchX=.42*Math.cos(studioYaw)-.52*Math.sin(studioYaw),catchZ=35-.42*Math.sin(studioYaw)-.52*Math.cos(studioYaw);
+ const catchX=.72*Math.cos(studioYaw)+.28*Math.sin(studioYaw),catchZ=35-.72*Math.sin(studioYaw)+.28*Math.cos(studioYaw);
  const approach=Math.max(0,-catchAge)*2.9;
  const receiving=pose==='catch'&&catchAge<CATCH_SETTLE_SECONDS?{
-  x:catchX-Math.sin(studioYaw)*approach,y:height*.93+approach*.14,z:catchZ-Math.cos(studioYaw)*approach,
-  reach:armReach,secured:catchAge>=0,tuck:THREE.MathUtils.smoothstep(catchAge,.05,CATCH_SETTLE_SECONDS)
+  x:catchX+Math.cos(studioYaw)*approach,y:height*.85+approach*.15,z:catchZ-Math.sin(studioYaw)*approach,
+  reach:armReach,look:THREE.MathUtils.smoothstep(t,.31,.65),secured:catchAge>=0,age:catchAge,tuck:catchTuck(catchAge)
  }:null;
  rig.helmetRig.visible=helmetOn;rig.hairRig.visible=!helmetOn;
  studioModel.position.set(0,0,35);studioModel.rotation.set(0,studioYaw,0);
- animatePlayer(studioModel,{id:0,moving:pose==='run'?7.5:0,role:rig.role},time,{
+ animatePlayer(studioModel,{id:0,moving:pose==='run'?7.5:pose==='catch'?2.7:0,role:rig.role},time,{
   quarterback:pose==='throw',carrier:pose==='throw'||pose==='catch'&&catchAge>=0,
   throwTime:pose==='throw'&&t<.62?t:undefined,
-  receive:receiving?.reach>0?receiving:null,
+  receive:receiving?.look>0||receiving?.reach>0?receiving:null,
   tackle:pose==='tackle'?{time:Math.max(0,t-.45),side:1,role:'tackler'}:null
  });
  if(pose==='catch'){

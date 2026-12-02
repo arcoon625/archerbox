@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {Box3,Vector3} from '../public/vendor/three.module.js';
 import {makePlayer,animatePlayer,celebrationJoints} from '../public/games/touchdown-rush/players.js';
+import {approachCatch,catchTuck} from '../public/games/touchdown-rush/catch-motion.js';
 import {dispose} from '../public/games/touchdown-rush/scene.js';
 import {TEAMS} from '../public/games/touchdown-rush/teams.js';
 import {createGame} from '../public/games/touchdown-rush/rules.js';
@@ -32,11 +33,22 @@ for(const [i,point] of [[0,new Vector3(.9,2.38,-.8)],[1,new Vector3(-.7,.64,-.7)
  assert(hands.every(hand=>hand.distanceTo(point)<.32),'both gloves reach toward high, low and over-the-shoulder passes');
  if(i===0)assert(runner.position.y>0,'the athlete rises to catch a high pass');
  if(i===1)assert(rig.upperBody.position.y<.75,'a low pass pulls the torso down');
+ if(i===2){
+  assert(Math.abs(runner.rotation.y)>1&&Math.abs(rig.upperBody.rotation.y)>.55,'a throw behind the receiver turns both hips and shoulders');
+  runner.position.set(0,0,0);runner.rotation.set(0,0,0);
+  const age=.16;
+  animatePlayer(runner,{moving:7,role:'WR'},3.12+i/20,{carrier:true,receive:{...receive,age,tuck:catchTuck(age)}});
+  assert(rig.catchBall.z<point.z-.55,'the receiver pulls the ball across and into the chest');
+  assert.equal(catchTuck(age),0,'the tuck waits until the receiver brings the ball in');
+  assert(rig.hands.every(hand=>hand.getWorldPosition(new Vector3()).distanceTo(rig.catchBall)<.24),'both gloves stay near the ball during the pull-in');
+ }
  runner.position.set(0,0,0);runner.rotation.set(0,0,0);
  animatePlayer(runner,{moving:7,role:'WR'},3.22+i/20,{carrier:true,receive:{...receive,tuck:1}});
  rig.ballGrip.getWorldPosition(grip);
  assert(rig.catchBall.distanceTo(grip)<.001,'the ball settles into the running grip smoothly');
 }
+const tracking=approachCatch({x:0,z:0},{x:2.95,y:2.5,z:0,elapsed:.51,duration:1});
+assert(tracking.look>.5&&tracking.reach===0,'the receiver looks at the pass before extending the hands');
 runner.position.set(0,0,0);runner.rotation.set(0,0,0);
 animatePlayer(runner,{moving:8,role:'WR'},3.5,{carrier:true,hurdle:.5});
 assert(rig.legs[0].rotation.x>1.4&&rig.knees[1].rotation.x<-1.5,'a hurdle raises the lead leg and tucks the trailing leg');
