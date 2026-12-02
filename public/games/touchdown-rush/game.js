@@ -12,7 +12,7 @@ import {injuryTraining,isUnavailable} from './injuries.js?v=injuries1';
 import {connectMatch} from '../../multiplayer/client.js?v=football27';
 let net=null,remoteStarted=false;
 import * as THREE from '../../vendor/three.module.js';
-import {TEAM_SIZE,PASS_TARGETS,DIFFICULTIES,RUN_PLAYS,playForKey,createGame,step,action,snap,punt,beginPlaceKick,aimPlaceKick,strikePlaceKick,practicePlaceKicks,kickDistance,selectReceiver,switchDefender,direction,distance,passRead,DEFENSIVE_PLAYS,CPU_DEFENSE_CALL_SECONDS,defenseForKey,chooseDefense,canHurdle,hurdle,hurdleHeight,hurdleProgress,hasPassingOption,canBreakTackle,canUseRunnerMove,runnerMove,runnerMoveProgress} from './rules.js?v=catchhands1';
+import {TEAM_SIZE,PASS_TARGETS,DIFFICULTIES,RUN_PLAYS,playForKey,createGame,step,action,snap,punt,beginPlaceKick,aimPlaceKick,strikePlaceKick,practicePlaceKicks,kickDistance,selectReceiver,switchDefender,direction,distance,passRead,passSlope,DEFENSIVE_PLAYS,CPU_DEFENSE_CALL_SECONDS,defenseForKey,chooseDefense,canHurdle,hurdle,hurdleHeight,hurdleProgress,hasPassingOption,canBreakTackle,canUseRunnerMove,runnerMove,runnerMoveProgress} from './rules.js?v=passheight1';
 import {OFFENSE_PLAYS,playById,teamPlaybook,recommendedPlays} from './playbook.js?v=playdiagram1';
 import {drawPlayDiagram} from './play-diagram.js?v=playdiagram1';
 import {makeReplayRecorder,replayAt} from './replay.js?v=catchhands1';
@@ -380,7 +380,7 @@ function updateActors(time,match=game,actorViews=views,watchingReplay=false){
   const thrower=actorViews[match.offense*TEAM_SIZE].mesh;
   thrower.userData.ballGrip.getWorldPosition(passOrigin);
   ball.position.set(pass.x,pass.y,pass.z).lerp(passOrigin,1-physicsWeight);
-  flightDirection.set(pass.to.x-pass.from.x,-1.65+Math.cos(along*Math.PI)*Math.PI*pass.arc,pass.to.z-pass.from.z).normalize();
+  flightDirection.set(pass.to.x-pass.from.x,passSlope(pass,along),pass.to.z-pass.from.z).normalize();
   ball.quaternion.setFromUnitVectors(spiralAxis,flightDirection);ball.rotateZ(Math.max(0,pass.elapsed-.19)*35);
   }else if(receiving?.secured){
   const m=actorViews[receiving.id].mesh;

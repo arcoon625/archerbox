@@ -244,7 +244,30 @@ export function passRead(g,target){
  for(const a of opponents){coverage=Math.min(coverage,distance(a,r));nearest=Math.min(nearest,distance(a,q));const t=length?((a.x-q.x)*dx+(a.z-q.z)*dz)/length:0;if(t>.15&&t<.95)lane=Math.min(lane,Math.hypot(a.x-q.x-dx*t,a.z-q.z-dz*t));}
  return {risk:coverage<2.2||lane<.95?'RISKY':coverage<4.5||lane<1.8?'COVERED':'OPEN',pressure:clamp((4.5-nearest)/3.4,0,1)};
 }
-export function passPosition(b,t){const arc=b.arc??clamp(1.2+distance(b.from,b.to)*.11,1.7,6.5);return {x:b.from.x+(b.to.x-b.from.x)*t,z:b.from.z+(b.to.z-b.from.z)*t,y:1.65*(1-t)+Math.sin(t*Math.PI)*arc};}
+const PASS_RELEASE_HEIGHT=1.65;
+const passArc=b=>b.arc??clamp(1.2+distance(b.from,b.to)*.11,1.7,6.5);
+
+export function passPosition(b,t){
+ const arc=passArc(b);
+ const y=b.targetHeight==null
+  ?PASS_RELEASE_HEIGHT*(1-t)+Math.sin(t*Math.PI)*arc
+  :PASS_RELEASE_HEIGHT+(b.targetHeight-PASS_RELEASE_HEIGHT)*t+4*arc*t*(1-t);
+ return {x:b.from.x+(b.to.x-b.from.x)*t,z:b.from.z+(b.to.z-b.from.z)*t,y};
+}
+
+export function passSlope(b,t){
+ const arc=passArc(b);
+ return b.targetHeight==null
+  ?-PASS_RELEASE_HEIGHT+Math.cos(t*Math.PI)*Math.PI*arc
+  :b.targetHeight-PASS_RELEASE_HEIGHT+4*arc*(1-2*t);
+}
+
+function passGroundProgress(b){
+ if(b.targetHeight==null)return 1;
+ // The route lead is at t=1. An uncaught pass continues past it until it hits the turf.
+ const curve=4*passArc(b),launchSlope=passSlope(b,0);
+ return (launchSlope+Math.sqrt(launchSlope**2+4*curve*PASS_RELEASE_HEIGHT))/(2*curve);
+}
 export function throwPass(g,target=g.selected){
  if(g.phase!=='live'||!hasPassingOption(g)||!g.actors[target]||g.actors[target].team!==g.offense||!PASS_TARGETS.includes(target%TEAM_SIZE))return false;
  const a=g.actors[g.carrier],r=g.actors[target],d=direction(g.offense),duration=clamp(.65+distance(a,r)*.02,.8,1.35),routeSpeed=(g.offense===0?7.2:DIFFICULTIES[g.difficulty].cpuRunnerSpeed)*speedFactor(r);
@@ -252,7 +275,13 @@ export function throwPass(g,target=g.selected){
  const idealTo=lead?{x:lead.x,z:clamp(g.line+d*lead.depth,-54,54)}:{x:r.x,z:clamp(r.z+d*routeSpeed*duration,-54,54)},read=passRead(g,target),moving=clamp((a.moving||0)/DIFFICULTIES[g.difficulty].playerSpeed,0,1),range=clamp((distance(a,idealTo)-28)/25,0,1);
  g.passSequence=(g.passSequence||0)+1;const seed=g.passSequence*11+g.down*13,spread=rainSpread(g.weather,(read.pressure*8+moving*2.1+range*3.2)*accuracyFactor(a)+Math.max(0,75-(a.traits?.accuracy??75))*.035*(.35+range));
  const to={x:idealTo.x+Math.sin(seed*3.71+1.2)*spread,z:idealTo.z+Math.cos(seed*5.13+.7)*spread*.6*d};
- g.ball={kind:'pass',id:g.passSequence,fromTeam:g.offense,from:{x:a.x,z:a.z},idealTo,to,pressure:read.pressure,spread,arc:clamp(1.2+distance(a,to)*.11,1.7,6.5),target,elapsed:0,duration,x:a.x,y:1.65,z:a.z};
+ const depth=(idealTo.z-a.z)*d;
+ const highThrow=clamp((depth-12)/19,0,1);
+ const variation=Math.sin(seed*2.17+.8)*.16;
+ const lowThrow=g.passSequence%9===0?.36*(1-highThrow):0;
+ const targetHeight=1.43+highThrow*.51+variation-lowThrow;
+ g.ball={kind:'pass',id:g.passSequence,fromTeam:g.offense,from:{x:a.x,z:a.z},idealTo,to,pressure:read.pressure,spread,
+  arc:clamp(.35+distance(a,to)*.068,.75,4.8),targetHeight,target,elapsed:0,duration,x:a.x,y:PASS_RELEASE_HEIGHT,z:a.z};
  addStat(g,g.offense,'passAttempts');g.scramble=null;g.passResult=null;g.phase='flight';g.phaseTime=0;g.event='BALL IN THE AIR';g.detail=read.pressure>.3?'PRESSURE! This throw may be off target.':read.risk==='RISKY'?'Risky throw — watch the defender in the passing lane!':'Watch your receiver make the catch.';return true;
 }
 function resolvePass(g,b,kind,point,receiver=null,defender=null,cause='ground'){
@@ -261,8 +290,7 @@ function resolvePass(g,b,kind,point,receiver=null,defender=null,cause='ground'){
  const catcher=kind==='interception'?defender:receiver;
  if(catcher&&(kind!=='incomplete'||cause==='dropped')){
   const dx=b.to.x-b.from.x,dz=b.to.z-b.from.z;
-  const arc=b.arc??clamp(1.2+Math.hypot(dx,dz)*.11,1.7,6.5);
-  const dy=-1.65+Math.cos(b.elapsed/b.duration*Math.PI)*Math.PI*arc;
+  const dy=passSlope(b,b.elapsed/b.duration);
   Object.assign(g.passResult,{caughtAt:g.playTime,anchorX:catcher.x,anchorZ:catcher.z,arrivalTime:b.elapsed,arrivalYaw:Math.atan2(dx,dz),arrivalPitch:Math.atan2(-dy,Math.hypot(dx,dz)),spiral:Math.max(0,b.elapsed-.19)*35});
  }
  if(kind==='complete'){
@@ -278,7 +306,9 @@ function resolvePass(g,b,kind,point,receiver=null,defender=null,cause='ground'){
  addStat(g,team,'incompletions');g.carrier=team*TEAM_SIZE;endPlay(g,'incomplete');
 }
 function stepPass(g,dt,before){
- const b=g.ball,cfg=DIFFICULTIES[g.difficulty],from=b.elapsed/b.duration,to=clamp((b.elapsed+dt)/b.duration,0,1),count=Math.max(1,Math.ceil((to-from)*Math.max(32,distance(b.from,b.to)/.5)));
+ const b=g.ball,cfg=DIFFICULTIES[g.difficulty],ground=passGroundProgress(b);
+ const from=b.elapsed/b.duration,to=Math.min((b.elapsed+dt)/b.duration,ground);
+ const count=Math.max(1,Math.ceil((to-from)*Math.max(32,distance(b.from,b.to)/.5)));
  const catchRadius=g.difficulty==='rookie'?1.6:g.difficulty==='allstar'?1.15:1.35,swatRadius=Math.max(catchRadius,clamp(cfg.interceptRadius*.64,.72,1.35));
  for(let i=1;i<=count;i++){
   const t=from+(to-from)*i/count,fraction=dt?clamp((t-from)*b.duration/dt,0,1):1,p=passPosition(b,t);Object.assign(b,p);b.elapsed=t*b.duration;
@@ -293,7 +323,7 @@ function stepPass(g,dt,before){
   if(defender&&(!receiver||defenderDistance<receiverDistance+.35)){if(defenderDistance<=.9){resolvePass(g,b,'incomplete',p,receiver,defender,'brokenUp');return;}if(receiver)continue;}
   if(receiver){if(dropsPass(g,receiver,b))resolvePass(g,b,'incomplete',p,receiver,null,'dropped');else resolvePass(g,b,'complete',p,receiver);return;}
  }
- if(to>=1)resolvePass(g,b,'incomplete',passPosition(b,1),null,null,b.pressure>.2?'pressure':b.spread>.5?'offTarget':'ground');
+ if(to>=ground)resolvePass(g,b,'incomplete',{...passPosition(b,ground),y:0},null,null,b.pressure>.2?'pressure':b.spread>.5?'offTarget':'ground');
 }
 export function closestDefender(g,team=0){const a=g.actors[g.carrier];return g.actors.filter(b=>b.team===team&&b.team!==g.offense).sort((b,c)=>distance(a,b)-distance(a,c))[0]?.id??0}
 export function switchDefender(g,team=0){if(g.offense===team)return;const id=closestDefender(g,team);if(g.multiplayer){g.controls[team]=id;g.control=g.controls[0]}else g.control=id}

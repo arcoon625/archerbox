@@ -10,6 +10,8 @@ function flight(team=0,scenario='ground',game=null,release=null){
  const g=game||createGame('pro',{playerTraits:false});g.multiplayer=true;g.statsByTeam??=[g.stats,{passes:0,tackles:0,touchdowns:0}];g.offense=team;g.line=0;g.goal=direction(team)*10;lineup(g);assert(snap(g,'deep'));
  if(release)release();else assert(throwPass(g,team*11+1));assert.equal(g.phase,'flight');
  const d=direction(team),b=g.ball,r=g.actors[team*11+1],def=g.actors[(1-team)*11+8];
+ // Keep the saved-game trajectory fixtures with no explicit target height.
+ delete b.targetHeight;
  for(const a of g.actors){a.x=24;a.z=-d*45;a.blocking=a.blockedBy=null;}
  Object.assign(b,{from:{x:0,z:0},to:{x:scenario==='bounds'?34:0,z:d*18},idealTo:{x:0,z:d*18},duration:1,elapsed:0,arc:scenario==='high'?10:1.7,pressure:0,spread:0,x:0,y:1.65,z:0});
  g.controls[team]=r.id;g.controls[1-team]=def.id;g.control=g.controls[0];
@@ -51,7 +53,43 @@ function accuracy({moving=0,pressure=false}={}){
 }
 const open=accuracy(),moving=accuracy({moving:8}),rushed=accuracy({pressure:true}),again=accuracy({pressure:true});
 assert.equal(open.g.ball.spread,0);assert.deepEqual(open.g.ball.to,open.g.ball.idealTo);assert(moving.g.ball.spread>0);assert(rushed.g.ball.spread>moving.g.ball.spread);assert(rushed.read.pressure>.7);assert.deepEqual(rushed.g.ball.to,again.g.ball.to);assert.notDeepEqual(rushed.g.ball.to,rushed.g.ball.idealTo);
-assert.equal(passPosition(open.g.ball,0).y,1.65);assert(Math.abs(passPosition(open.g.ball,1).y)<1e-6,'uncaught passes actually descend to the ground');
+assert.equal(passPosition(open.g.ball,0).y,1.65);
+assert(passPosition(open.g.ball,1).y>1.25,'an open short pass aims at the receiver’s upper body');
+
+function aimedPass(team,{deep=false,low=false,catchable=true,dt=1/120}={}){
+ const g=createGame('pro',{playerTraits:false,injuries:false,weather:{kind:'clear'}});
+ g.multiplayer=true;
+ g.statsByTeam=[g.stats,{}];
+ g.offense=team;
+ g.line=0;
+ lineup(g);
+ assert(snap(g,deep?'deep':'slant'));
+ const d=direction(team),q=g.actors[g.carrier],r=g.actors[team*11+1];
+ q.x=0;q.z=-d*5;
+ g.playTime=deep?4:.45;
+ if(low)g.passSequence=8;
+ for(const a of g.actors.filter(a=>a!==q)){a.x=25;a.z=-d*45;}
+ r.x=0;r.z=deep?d*26:0;
+ assert(throwPass(g,r.id));
+ const b=g.ball;
+ r.x=catchable?b.to.x:25;r.z=catchable?b.to.z:-d*45;
+ g.controls[team]=r.id;
+ finish(g,dt);
+ return {result:g.passResult,b};
+}
+
+for(const team of [0,1])for(const dt of [1/120,1/30,.2]){
+ const short=aimedPass(team,{dt}),deep=aimedPass(team,{deep:true,dt}),low=aimedPass(team,{low:true,dt});
+ for(const attempt of [short,deep,low])assert.equal(attempt.result.kind,'complete');
+ assert(short.result.y>1.35&&short.result.y<2.05,'a short pass reaches chest or shoulder height');
+ assert(deep.b.targetHeight>short.b.targetHeight+.3,'deep throws aim higher than short passes');
+ assert(deep.result.y>short.result.y+.3&&deep.result.y<=2.7,'a deep catch reaches above the shoulder');
+ assert(low.result.y<short.result.y-.2,'some throws still require a lower catch');
+ const {result,b}=aimedPass(team,{catchable:false,dt});
+ assert.equal(result.kind,'incomplete');
+ assert.equal(result.y,0);
+ assert(b.elapsed>b.duration,'an uncaught pass flies past the intended catch point before hitting the ground');
+}
 
 // Both friends receive the same outcome with their own actor/team IDs and stats.
 for(const team of [0,1])for(const scenario of ['ground','breakup','pick']){
