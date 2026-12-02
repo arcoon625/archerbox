@@ -3,8 +3,8 @@ import {initMedical,startMedicalPlay,completeMedicalPlay,substituteUnit} from '.
 import {teamRoster} from './rosters.js?v=injuries1';
 import {normalizeWeather,rainSpread} from './weather.js?v=seasons1';
 import {specialTeamUnit} from './personnel.js?v=specialists1';
-import {RUN_PLAYS,SCRIMMAGE_PLAYS,routePoint,runLane,playById,teamPlaybook,cpuPlay,OFFENSE_FORMATION} from './playbook.js?v=playdiagram1';
-export {PLAYS,RUN_PLAYS,SCRIMMAGE_PLAYS,routePoint,runLane,playForKey,playById} from './playbook.js?v=playdiagram1';
+import {RUN_PLAYS,SCRIMMAGE_PLAYS,GOAL_LINE_PLAYS,routePoint,runLane,playById,teamPlaybook,cpuPlay,OFFENSE_FORMATION} from './playbook.js?v=goalline1';
+export {PLAYS,RUN_PLAYS,SCRIMMAGE_PLAYS,routePoint,runLane,playForKey,playById} from './playbook.js?v=goalline1';
 import {REGULATION_SECONDS,gameClockRunning} from './clock.js?v=twopoint1';
 import {GOALPOST,KICK_CLEARANCE,KICK_DROP,kickVelocity,kickPosition,goalCrossing,kickIsGood,kickDistance} from './kicking.js?v=tvclock1';
 export {kickDistance} from './kicking.js?v=tvclock1';
@@ -150,9 +150,11 @@ function alignDefense(g){
  const d=direction(g.offense),team=1-g.offense,call=defenseCall(g),front=g.defensiveFront??0;
  for(let slot=0;slot<TEAM_SIZE;slot++){
   const a=g.actors[team*TEAM_SIZE+slot],[x,depth]=defensiveAlignment(call,front,slot);
-  const z=g.line+d*depth;
-  a.x=x;
-  a.z=g.twoPointTry==='active'?clamp(z,-57.5,57.5):call==='man'?z:clamp(z,-49,49);
+  const conversion=g.twoPointTry==='active';
+  const closeDepth=slot<4?1.1:slot<7?Math.min(depth,3.4):Math.min(depth,9.5);
+  const z=g.line+d*(conversion?closeDepth:depth);
+  a.x=conversion&&slot<4?x*.84:x;
+  a.z=conversion?z:call==='man'?z:clamp(z,-49,49);
   a.yaw=d<0?Math.PI:0;
  }
 }
@@ -181,7 +183,7 @@ export function snap(g,play='deep'){
  if(g.phase!=='ready'||g.ended)return false;
  if(play==='punt')return punt(g);
  if(play==='fieldGoal')return beginPlaceKick(g);
- const call=playById(play);if(!call)return false;
+ const call=playById(play);if(!call||call.tryOnly&&g.twoPointTry!=='active')return false;
  if(g.twoPointTry==='active')addStat(g,g.offense,'twoPointAttempts');
  startMedicalPlay(g);g.snapSerial=(g.snapSerial||0)+1;g.play=play;g.phase='live';g.playTime=g.phaseTime=0;g.passResult=null;g.finishContact=null;g.finishAttempted=false;
  if(RUN_PLAYS[play]){const plan=RUN_PLAYS[play];g.runFit={front:g.defensiveFront,readTime:g.defensiveFront%2?1.25:.65,lane:plan.lane};g.carrier=g.offense*TEAM_SIZE+plan.runner;const runner=g.actors[g.carrier];runner.x=(plan.startLane??plan.lane)*.55;runner.z=g.line-direction(g.offense)*(plan.startDepth??(plan.runner===0?5:3.8));runner.juke=play==='qbSneak'?.15:g.difficulty==='rookie'?.65:.35;if(g.multiplayer){g.controls[g.offense]=g.carrier;g.control=g.controls[0];}if(g.offense===0)g.control=g.carrier;g.event=plan.name.toUpperCase()+(plan.runner===0?' · QB KEEPER!':' · HANDOFF!');g.detail=g.offense===0?call.detail+'.'+' Shift to sprint · Space to juke.':'Touch the ball carrier and press Space to tackle.';}
@@ -307,7 +309,10 @@ function passGroundProgress(b){
 }
 export function throwPass(g,target=g.selected){
  if(g.phase!=='live'||!hasPassingOption(g)||!g.actors[target]||g.actors[target].team!==g.offense||!PASS_TARGETS.includes(target%TEAM_SIZE))return false;
- const a=g.actors[g.carrier],r=g.actors[target],d=direction(g.offense),duration=clamp(.65+distance(a,r)*.02,.8,1.35),routeSpeed=(g.offense===0?7.2:DIFFICULTIES[g.difficulty].cpuRunnerSpeed)*speedFactor(r);
+ const a=g.actors[g.carrier],r=g.actors[target],d=direction(g.offense),rangeToReceiver=distance(a,r);
+ const quick=playById(g.play)?.tryOnly;
+ const duration=quick?clamp(.40+rangeToReceiver*.014,.58,1.03):clamp(.65+rangeToReceiver*.02,.8,1.35);
+ const routeSpeed=(g.offense===0?7.2:DIFFICULTIES[g.difficulty].cpuRunnerSpeed)*speedFactor(r);
  const lead=routePoint(g.play,target%TEAM_SIZE,g.playTime+duration,routeSpeed);
  const idealTo=lead?{x:lead.x,z:clamp(g.line+d*lead.depth,-54,54)}:{x:r.x,z:clamp(r.z+d*routeSpeed*duration,-54,54)},read=passRead(g,target),moving=clamp((a.moving||0)/DIFFICULTIES[g.difficulty].playerSpeed,0,1),range=clamp((distance(a,idealTo)-28)/25,0,1);
  g.passSequence=(g.passSequence||0)+1;const seed=g.passSequence*11+g.down*13,spread=rainSpread(g.weather,(read.pressure*8+moving*2.1+range*3.2)*accuracyFactor(a)+Math.max(0,75-(a.traits?.accuracy??75))*.035*(.35+range));
@@ -662,6 +667,11 @@ function cpuQuarterback(g,cfg,qb,defenders,d){
 }
 
 function callCpuOffense(g){
+ if(g.twoPointTry==='active'){
+  const index=((g.touchdownSerial||0)+Math.floor(g.clock))%GOAL_LINE_PLAYS.length;
+  snap(g,GOAL_LINE_PLAYS[index].id);
+  return;
+ }
  if(g.down===4){
   if(kickDistance(g.line,direction(g.offense))<=58)beginPlaceKick(g);
   else punt(g);

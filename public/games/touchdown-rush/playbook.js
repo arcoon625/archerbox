@@ -67,7 +67,9 @@ export const ROUTES={
  dagger:routeSet([[-19,14],[2,15]],[[20,32]],[[-9,13],[-8,37]],[[12,7],[17,8]],[[2,-1],[-6,1]]),
  smash:routeSet([[-19,5],[-21,4]],[[19,5],[21,4]],[[-10,9],[-22,21]],[[10,9],[22,21]],[[2,0],[0,3]]),
  teSeam:routeSet([[-21,29]],[[21,29]],[[-11,6],[-20,9]],[[8,7],[8,34]],[[7,-2],[11,1]]),
- rbAngle:routeSet([[-21,21]],[[21,24]],[[-10,5],[-17,7]],[[10,8],[12,15]],[[8,-2],[8,1],[-4,10]])
+ rbAngle:routeSet([[-21,21]],[[21,24]],[[-10,5],[-17,7]],[[10,8],[12,15]],[[8,-2],[8,1],[-4,10]]),
+ goalLineSlants:routeSet([[-19,1],[-12,5]],[[19,1],[12,5]],[[-10,1],[-4,4]],[[10,3],[15,6]],[[-3,-2],[-8,.5]]),
+ goalLineFlat:routeSet([[-18,3],[-23,6]],[[20,4],[24,7]],[[-12,4],[-18,7]],[[13,1.5],[19,4.5]],[[6,-4],[13,-.5],[20,2.5]])
 };
 export function routePoint(id,receiver,time,speed=7.2){
  const points=ROUTES[id]?.[receiver];if(!points)return null;
@@ -108,8 +110,13 @@ export const OFFENSE_PLAYS=[...PLAYS,
  run('qbPower','Keep it with the QB and follow the right-side blocks'),
  run('qbSweep','Keep it with the QB and race outside left')
 ];
-const byId=new Map(OFFENSE_PLAYS.map(play=>[play.id,play]));
+const conversionPasses=[
+ {...pass('goalLineSlants','Goal-Line Slants','Read the slants inside or hit the tight end outside',4),tryOnly:true},
+ {...pass('goalLineFlat','Flat Pass','Look for the tight end breaking outside',4),tryOnly:true}
+];
+const byId=new Map([...OFFENSE_PLAYS,...conversionPasses].map(play=>[play.id,play]));
 export const playById=id=>byId.get(id);
+export const GOAL_LINE_PLAYS=['qbSneak','zoneLeft','powerRight','goalLineSlants','goalLineFlat','mesh'].map(playById);
 
 // Run/pass mix and 20+ yard completions, 2026 regular season, checked Nov. 24, 2026.
 // https://www.nfl.com/stats/team-stats/offense/passing/2026/reg/all

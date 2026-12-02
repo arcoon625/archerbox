@@ -1,4 +1,4 @@
-import {OFFENSE_FORMATION,ROUTES,RUN_PLAYS} from './playbook.js?v=playdiagram1';
+import {OFFENSE_FORMATION,ROUTES,RUN_PLAYS} from './playbook.js?v=goalline1';
 import {KICK_DROP} from './kicking.js?v=placekicks1';
 
 const point=({x,depth})=>[x,depth];
@@ -50,7 +50,7 @@ export function playDiagram(play){
 const fieldColor='#203d34';
 const routeColors={route:'#a9d7be',coverage:'#a9d7be',ball:'#ffd376',kick:'#ffd376',block:'#8bc8f0',exchange:'#ffd376'};
 const width=228,height=126,lineY=81;
-export function drawPlayDiagram(canvas,play){
+export function drawPlayDiagram(canvas,play,conversion=false){
  const ctx=canvas.getContext('2d');
  if(!ctx)return;
  const {players,actions}=playDiagram(play),placeKick=play.id==='fieldGoal';
@@ -58,11 +58,19 @@ export function drawPlayDiagram(canvas,play){
  const x=yards=>width/2+(placeKick?yards*12:Math.sign(yards)*(5.85*Math.min(11,Math.abs(yards))+2.1*Math.max(0,Math.abs(yards)-11)));
  const y=depth=>depth<0
   ?lineY+(placeKick?-depth*3.42:-depth*4+Math.max(0,-depth-5)*3)
-  :lineY-2.9*Math.min(depth,7)-Math.max(0,depth-7)*(lineY-30.3)/(maxDepth-7);
+  :conversion?lineY-5.1*Math.min(depth,11.35):
+   lineY-2.9*Math.min(depth,7)-Math.max(0,depth-7)*(lineY-30.3)/(maxDepth-7);
 
  ctx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
  ctx.fillStyle=fieldColor;ctx.fillRect(0,0,width,height);
- for(const depth of [5,10,20,30,40])if(depth<maxDepth){
+ if(conversion){
+  ctx.fillStyle='#355d59';ctx.fillRect(0,0,width,y(2));
+  ctx.strokeStyle='#f4e6bb';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(0,y(2));ctx.lineTo(width,y(2));ctx.stroke();
+  ctx.fillStyle='#efe4ba';ctx.font='700 9px system-ui,sans-serif';
+  ctx.fillText('END ZONE',9,15);
+ }
+ for(const depth of (conversion?[]:[5,10,20,30,40]))if(depth<maxDepth){
   ctx.strokeStyle='#a7c9b526';ctx.lineWidth=1;
   ctx.beginPath();ctx.moveTo(7,y(depth));ctx.lineTo(width-7,y(depth));ctx.stroke();
  }

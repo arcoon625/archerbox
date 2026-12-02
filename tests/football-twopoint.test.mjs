@@ -79,6 +79,25 @@ test('a catch in the end zone scores two on a pass play',()=>{
  assert.equal(g.stats.passingTouchdowns||0,0);
 });
 
+test('the two goal-line passes can score against Pro coverage and are reserved for conversions',()=>{
+ for(const [play,wait] of [['goalLineSlants',.65],['goalLineFlat',.18]]){
+  const g=createGame('pro',roomOptions);
+  assert(!snap(g,play),'the regular playbook cannot call a conversion-only route');
+  touchdown(g,0);
+  assert(chooseTry(g,'two'));
+  assert(snap(g,play));
+  assert.equal(g.selected,4);
+  until(g,()=>g.playTime>=wait);
+  assert(throwPass(g));
+  assert(g.ball.duration<1,'the ball gets out quickly on the goal line');
+  assert(g.ball.idealTo.z<=-50&&g.ball.idealTo.z>-58);
+  until(g,()=>g.phase==='dead',()=>{
+   return g.actors[g.carrier].role==='QB'?{}:{z:-1,sprint:true};
+  });
+  assert.equal(g.twoPointTry,'good');
+ }
+});
+
 test('a stop, pick or incomplete pass ends the attempt and leads to a kickoff',()=>{
  for(const reason of ['tackle','bounds','interception','incomplete']){
   const g=createGame('pro',roomOptions);

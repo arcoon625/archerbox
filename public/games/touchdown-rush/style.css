@@ -232,3 +232,7 @@ body:has(#injuryPanel:not([hidden])) #replayButton,body:has(#injuryNotice:not([h
 #tryWaiting{margin:0}
 #tryOptions kbd{position:absolute;top:8px;right:7px;font-size:8px}
 @media(max-width:520px){#tryChoice{bottom:106px;padding:12px}#tryTitle{font-size:24px}#tryOptions button{padding:9px}#tryOptions kbd{display:none}}
+
+#playbook[data-goal-line="true"] .teamPlaybookHeader{border-bottom:1px solid #e9ce8a6a;padding-bottom:7px}
+#playbook[data-goal-line="true"] #plays button[data-kind="run"]{border-left:2px solid #efd081}
+#playbook[data-goal-line="true"] #plays button[data-kind="pass"]{border-left:2px solid #9fe0c8}
