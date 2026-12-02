@@ -18,13 +18,13 @@ import {drawPlayDiagram} from './play-diagram.js?v=playdiagram1';
 import {makeReplayRecorder,replayAt} from './replay.js?v=catchhands1';
 import {approachCatch,catchPresentation,catchTuck,CATCH_SETTLE_SECONDS} from './catch-motion.js?v=divingplays1';
 import {GOALPOST,KICK_CLEARANCE,kickVelocity,kickPosition,goalCrossing,kickIsGood} from './kicking.js?v=seasons1';
-import {STADIUMS,makeStadium,makePlayer,makeBall,dispose,animateStadium,animatePlayer,celebrationJoints,playerEnvironment} from './scene.js?v=divingplays1';
+import {STADIUMS,makeStadium,makePlayer,makeBall,dispose,animateStadium,animatePlayer,celebrationJoints,playerEnvironment} from './scene.js?v=uniformfit1';
 import {TEAMS,DEFAULT_TEAM_ID,DEFAULT_OPPONENT_ID,findTeams,teamById,rosterNumbers,captainNumber} from './teams.js?v=realism2026';
 import {teamRoster,realNumbers,ROSTER_CHECKED} from './rosters.js?v=injuries1';
 import {SPECIAL_TEAMS_CHECKED} from './special-teams.js?v=specialists1';
 import {CELEBRATIONS,CELEBRATION_DURATION,celebrationById,celebrationPose} from './celebrations.js?v=flex3';
 import {readCreations,saveCreations,restoreCreations,allTeams,resolveTeam,rosterForTeam} from './creator-data.js?v=accuracy1';
-import {setupCreators} from './creator-ui.js?v=football27';
+import {setupCreators} from './creator-ui.js?v=uniformfit1';
 import {scoreboardState} from './scoreboard.js?v=tvclock1';
 import {coveredVenue,homeVenue} from './nfl-venues.js?v=realvenue1';
 import {teamLogoUrl} from './team-branding.js?v=creators1';
@@ -73,12 +73,12 @@ let activeReplay=null;
 let renderedPersonnel=-1;
 let studioModel=null,studioYaw=Math.PI+.3,studioZoom=0,studioDrag=null;
 function studioPlayers(){const r=selectedRoster(),all=[...r.offense,...r.defense,...['K','P','H','LS','KR','PR'].map(k=>r.specialTeams[k])];return [...new Map(all.map(p=>[p.id,p])).values()];}
-function studioAthlete(){
+function studioAthlete(preserveView=false){
  if(studioModel){scene.remove(studioModel);dispose(studioModel);}
  const p=studioPlayers().find(p=>p.id===$('studioPlayer').value)||studioPlayers()[0],number=p.id===selectedRoster().offense[0].id?numbers[0]:p.number;
- studioModel=makePlayer(playerTeam.color,number,{...playerTeam,playerId:p.id,playerName:p.name,role:p.position,customProfile:p.customProfile,spotlight:true});studioModel.position.set(0,0,35);scene.add(studioModel);
+ studioModel=makePlayer(playerTeam.color,number,{...playerTeam,playerId:p.id,playerName:p.name,role:p.position,customProfile:p.customProfile,spotlight:true,away:$('studioUniform').value==='away'});studioModel.position.set(0,0,35);scene.add(studioModel);
  const profile=p.customProfile||athleteProfile(p.id,p.position);document.querySelector('#athleteStudio aside>small').textContent=p.created?'Your created player measurements':profile.measured?'2026 roster measurements':'Estimated measurements';$('studioName').textContent=p.name;$('studioPosition').textContent=playerTeam.name+' · '+p.position+' · #'+number;
- $('studioMeasurements').textContent=Math.floor(profile.height/12)+"′ "+profile.height%12+'″  /  '+profile.weight+' LB';studioYaw=Math.PI+.3;studioZoom=0;$('studioZoom').value='0';
+ $('studioMeasurements').textContent=Math.floor(profile.height/12)+"′ "+profile.height%12+'″  /  '+profile.weight+' LB';if(!preserveView){studioYaw=Math.PI+.3;studioZoom=0;$('studioZoom').value='0';}
 }
 function openStudio(){if(net)return;broadcast.suspend();keys={};state='studio';$('menu').hidden=true;$('hud').hidden=true;$('overlay').hidden=true;$('athleteStudio').hidden=false;$('studioPlayer').innerHTML=studioPlayers().map(p=>`<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} · ${escapeHtml(p.position)}</option>`).join('');studioAthlete();$('closeStudio').focus();}
 function closeStudio(){
@@ -124,7 +124,7 @@ function renderStudio(time){
  const fit=Math.max(1,.78/camera.aspect),z=(3.35*(1-studioZoom)+1.12*studioZoom)*fit,target=height*(.49*(1-studioZoom)+.88*studioZoom)-(innerWidth<800?.35*(1-studioZoom)+.15*studioZoom:0);
  camera.position.set(.14, target+.14,35+z);camera.lookAt(0,target,35);camera.updateMatrixWorld();
 }
-$('openStudio').onclick=openStudio;$('closeStudio').onclick=closeStudio;$('studioPlayer').onchange=studioAthlete;$('studioZoom').oninput=()=>studioZoom=Number($('studioZoom').value);$('studioLeft').onclick=()=>studioYaw-=.3;$('studioRight').onclick=()=>studioYaw+=.3;
+$('openStudio').onclick=openStudio;$('closeStudio').onclick=closeStudio;$('studioPlayer').onchange=()=>studioAthlete();$('studioUniform').onchange=()=>studioAthlete(true);$('studioZoom').oninput=()=>studioZoom=Number($('studioZoom').value);$('studioLeft').onclick=()=>studioYaw-=.3;$('studioRight').onclick=()=>studioYaw+=.3;
 canvas.addEventListener('pointerdown',e=>{if(state!=='studio')return;studioDrag={x:e.clientX,yaw:studioYaw};canvas.setPointerCapture(e.pointerId);});canvas.addEventListener('pointermove',e=>{if(state==='studio'&&studioDrag)studioYaw=studioDrag.yaw+(e.clientX-studioDrag.x)*.009;});canvas.addEventListener('pointerup',()=>studioDrag=null);canvas.addEventListener('pointercancel',()=>studioDrag=null);
 window.addEventListener('keydown',e=>{if(state!=='studio')return;if(e.code==='Escape'){e.preventDefault();closeStudio();}if(!['INPUT','SELECT'].includes(e.target.tagName)&&(e.code==='ArrowLeft'||e.code==='ArrowRight')){e.preventDefault();studioYaw+=e.code==='ArrowLeft'?-.15:.15;}});
 function openStadiumTour(){if(net)return;broadcast.suspend();keys={};state='stadium';tourView='field';$('menu').hidden=true;$('hud').hidden=true;$('stadiumTour').hidden=false;const home=[playerTeam,cpuTeam][homeTeamIndex()],bowl=world.userData.bowl.userData;const venue=bowl.venue;$('tourEyebrow').textContent='2026 / '+(venue?.city||STADIUMS[park].name).toUpperCase();$('tourTitle').textContent=(venue?.name||home.shortName+' Home Field').toUpperCase();$('tourCrowd').textContent='95% HOME CROWD · '+bowl.homeFanCount.toLocaleString()+' '+home.shortName+' fans';setTourView('field');$('closeStadiumTour').focus();}
