@@ -10,14 +10,11 @@ import {GOALPOST,KICK_CLEARANCE,KICK_DROP,kickVelocity,kickPosition,goalCrossing
 export {kickDistance} from './kicking.js?v=tvclock1';
 import {DEFENSIVE_PLAYS,CPU_DEFENSE_CALL_SECONDS,defensiveAlignment,zoneTarget} from './defense.js?v=defense1';
 export {DEFENSIVE_PLAYS,CPU_DEFENSE_CALL_SECONDS,defenseForKey} from './defense.js?v=defense1';
+import {DIFFICULTIES,normalizeDifficulty} from './difficulty.js?v=levels1';
+export {DIFFICULTIES,normalizeDifficulty} from './difficulty.js?v=levels1';
 export const TEAM_SIZE=11;
 export const PASS_TARGETS=[1,2,3,4,5];
 export const JERSEYS=[12,7,21,11,88,26,72,65,56,68,77,8,24,31,18,44,27,90,53,59,22,33];
-export const DIFFICULTIES={
- rookie:{name:'Rookie',detail:'MORE TIME · EASY PASSES',defenderSpeed:5.3,playerSpeed:8.8,cpuRunnerSpeed:5.9,reaction:.8,pursuit:.08,blockSlow:.32,catchRadius:3.7,interceptRadius:1.15,catchGrace:1,jukeDuration:.65,throwTime:2.2,teammateSpeed:7},
- pro:{name:'Pro',detail:'TIGHT COVERAGE · QB RUSH',defenderSpeed:7.2,playerSpeed:8,cpuRunnerSpeed:7.3,reaction:.3,pursuit:.32,blockSlow:.58,catchRadius:3.1,interceptRadius:1.8,catchGrace:.22,jukeDuration:.4,throwTime:1.7,teammateSpeed:6.7},
- allstar:{name:'All-Star',detail:'ELITE CPU · TOUGH TACKLES',defenderSpeed:8.1,playerSpeed:7.8,cpuRunnerSpeed:8.0,reaction:.12,pursuit:.58,blockSlow:.76,catchRadius:2.6,interceptRadius:2.25,catchGrace:.08,jukeDuration:.28,throwTime:1.35,teammateSpeed:6.5}
-};
 export const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export const direction=team=>team===0?-1:1;
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -121,7 +118,7 @@ const addStat=(g,team,key,amount=1)=>{
 const roundYards=n=>Math.round(n*10)/10;
 export function createGame(difficulty='pro',options={}){
  const names=Array(TEAM_SIZE*2).fill('');
- if(!DIFFICULTIES[difficulty])difficulty='pro';
+ difficulty=normalizeDifficulty(difficulty);
  const g={difficulty,actors:names.map((name,i)=>({id:i,name,team:i<TEAM_SIZE?0:1,x:0,z:0,vx:0,vz:0,yaw:0,moving:0,stamina:100,juke:0,cooldown:0,role:''})),offense:0,line:30,goal:20,down:1,scores:[0,0],clock:REGULATION_SECONDS,clockRunsBetweenPlays:false,overtime:false,phase:'ready',phaseTime:0,playTime:0,play:'deep',carrier:0,control:0,selected:1,ball:null,passResult:null,passSequence:0,event:'YOUR BALL',detail:'Pick a play. Gain 10 yards for a first down.',stats:{passes:0,passAttempts:0,incompletions:0,interceptions:0,interceptionsThrown:0,tackles:0,touchdowns:0},ended:false};
  if(options.teamIds)g.teamIds=options.teamIds.slice();
  g.weather=normalizeWeather(options.weather);g.teamNames=options.teamNames||['Dallas Cowboys','Kansas City Chiefs'];g.teamRosters=options.teamRosters||[teamRoster('dallas-cowboys'),teamRoster('kansas-city-chiefs')];g.offenseNumbers=options.offenseNumbers||[null,null];g.playerTraits=options.playerTraits!==false;initMedical(g,options);lineup(g);return g;
@@ -186,7 +183,7 @@ export function snap(g,play='deep'){
  const call=playById(play);if(!call||call.tryOnly&&g.twoPointTry!=='active')return false;
  if(g.twoPointTry==='active')addStat(g,g.offense,'twoPointAttempts');
  startMedicalPlay(g);g.snapSerial=(g.snapSerial||0)+1;g.play=play;g.phase='live';g.playTime=g.phaseTime=0;g.passResult=null;g.finishContact=null;g.finishAttempted=false;
- if(RUN_PLAYS[play]){const plan=RUN_PLAYS[play];g.runFit={front:g.defensiveFront,readTime:g.defensiveFront%2?1.25:.65,lane:plan.lane};g.carrier=g.offense*TEAM_SIZE+plan.runner;const runner=g.actors[g.carrier];runner.x=(plan.startLane??plan.lane)*.55;runner.z=g.line-direction(g.offense)*(plan.startDepth??(plan.runner===0?5:3.8));runner.juke=play==='qbSneak'?.15:g.difficulty==='rookie'?.65:.35;if(g.multiplayer){g.controls[g.offense]=g.carrier;g.control=g.controls[0];}if(g.offense===0)g.control=g.carrier;g.event=plan.name.toUpperCase()+(plan.runner===0?' · QB KEEPER!':' · HANDOFF!');g.detail=g.offense===0?call.detail+'.'+' Shift to sprint · Space to juke.':'Touch the ball carrier and press Space to tackle.';}
+ if(RUN_PLAYS[play]){const plan=RUN_PLAYS[play];g.runFit={front:g.defensiveFront,readTime:g.defensiveFront%2?1.25:.65,lane:plan.lane};g.carrier=g.offense*TEAM_SIZE+plan.runner;const runner=g.actors[g.carrier];runner.x=(plan.startLane??plan.lane)*.55;runner.z=g.line-direction(g.offense)*(plan.startDepth??(plan.runner===0?5:3.8));runner.juke=play==='qbSneak'?.15:DIFFICULTIES[g.difficulty].handoffGrace;if(g.multiplayer){g.controls[g.offense]=g.carrier;g.control=g.controls[0];}if(g.offense===0)g.control=g.carrier;g.event=plan.name.toUpperCase()+(plan.runner===0?' · QB KEEPER!':' · HANDOFF!');g.detail=g.offense===0?call.detail+'.'+' Shift to sprint · Space to juke.':'Touch the ball carrier and press Space to tackle.';}
  else {const plan=call;g.selected=g.offense*TEAM_SIZE+(plan.target||1);g.event=g.offense===0?(plan.new?plan.name.toUpperCase():'FIND YOUR RECEIVER'):'PLAY DEFENSE';g.detail=g.offense===0?(plan.new?plan.detail+'. ':'')+'1–5 select a receiver · Space to throw · Watch for the rush!':'Touch the ball carrier and press Space to tackle · E switches defender.'}
  return true;
 }
@@ -361,7 +358,7 @@ function stepPass(g,dt,before){
  const b=g.ball,cfg=DIFFICULTIES[g.difficulty],ground=passGroundProgress(b);
  const from=b.elapsed/b.duration,to=Math.min((b.elapsed+dt)/b.duration,ground);
  const count=Math.max(1,Math.ceil((to-from)*Math.max(32,distance(b.from,b.to)/.5)));
- const catchRadius=g.difficulty==='rookie'?1.6:g.difficulty==='allstar'?1.15:1.35,swatRadius=Math.max(catchRadius,clamp(cfg.interceptRadius*.64,.72,1.35));
+ const catchRadius=cfg.catchRadius,swatRadius=Math.max(catchRadius,clamp(cfg.interceptRadius*.64,.72,1.35));
  for(let i=1;i<=count;i++){
   const t=from+(to-from)*i/count,fraction=dt?clamp((t-from)*b.duration/dt,0,1):1,p=passPosition(b,t);Object.assign(b,p);b.elapsed=t*b.duration;
   if(Math.abs(p.x)>=26.65||Math.abs(p.z)>=60){resolvePass(g,b,'incomplete',p,null,null,'bounds');return;}
@@ -472,9 +469,9 @@ function blockLeverage(b,a){const length=Math.max(.001,distance(a,b)),dx=(a.x-b.
 }
 function resolveBlocks(g,blockers,defenders,dt){
  // Both players give ground. A receiver cannot stonewall a defensive tackle.
- const mode=g.multiplayer||g.offense===0?g.difficulty:'pro';
+ const difficulty=DIFFICULTIES[g.multiplayer||g.offense===0?g.difficulty:'pro'];
  for(const b of blockers)if(b.blocking!=null){const a=g.actors[b.blocking],length=Math.max(.001,distance(a,b)),nx=(a.x-b.x)/length,nz=(a.z-b.z)/length;
-  const drive=(hasPassingOption(g)?-.18:.1)+(isLineman(b)?.16:-.45)-(a.role==='DT'?.3:a.role==='DE'?.15:0)+(mode==='rookie'?.1:mode==='allstar'?-.12:0);
+  const drive=(hasPassingOption(g)?-.18:.1)+(isLineman(b)?.16:-.45)-(a.role==='DT'?.3:a.role==='DE'?.15:0)+difficulty.blockDrive;
   const run=RUN_PLAYS[g.play],lane=runLane(g.play,g.playTime),seal=run&&isLineman(b)&&g.playTime<1.5&&Math.abs(b.x-lane)<6?Math.sign((b.x+a.x)/2-lane)*.85:0;
   for(const p of [a,b]){p.x=clamp(p.x+(nx*drive+seal)*dt,-25.3,25.3);p.z=clamp(p.z+nz*drive*dt,-58,58);}
  }
@@ -483,7 +480,7 @@ function resolveBlocks(g,blockers,defenders,dt){
   b.x=clamp(b.x-nx*overlap*.45,-25.3,25.3);b.z=clamp(b.z-nz*overlap*.45,-58,58);a.x=clamp(a.x+nx*overlap*.55,-25.3,25.3);a.z=clamp(a.z+nz*overlap*.55,-58,58);}
  for(const b of blockers){if(b.blocking!=null)continue;const a=defenders.filter(a=>a.blockedBy==null&&!a.blockCooldown&&distance(a,b)<=BLOCK_DISTANCE&&blockLeverage(b,a)>0).sort((a,c)=>distance(a,b)-distance(c,b))[0];if(!a)continue;
   const variation=.84+(((b.id%TEAM_SIZE)*7+(a.id%TEAM_SIZE)*3+g.down*5)%7)*.055,leverage=blockLeverage(b,a),role=isLineman(b)?1:b.role==='TE'?.7:.5;
-  b.blocking=a.id;a.blockedBy=b.id;a.blockRemaining=(hasPassingOption(g)?{rookie:2.1,pro:1.15,allstar:.8}:{rookie:1.5,pro:.8,allstar:.55})[mode]*variation*role*(.55+.45*leverage);
+  b.blocking=a.id;a.blockedBy=b.id;a.blockRemaining=(hasPassingOption(g)?difficulty.passBlockSeconds:difficulty.runBlockSeconds)*variation*role*(.55+.45*leverage);
  }
  for(const b of blockers)if(b.blocking!=null){const a=g.actors[b.blocking];b.yaw=Math.atan2(b.x-a.x,b.z-a.z);a.yaw=Math.atan2(a.x-b.x,a.z-b.z);}
 }
@@ -502,7 +499,7 @@ function autoSlide(g,qb,defenders,d){
   return Math.hypot(x+vx*ahead,z+vz*ahead)<=aiTackleReach(g,defender)&&tackleClear(g,defender,qb);
  });
 }
-const aiTackleReach=(g,defender)=>(g.offense===0&&g.difficulty==='allstar'?1.8:1.5)*tackleFactor(defender);
+const aiTackleReach=(g,defender)=>(g.offense===0?DIFFICULTIES[g.difficulty].aiTackleReach:1.5)*tackleFactor(defender);
 function stopTackle(g,defender){
  const carrier=g.actors[g.carrier],behindLine=(carrier.z-g.line)*direction(g.offense)<0;
  addStat(g,defender.team,'tackles');
@@ -760,7 +757,7 @@ export function step(g,input,dt){
    else if(g.carrier!==o||g.scramble?.committed||(run&&g.playTime>.45)||k<4||(!zone&&g.playTime>4.2)||(zone&&(carrier.z-g.line)*d>1))target=pursuit;
    else if(zone)target=zoneTarget(k,g.line,d);
    else if(k>=9){const r=g.actors[o+(k===9?1:2)];target={x:r.x*.65,z:Math.max(-49,Math.min(49,r.z+d*7))};}
-   else {const assignment={4:4,5:5,6:3,7:1,8:2},r=g.actors[o+assignment[k]];target={x:clamp(r.x+r.vx*predict,-24,24),z:r.z+d*(g.offense===0&&g.difficulty!=='rookie'?.6:2.2)}}
+   else {const assignment={4:4,5:5,6:3,7:1,8:2},r=g.actors[o+assignment[k]];target={x:clamp(r.x+r.vx*predict,-24,24),z:r.z+d*(g.offense===0?cfg.coverageDepth:2.2)}}
    const ds=g.offense===0?cfg.defenderSpeed:cfg.teammateSpeed,path=detour(a,target,blockers);movePursuer(g,a,path.x,path.z,ds,dt,blockers);
   }
  }

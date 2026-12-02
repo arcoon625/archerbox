@@ -1,4 +1,5 @@
 import {rollWeather,normalizeWeather} from './weather.js?v=seasons1';
+import {isFootballDifficulty,normalizeDifficulty} from './difficulty.js?v=levels1';
 export const SEASON_KEY='archerbox-football-season-v1';
 export const REGULAR_WEEKS=17;
 export function seededRandom(seed) {
@@ -17,7 +18,7 @@ export function makeSchedule(ids,seed) {
 }
 export function createSeason(teams,teamId,{seed=crypto.getRandomValues(new Uint32Array(1))[0],number=1,titles=0,difficulty='pro'}={}) {
  if(teams.length!==32||!teams.some(t=>t.id===teamId))throw Error('Choose an NFL team for your season.');
- return {version:1,id:`season-${seed>>>0}-${number}`,seed:seed>>>0,number,titles,teamId,difficulty,teams:teams.map(({id,name,shortName,mark,conference})=>({id,name,shortName,mark,conference})),weeks:makeSchedule(teams.map(t=>t.id),seed),week:0,stage:'regular',playoffs:[],seeds:null,champion:null,inProgress:null};
+ return {version:1,id:`season-${seed>>>0}-${number}`,seed:seed>>>0,number,titles,teamId,difficulty:normalizeDifficulty(difficulty),teams:teams.map(({id,name,shortName,mark,conference})=>({id,name,shortName,mark,conference})),weeks:makeSchedule(teams.map(t=>t.id),seed),week:0,stage:'regular',playoffs:[],seeds:null,champion:null,inProgress:null};
 }
 export function standings(season,conference) {
  const rows=season.teams.filter(t=>!conference||t.conference===conference).map(t=>({...t,wins:0,losses:0,for:0,against:0})),map=new Map(rows.map(t=>[t.id,t]));
@@ -67,7 +68,7 @@ export function advanceSeason(s,score=null,fixtureId=null) {
 }
 export function restoreSeason(raw,teams) {
  try{
-  if(raw?.version!==1||typeof raw.id!=='string'||!Number.isSafeInteger(raw.number)||raw.number<1||!['rookie','pro','allstar'].includes(raw.difficulty)||!teams.some(t=>t.id===raw.teamId)||raw.teams?.length!==32||raw.weeks?.length!==REGULAR_WEEKS||!Array.isArray(raw.playoffs)||raw.playoffs.length>4||!Number.isInteger(raw.week)||raw.week<0||raw.week>REGULAR_WEEKS||!['regular','wildcard','divisional','conference','championship','complete'].includes(raw.stage))return null;
+  if(raw?.version!==1||typeof raw.id!=='string'||!Number.isSafeInteger(raw.number)||raw.number<1||!isFootballDifficulty(raw.difficulty)||!teams.some(t=>t.id===raw.teamId)||raw.teams?.length!==32||raw.weeks?.length!==REGULAR_WEEKS||!Array.isArray(raw.playoffs)||raw.playoffs.length>4||!Number.isInteger(raw.week)||raw.week<0||raw.week>REGULAR_WEEKS||!['regular','wildcard','divisional','conference','championship','complete'].includes(raw.stage))return null;
   const ids=new Set(teams.map(t=>t.id));if(raw.teams.some(t=>!ids.has(t.id))||new Set(raw.teams.map(t=>t.id)).size!==32)return null;
   const fixtures=[...raw.weeks.flat(),...raw.playoffs.flatMap(r=>r.matches)];
   if(new Set(fixtures.map(m=>m.id)).size!==fixtures.length||raw.stage==='regular'&&(raw.week>=REGULAR_WEEKS||raw.playoffs.length))return null;

@@ -236,3 +236,11 @@ body:has(#injuryPanel:not([hidden])) #replayButton,body:has(#injuryNotice:not([h
 #playbook[data-goal-line="true"] .teamPlaybookHeader{border-bottom:1px solid #e9ce8a6a;padding-bottom:7px}
 #playbook[data-goal-line="true"] #plays button[data-kind="run"]{border-left:2px solid #efd081}
 #playbook[data-goal-line="true"] #plays button[data-kind="pass"]{border-left:2px solid #9fe0c8}
+
+#difficulties{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#menu #difficulties .choice{min-height:62px;padding:9px;text-align:left}
+#menu #difficulties .choice.active{padding:8px}
+#difficulties .choice strong{font-size:13px}
+#difficulties .choice small{font-size:8px;line-height:1.35}
+#difficulties .choice:disabled{cursor:default}
+@media(max-width:435px){#difficulties{grid-template-columns:repeat(2,minmax(0,1fr))}}
