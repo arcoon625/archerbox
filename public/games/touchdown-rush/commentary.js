@@ -87,6 +87,7 @@ export class CommentaryDirector{
   if(g.ended&&!p.ended){const w=g.scores[0]>g.scores[1]?0:1;return this.cue('final',g,100,9000,{winner:this.team(g,w),loser:this.team(g,1-w),high:g.scores[w],low:g.scores[1-w]});}
   if(delta.some(n=>n===6))return this.cue(event.includes('RETURN')?'returnTouchdown':'touchdown',g,95,6500);
   if(delta.some(n=>n===3||n===1))return this.cue(delta.some(n=>n===3)?'fieldGood':'extraGood',g,90,5000);
+  if(g.twoPointTry&&g.twoPointTry!=='active')return null;
   if(newResult&&result.kind==='interception')return this.cue('interception',g,94,5500,{other:this.team(g,1-result.fromTeam)});
   if(g.phase==='dead'&&(p.phase!=='dead'||p.event!==event)){
    if(event.includes('NO GOOD'))return this.cue(event.includes('SHORT')?'kickShort':event.includes('LEFT')?'kickLeft':'kickRight',g,88,4500);

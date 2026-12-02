@@ -1,6 +1,6 @@
 import * as THREE from '../../vendor/three.module.js';
 import {teamLogoImage,drawTeamLogo} from './team-branding.js?v=creators1';
-import {scoreboardState} from './scoreboard.js?v=tvclock1';
+import {scoreboardState} from './scoreboard.js?v=twopoint1';
 
 const canvasSurface=(w,h)=>{
  if(typeof document==='undefined')return null;

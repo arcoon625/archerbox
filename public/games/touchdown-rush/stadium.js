@@ -1,8 +1,8 @@
 import * as THREE from '../../vendor/three.module.js';
 import {SIDELINE} from './field.js?v=realvenue1';
 import {fanLogoTexture} from './team-branding.js?v=creators1';
-import {makeScoreboard,drawScoreboard} from './scoreboard.js?v=tvclock1';
-import {createRibbon,sectionSigns} from './stadium-displays.js?v=realvenue1';
+import {makeScoreboard,drawScoreboard} from './scoreboard.js?v=twopoint1';
+import {createRibbon,sectionSigns} from './stadium-displays.js?v=twopoint1';
 import {addVenueArchitecture} from './venue-architecture.js?v=realvenue1';
 import {coveredVenue} from './nfl-venues.js?v=realvenue1';
 

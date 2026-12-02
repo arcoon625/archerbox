@@ -1,6 +1,6 @@
 import * as THREE from '../../vendor/three.module.js';
 import {GOALPOST} from './kicking.js?v=placekicks1';
-import {makeStadiumBowl,updateStadiumBowl} from './stadium.js?v=realvenue1';
+import {makeStadiumBowl,updateStadiumBowl} from './stadium.js?v=twopoint1';
 import {makeSideline} from './sideline.js?v=sidelinedetail1';
 import {makeField} from './field.js?v=realvenue1';
 import {homeVenue} from './nfl-venues.js?v=realvenue1';

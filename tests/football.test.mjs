@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import {CPU_DEFENSE_CALL_SECONDS,TEAM_SIZE,PASS_TARGETS,lineup,createGame,snap,step,throwPass,action,endPlay,direction,switchDefender,strikePlaceKick} from '../public/games/touchdown-rush/rules.js';
+import {CPU_DEFENSE_CALL_SECONDS,TEAM_SIZE,PASS_TARGETS,lineup,createGame,snap,step,throwPass,action,endPlay,direction,switchDefender,chooseTry,strikePlaceKick} from '../public/games/touchdown-rush/rules.js';
 import {TEAMS,findTeams,jerseyNumber,rosterNumbers,captainNumber,defaultNumbers,teamById} from '../public/games/touchdown-rush/teams.js';
 import {ROSTERS,teamRoster,realNumbers} from '../public/games/touchdown-rush/rosters.js';
 const advance=(g,seconds,input={})=>{for(let t=0;t<seconds;t+=1/120)step(g,input,1/120)};
-function convert(g){advance(g,2.6);assert.equal(g.phase,'placekick-aim');strikePlaceKick(g,0,.8);for(let i=0;i<1000&&g.phase==='placekick-flight';i++)step(g,{},1/120);}
+function convert(g){assert(chooseTry(g,'kick',g.offense));assert.equal(g.phase,'placekick-aim');strikePlaceKick(g,0,.8);for(let i=0;i<1000&&g.phase==='placekick-flight';i++)step(g,{},1/120);}
 {
  assert.deepEqual(Object.keys(ROSTERS).sort(),TEAMS.map(t=>t.id).sort());
  for(const t of TEAMS){const r=teamRoster(t.id);assert.equal(r.season,2026);for(const unit of ['offense','defense']){assert.equal(r[unit].length,11);assert.equal(new Set(r[unit].map(p=>p.id)).size,11);assert.equal(new Set(r[unit].map(p=>p.number)).size,11);assert(r[unit].every(p=>p.name&&p.shortName&&Number.isInteger(p.number)&&p.number>=0&&p.number<=99))}assert.deepEqual(r.offense.map(p=>p.position),['QB','WR','WR','WR','TE','RB','LT','LG','C','RG','RT']);assert(r.defense.slice(0,4).every(p=>['DE','DT','EDGE'].includes(p.position)));assert(r.defense.slice(4,7).every(p=>p.position==='LB'));assert(r.defense.slice(7,9).every(p=>p.position==='CB'));assert(r.defense.slice(9).every(p=>p.position==='S'))}

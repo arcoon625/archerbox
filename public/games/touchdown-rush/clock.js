@@ -1,7 +1,7 @@
 export const REGULATION_SECONDS=15*60;
 
 export function gameClockRunning(g){
- if(g.ended||g.practiceKicks||g.overtime||!(g.clock>0))return false;
+ if(g.ended||g.practiceKicks||g.overtime||g.twoPointTry==='active'||!(g.clock>0))return false;
  switch(g.phase){
   case 'live':
   case 'flight':

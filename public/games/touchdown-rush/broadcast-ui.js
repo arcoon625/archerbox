@@ -1,4 +1,4 @@
-import {CommentaryDirector} from './commentary.js?v=broadcast4';
+import {CommentaryDirector} from './commentary.js?v=twopoint1';
 import {RecordedChannel} from './recorded-speech.js?v=football27';
 
 const KEY='archerbox-football-broadcast-v1';

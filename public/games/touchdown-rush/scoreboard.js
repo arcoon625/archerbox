@@ -1,14 +1,22 @@
 import * as THREE from '../../vendor/three.module.js';
-import {gameClockLabel,gameClockRunning} from './clock.js?v=tvclock1';
+import {gameClockLabel,gameClockRunning} from './clock.js?v=twopoint1';
 import {teamLogoImage,drawTeamLogo} from './team-branding.js?v=creators1';
 
 export function scoreboardState(game,homeIndex=0){
  const g=game||{},scores=g.scores||[0,0],offense=g.offense??0,d=g.viewDirection??(offense===0?-1:1),line=g.line??30,goal=g.goal??20;
- const down=Math.max(1,Math.min(4,g.down??1));
+ const down=Math.max(1,Math.min(4,g.down??1)),conversion=g.twoPointTry;
  return {scores,homeIndex,offense,clock:gameClockLabel(g),running:gameClockRunning(g),
-  down:['','1ST','2ND','3RD','4TH'][down],toGo:goal*d>=50?'GOAL':String(Math.max(0,Math.ceil((goal-line)*d))),
+  down:conversion?'TRY':['','1ST','2ND','3RD','4TH'][down],toGo:goal*d>=50?'GOAL':String(Math.max(0,Math.ceil((goal-line)*d))),
   ballOn:line===0?'50':(line*d<0?'OWN ':'OPP ')+Math.round(50-Math.min(50,Math.abs(line))),
-  status:g.placeKick?(g.placeKick.kind==='extraPoint'?'EXTRA POINT':g.placeKick.distance+' YARD FIELD GOAL'):g.returnPlay?'RETURN':g.phase==='ready'?'READY TO SNAP':g.phase==='dead'?'END OF PLAY':g.phase==='finished'?'FINAL':g.event||'15-MINUTE REGULATION · 11 VS 11'};
+  status:g.ended||g.phase==='finished'?'FINAL':
+   g.pendingTry?'POINTS AFTER TOUCHDOWN':
+   conversion==='active'?'TWO-POINT TRY':
+   conversion?g.event:
+   g.placeKick?(g.placeKick.kind==='extraPoint'?'EXTRA POINT':g.placeKick.distance+' YARD FIELD GOAL'):
+   g.returnPlay?'RETURN':
+   g.phase==='ready'?'READY TO SNAP':
+   g.phase==='dead'?'END OF PLAY':
+   g.event||'15-MINUTE REGULATION · 11 VS 11'};
 }
 export function makeScoreboard(teams,homeIndex,isDisposed){
  if(typeof document==='undefined')return {texture:null,context:null,logos:[],revision:0};
