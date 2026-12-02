@@ -1,4 +1,4 @@
-import {OFFENSE_FORMATION,ROUTES,RUN_PLAYS} from './playbook.js?v=goalline1';
+import {OFFENSE_FORMATION,ROUTES,RUN_PLAYS,playById} from './playbook.js?v=goalline1';
 import {KICK_DROP} from './kicking.js?v=placekicks1';
 
 const point=({x,depth})=>[x,depth];
@@ -45,6 +45,20 @@ export function playDiagram(play){
   }
  }
  return {players,actions};
+}
+
+export function playGuideFor(game,selectedPlay){
+ if(game.offense!==0)return null;
+ const conversion=game.twoPointTry==='active';
+ const direction=game.viewDirection??-1;
+ const live=game.phase==='live'&&game.control===game.carrier;
+ const play=game.phase==='ready'?selectedPlay:live?playById(game.play):null;
+ const beginnerRun=game.difficulty==='beginner'&&play?.kind==='run';
+ if(!play||(!beginnerRun&&!(conversion&&game.phase==='ready')))return null;
+
+ const maxDepth=conversion?11.25:Math.min(14,59.25-game.line*direction);
+ if(live&&(game.actors[game.carrier].z-game.line)*direction>=maxDepth)return null;
+ return {play,direction,maxDepth,beginnerRun,live};
 }
 
 const fieldColor='#203d34';

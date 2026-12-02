@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {TEAMS} from '../public/games/touchdown-rush/teams.js';
-import {OFFENSE_PLAYS,PLAYS,ROUTES,RUN_PLAYS,recommendedPlays,teamPlaybook} from '../public/games/touchdown-rush/playbook.js';
+import {OFFENSE_PLAYS,PLAYS,ROUTES,RUN_PLAYS,playById,recommendedPlays,teamPlaybook} from '../public/games/touchdown-rush/playbook.js';
 import {createGame,direction,lineup,snap,step,endPlay,beginPlaceKick,strikePlaceKick} from '../public/games/touchdown-rush/rules.js';
-import {playDiagram} from '../public/games/touchdown-rush/play-diagram.js';
+import {playDiagram,playGuideFor} from '../public/games/touchdown-rush/play-diagram.js';
 import {makeReplayRecorder,replayAt} from '../public/games/touchdown-rush/replay.js';
 import {makeRoom,readyPlayer,tickRoom,event,publicRoom} from '../server/matches.js';
 
@@ -68,6 +68,47 @@ test('full play diagrams match the offense on the field in both directions',()=>
   if(id==='fieldGoal')assert.equal(players[5].role,'H');
   assert(actions.some(a=>a.slot===8&&a.kind==='exchange'));
  }
+});
+
+test('Beginner gets run guidance from selection through the opening yards of the carry',()=>{
+ const g=createGame('beginner');
+ const play=playById('counter');
+ assert.equal(playGuideFor(g,null),null);
+ assert.equal(playGuideFor(g,playById('deep')),null);
+ const preview=playGuideFor(g,play);
+ assert.equal(preview.play,play);
+ assert.equal(preview.live,false);
+ assert.equal(preview.beginnerRun,true);
+ assert(snap(g,'counter'));
+ assert.equal(playGuideFor(g,null).play.id,'counter');
+ assert.equal(playGuideFor(g,null).live,true);
+ assert.equal(playGuideFor(g,null).direction,-1);
+ g.actors[g.carrier].z=g.line-14;
+ assert.equal(playGuideFor(g,null),null);
+ endPlay(g,'tackle');
+ assert.equal(playGuideFor(g,play),null);
+
+ const pro=createGame('pro');
+ assert.equal(playGuideFor(pro,play),null);
+ pro.twoPointTry='active';
+ assert.equal(playGuideFor(pro,playById('goalLineFlat')).maxDepth,11.25,'the conversion preview still shows pass routes');
+ assert(snap(pro,'counter'));
+ assert.equal(playGuideFor(pro,null),null,'higher difficulties still clear their preview at the snap');
+});
+
+test('run guidance follows the guest direction and stays hidden for the defense',()=>{
+ const room=makeRoom(crypto.randomUUID(),{id:'a',name:'Archer'},{id:'b',name:'Nova'},0,10000,'touchdown-rush');
+ readyPlayer(room,'a',{difficulty:'beginner'},10000);
+ readyPlayer(room,'b',{},10000);
+ room.players.forEach(player=>{player.seen=room.startAt;});
+ tickRoom(room,room.startAt);
+ room.match.offense=1;room.match.line=44;lineup(room.match);
+ event(room,1,'play',{play:'sweepRight'});
+ const offense=publicRoom(room,'b').match,defense=publicRoom(room,'a').match;
+ assert.equal(playGuideFor(offense,null).direction,1);
+ assert.equal(playGuideFor(defense,null),null);
+ offense.actors[offense.carrier].z=offense.line+14;
+ assert.equal(playGuideFor(offense,null),null);
 });
 
 test('one of the new calls works from the guest’s playbook',()=>{
