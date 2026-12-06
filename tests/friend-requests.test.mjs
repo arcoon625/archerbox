@@ -211,3 +211,34 @@ test('migration gives existing players unique public identifiers while preservin
   assert.equal(rows[0].code,'abcdefgh23');assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM social_friends').get().n,1);
  }finally{sqlite.close();}
 });
+
+test('friends can accept a forest invite and ready up in the same camp',async()=>{
+ const f=await fixture(),{a,b,c,sqlite}=f;
+ try{
+  assert.equal((await f.social(a,'add',{code:b.code})).status,200);
+  assert.equal((await f.social(a,'invite',{friend:b.id,game:'bearwatch',track:0,variant:'coop'})).status,200);
+  const [invite]=(await f.state(b)).incoming;
+  assert.equal(invite.game,'bearwatch');
+  assert.equal((await f.social(c,'respond',{invite:invite.id,accept:true})).status,404);
+  const accepted=await f.social(b,'respond',{invite:invite.id,accept:true});
+  assert.equal(accepted.data.roomId,invite.id);
+  const path='room/'+invite.id;
+  const host=crypto.randomUUID(),guest=crypto.randomUUID();
+  assert.equal((await f.social(a,path,{action:'ready',clientId:host})).data.status,'waiting');
+  const starting=await f.social(b,path,{action:'ready',clientId:guest});
+  assert.equal(starting.data.status,'countdown');
+  assert(starting.data.players.every(player=>player.ready));
+  const saved=JSON.parse(sqlite.prepare('SELECT data FROM social_rooms WHERE id=?').get(invite.id).data);
+  saved.startAt=Date.now()-100;
+  sqlite.prepare('UPDATE social_rooms SET data=? WHERE id=?').run(JSON.stringify(saved),invite.id);
+  const input=(user,clientId)=>f.social(user,path,{action:'input',seq:1,clientId,input:{}});
+  const hostCamp=(await input(a,host)).data,guestCamp=(await input(b,guest)).data;
+  assert.equal(hostCamp.status,'playing');
+  assert.equal(guestCamp.status,'playing');
+  assert.equal(hostCamp.match.seat,0);
+  assert.equal(guestCamp.match.seat,1);
+  assert.equal(hostCamp.match.actors.length,2);
+  assert.equal(guestCamp.match.actors.length,2);
+  assert.equal((await input(c,crypto.randomUUID())).status,403);
+ }finally{sqlite.close();}
+});

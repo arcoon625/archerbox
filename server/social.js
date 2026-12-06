@@ -1,5 +1,5 @@
 import {friendRequests,requestFriend,answerFriendRequest,cancelFriendRequest} from './friend-requests.js';
-import {makeRoom,tickRoom,readyPlayer,safeInput,publicRoom,validGame,event,encodeRoom} from './matches.js';
+import {makeRoom,tickRoom,readyPlayer,safeInput,publicRoom,validGame,event,encodeRoom,FOREST_ROOM_IDLE_MS} from './matches.js';
 import {recordFantasyResult} from './fantasy.js';
 import {applyRoomCommand} from './room-commands.js';
 import {validateLook} from '../public/avatar/catalog.js';
@@ -34,7 +34,7 @@ async function socialState(db,id){
   WHERE f.a=? OR f.b=? ORDER BY p.name`).bind(id,id,id).all()).results;
  const incoming=(await db.prepare("SELECT i.id,i.track,i.game,i.variant,i.expires,p.name,p.color FROM social_invites i JOIN social_profiles p ON p.id=i.sender WHERE i.recipient=? AND i.status='pending' AND i.expires>? ORDER BY i.created DESC").bind(id,t).all()).results;
  const outgoing=(await db.prepare("SELECT i.id,i.status,i.expires,i.track,i.game,p.name FROM social_invites i JOIN social_profiles p ON p.id=i.recipient WHERE i.sender=? AND i.created>? ORDER BY i.created DESC LIMIT 10").bind(id,t-300000).all()).results;
- const rooms=(await db.prepare('SELECT id,data FROM social_rooms WHERE (host=? OR guest=?) AND updated>? ORDER BY updated DESC LIMIT 5').bind(id,id,t-900000).all()).results;
+ const rooms=(await db.prepare(`SELECT id,data FROM social_rooms WHERE (host=? OR guest=?) AND (updated>? OR (updated>? AND json_extract(data,'$.game')='bearwatch')) ORDER BY updated DESC LIMIT 5`).bind(id,id,t-900000,t-FOREST_ROOM_IDLE_MS).all()).results;
  const active=rooms.find(r=>!['left','finished'].includes(JSON.parse(r.data).status));
  return {profile:{name:profile.name,color:profile.color,code:profile.code},friends:friends.map(f=>({id:f.id,name:f.name,color:f.color,online:t-f.seen<16000,unread:f.unread})),friendRequests:await friendRequests(db,id),incoming,outgoing:outgoing.map(i=>({...i,status:i.status==='pending'&&i.expires<=t?'expired':i.status})),activeRoom:active?.id||null,activeGame:active?JSON.parse(active.data).game||'turbo-kart-racing':null};
 }
@@ -110,7 +110,7 @@ export async function handleSocial(request,db){
    const connection=typeof body.clientId==='string'&&/^[a-f0-9-]{36}$/.test(body.clientId)?body.clientId:null;
    if(body.action!=='leave'&&!connection)fail('Reconnect to the race.',400);
    const room=await editRoom(db,path[1],id,connection,(r,t)=>{
-    if(r.game==='mini-golf'){applyRoomCommand(r,id,body,t);return;}
+    if(r.game==='mini-golf'||r.game==='bearwatch'){applyRoomCommand(r,id,body,t);return;}
     const p=r.players.find(p=>p.id===id);
     if(!p.connection||body.action==='claim'||(body.action==='ready'&&r.status==='waiting')){p.connection=connection;p.seq=-1;}
     const controlling=p.connection===connection;if(controlling)p.seen=t;

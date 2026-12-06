@@ -1,5 +1,5 @@
 import * as T from '../../vendor/three.module.js';
-import {TREES,ROCKS,CANS,BERRIES,bearDanger,SHOP,CHEST,MOUNTAINS,groundHeight,chestCount,canHike,seeded,wallsUp} from './rules.js?v=wildlife1';
+import {TREES,ROCKS,CANS,BERRIES,bearDanger,SHOP,CHEST,MOUNTAINS,groundHeight,chestCount,canHike,seeded,wallsUp} from './rules.js?v=forestcoop1';
 import {surface,needleTexture,organicPineGeometry,grassGeometry,makeAnimal,animateAnimal} from './nature.js?v=wildlife1';
 const mat=(color,roughness=1,extra={})=>new T.MeshStandardMaterial({color,roughness,...extra});
 const wood=mat(0x705039),bark=mat(0x473c2b),dark=mat(0x1c2928),metal=mat(0x375849,.65,{metalness:.5}),steel=mat(0x9ca7a3,.4,{metalness:.75}),cream=mat(0xe4d9b9);
@@ -80,6 +80,31 @@ export function makeMountain(m){
  for(let i=0;i<pos.count;i++){const x=pos.getX(i)+m.x,z=pos.getZ(i)+m.z,y=groundHeight(x,z);pos.setY(i,y+.012);const c=(y>m.height*.73?base.clone().lerp(snow,(y/m.height-.73)/.27):low.clone().lerp(base,y/m.height));colors.push(c.r,c.g,c.b);}
  geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();const result=new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true,roughness:1}));result.position.set(m.x,0,m.z);result.receiveShadow=result.castShadow=true;return result;
 }
+function rangerModel(parent){
+ const body=new T.Group();
+ parent.add(body);
+ const jacket=mat(0x597a65),pack=mat(0x4c7469,.88,{emissive:0x14332e,emissiveIntensity:.38}),skin=mat(0xbd956d);
+ ellipsoid(body,jacket,[.25,.36,.15],0,1.12,0);
+ ellipsoid(body,skin,[.128,.165,.125],0,1.58,-.019);
+ ellipsoid(body,dark,[.143,.085,.147],0,1.67,-.025);
+ box(body,dark,.235,.025,.16,0,1.635,-.125);
+ box(body,pack,.37,.42,.19,0,1.12,.19);
+ const arms=[],legs=[];
+ for(const side of [-1,1]){
+  const arm=new T.Group(),leg=new T.Group();
+  arm.position.set(side*.25,1.34,0);leg.position.set(side*.115,.84,0);
+  body.add(arm,leg);arms.push(arm);legs.push(leg);
+  cylinder(arm,jacket,.075,.062,.4,0,-.19,0);
+  ellipsoid(arm,skin,[.064,.085,.066],0,-.417,0);
+  cylinder(leg,dark,.098,.073,.63,0,-.30,0);
+  box(leg,dark,.155,.12,.27,0,-.695,-.045);
+ }
+ const tag=new T.Sprite(new T.SpriteMaterial({transparent:true}));
+ tag.scale.set(1.55,.37,1);
+ parent.add(tag);
+ return {body,tag,arms,legs,name:''};
+}
+
 export function makeWorld(scene,camera){
  const root=new T.Group();scene.add(root);const grass=mat(0x748064);
  const barkMap=surface('bark'),stoneMap=surface('stone'),earthMap=surface('dirt');bark.map=bark.bumpMap=barkMap;bark.bumpScale=.09;wood.map=wood.bumpMap=barkMap;wood.bumpScale=.025;
@@ -148,23 +173,47 @@ export function makeWorld(scene,camera){
  const held=new T.Group();camera.add(held);let heldId='',heldModel=null,light=1;
  const armSkin=mat(0xb98864,.95),sleeve=mat(0x657754);const arm=cylinder(held,sleeve,.065,.095,.44,.09,-.54,.19);arm.rotation.x=-.7;ellipsoid(held,armSkin,[.072,.1,.08],.02,-.32,.035);
  const dayColor=new T.Color(0xb5c6d0),nightColor=new T.Color(0x111d30);scene.background=dayColor.clone();scene.fog=new T.Fog(dayColor,21,90);
+ let teammate=null;
+ function updateTeammate(g,menu){
+  const friend=g.actors?.find(a=>a.seat!==g.seat);
+  if(!teammate&&!friend)return;
+  teammate??=rangerModel(root);
+  const {body,tag,arms,legs}=teammate;
+  body.visible=!!friend&&!menu&&friend.hidden<0;
+  tag.visible=!!friend&&!menu;
+  if(!tag.visible)return;
+  const name=(g.teammateName||'Teammate')+(friend.alive?'':' · DOWN');
+  if(teammate.name!==name){
+   tag.material.map?.dispose();
+   tag.material.map=label(name,320,75,'#183f36','#ebffef');
+   tag.material.needsUpdate=true;
+   teammate.name=name;
+  }
+  const ground=groundHeight(friend.x,friend.z)+friend.y;
+  body.position.set(friend.x,ground+(friend.alive?0:.18),friend.z);
+  body.rotation.set(friend.alive?0:-Math.PI/2,friend.yaw,0,'YXZ');
+  const stride=friend.alive?Math.sin(friend.walk*3)*Math.min(.48,(friend.moving||0)*.12):0;
+  for(let i=0;i<2;i++){arms[i].rotation.x=legs[1-i].rotation.x=i?stride:-stride;}
+  tag.position.set(friend.x,ground+(friend.hidden>=0?1.48:friend.alive?2.04:.55),friend.z);
+ }
  function update(g,time,{flashlight=true,menu=false,scare=null,reducedMotion=false}={}){
+  updateTeammate(g,menu);
   const target=['night','lost'].includes(g.phase)?0:1;light+=(target-light)*.065;scene.background.copy(nightColor).lerp(dayColor,light);scene.fog.color.copy(scene.background);scene.fog.far=53+light*37;hemi.intensity=.35+light*1.35;hemi.color.set(light>.5?0xddebd9:0x9fb8d1);sun.intensity=.45+light*2.3;sun.color.set(light>.5?0xffebc4:0x9fb8e3);moon.visible=starField.visible=light<.75;
   walls.visible=wallsUp(g);bear.visible=bearDanger(g)&&g.bear.retreat<=0||menu;torch.visible=flashlight&&!menu&&g.player.hidden<0;torch.intensity=target?3:20;
   const daylight=g.phase==='day'?g.elapsed/240:.5;sun.position.set(-25+daylight*45,18+Math.sin(daylight*Math.PI)*28,13);if(g.phase==='day'&&daylight>.78)sun.color.set(0xffc38a);
   for(const [id,visual] of animalModels.entries()){const a=g.wildlife[id];visual.model.visible=!a.down;visual.bag.visible=a.down&&!a.harvested;if(!a.down)animateAnimal(visual.model,a,groundHeight(a.x,a.z),time);visual.bag.position.set(a.x,groundHeight(a.x,a.z),a.z);}
-  berryModels.forEach((b,id)=>b.berries.forEach(m=>m.visible=!g.berryPicked.includes(id)));meal.visible=g.cooking>0;pot.material.color.set(g.cooking>0?0x413b2d:0x202923);
+  berryModels.forEach((b,id)=>b.berries.forEach(m=>m.visible=!g.berryPicked.includes(id)));meal.visible=g.campCooking??(g.cooking>0);pot.material.color.set(meal.visible?0x413b2d:0x202923);
   if(menu){animateBear(bear,{x:-10,z:-5,yaw:-2.4,mode:'prowl',walk:time*.55},time);}else animateBear(bear,g.bear,time);
   for(const [i,c] of canModels.entries()){c.root.visible=g.fireFuel>0&&g.player.hidden!==i;c.ring.visible=g.fireFuel>0&&g.player.hidden!==i;c.lid.rotation.x=g.player.hidden===i?-.06:0;c.ring.material.opacity=.38+Math.sin(time*2+i)*.12;}
   for(const p of peakModels){const claimed=g.peaks.includes(p.m.id);p.gem.visible=!claimed&&canHike(g);p.gem.material.emissiveIntensity=canHike(g)?.65:0;p.gem.rotation.y=time;p.gem.position.y=.9+Math.sin(time*2)*.1;p.flag.material.color.set(claimed?0x779379:0xddd2a1);p.ring.material.opacity=claimed?.17:.65;p.text.quaternion.copy(camera.quaternion);}
-  const ready=chestCount(g)>0;chest.visible=ready;chestBeam.visible=chestGem.visible=chestRing.visible=ready;chestGem.rotation.y=time;chestGem.position.y=1.9+Math.sin(time*2)*.12;chestLid.rotation.x=g.pendingRoll?-.95:0;
+  const ready=g.chestAtCamp??(chestCount(g)>0);chest.visible=ready;chestBeam.visible=chestGem.visible=chestRing.visible=ready;chestGem.rotation.y=time;chestGem.position.y=1.9+Math.sin(time*2)*.12;chestLid.rotation.x=g.pendingRoll?-.95:0;
   for(const [i,f] of flames.entries()){f.visible=g.fireFuel>0;f.scale.y=.8+Math.sin(time*8+i*2)*.2;f.rotation.y=time+i;}
   fireLight.intensity=g.fireFuel>0?(12+Math.min(1,g.fireFuel/90)*7+Math.sin(time*8)*2):0;
   const nextTreeKey=g.felled.join(',')+'/'+JSON.stringify(g.treeHits);if(treeKey!==nextTreeKey){treeKey=nextTreeKey;for(let k=0;k<4;k++){const items=k?leaves[k-1]:trunkItems;items.forEach((a,i)=>{const cut=g.felled.includes(i);treeDummy.position.set(a.x,cut&&k===0?.14:a.y,a.z);treeDummy.rotation.set(0,0,cut?0:(g.treeHits[i]||0)*.015);treeDummy.scale.set(cut&&k>0?0:a.sx,cut?(k?0:.28):a.sy,cut&&k>0?0:a.sz);treeDummy.updateMatrix();treeBatches[k].setMatrixAt(i,treeDummy.matrix);});treeBatches[k].instanceMatrix.needsUpdate=true;}}
   const drops=new Set(g.woodDrops.map(d=>d.id));logModels.forEach((model,id)=>model.visible=drops.has(id));
   scareBear.visible=scareLight.visible=scare!==null;if(scare!==null){scareBear.position.set(0,-1.65,reducedMotion?-3.2:-4+Math.min(1,scare*4));scareBear.userData.head.rotation.z=reducedMotion?0:Math.sin(scare*5)*.045;scareBear.userData.head.rotation.x=-.07;}
 
-  held.visible=!menu&&scare===null&&g.player.hidden<0;
+  held.visible=!menu&&scare===null&&g.player.hidden<0&&g.player.health>0;
   const activeId=g.tool==='axe'?'axe':g.equipped;
   if(heldId!==activeId){if(heldModel){held.remove(heldModel);dispose(heldModel);}heldModel=makeWeapon(activeId);held.add(heldModel);heldId=activeId;}
   held.position.set(.34,-.38,-.85);held.scale.setScalar(.85);held.rotation.set(-.12,0,-.1);

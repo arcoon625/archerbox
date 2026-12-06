@@ -1,4 +1,4 @@
-import {readyPlayer,safeInput,event} from './matches.js';
+import {readyPlayer,safeInput,event,FOREST_PRESENCE_MS} from './matches.js';
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status})};
 export function applyRoomCommand(room,user,body,now){
  const player=room.players.find(p=>p.id===user);
@@ -7,7 +7,8 @@ export function applyRoomCommand(room,user,body,now){
  const connection=typeof body.clientId==='string'&&/^[a-f0-9-]{36}$/.test(body.clientId)?body.clientId:null;
  if(body.action!=='leave'&&!connection)fail('Reconnect to the match.');
  if(!['input','ready','claim','event','recover','leave'].includes(body.action))fail('Unknown match action.');
- if(!player.connection||body.action==='claim'||(body.action==='ready'&&room.status==='waiting')){player.connection=connection;player.seq=-1;}
+ const reconnecting=room.game==='bearwatch'&&room.status==='playing'&&body.action==='input'&&now-player.seen>=FOREST_PRESENCE_MS;
+ if(!player.connection||reconnecting||body.action==='claim'||(body.action==='ready'&&room.status==='waiting')){player.connection=connection;player.seq=-1;}
  const controlling=player.connection===connection;
  if(controlling)player.seen=now;
  if(body.action==='leave'){

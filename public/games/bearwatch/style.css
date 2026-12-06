@@ -89,3 +89,8 @@
 }
 
 .shopBalance{flex-wrap:wrap}.shopItem [data-coin-buy]{margin-top:6px;background:#5a4a28;color:#fff1c6}.shopItem [data-coin-buy]:disabled{background:#d9ddc9;color:#7a876c}
+
+.forestTogether{display:block;width:100%;margin-top:8px;text-align:left;padding:11px 14px}
+.teammatePanel{display:grid;gap:3px;margin-top:8px;padding-top:7px;border-top:1px solid #9ae0c250;color:#d3f8e4}
+.teammatePanel strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.teammatePanel span{font-size:10px;color:#bee1d0}

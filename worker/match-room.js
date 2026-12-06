@@ -23,11 +23,11 @@ export class MatchRoom {
  view(user,connection,ack){return {...publicRoom(this.room,user,connection),...(ack===undefined?{}:{ack}),transport:'live'};}
  async persist(force=false){
   if(this.retired||!this.room)return;
-  const now=Date.now();
-  if(!force&&now-this.savedAt<1000)return;
+  const now=Date.now(),forest=this.room.game==='bearwatch';
+  if(!force&&now-this.savedAt<(forest?5000:1000))return;
   if(this.saving)return force?this.saving.then(()=>this.persist(true)):this.saving;
   this.savedAt=now;
-  const snapshot=encodeRoom(this.room),room=JSON.parse(snapshot),toDatabase=force||now-this.databaseAt>=5000;
+  const snapshot=encodeRoom(this.room),room=JSON.parse(snapshot),toDatabase=force||now-this.databaseAt>=(forest?30000:5000);
   this.saving=(async()=>{
    await this.ctx.storage.put('room',room);
    if(toDatabase){await this.env.DB.prepare('UPDATE social_rooms SET data=?,version=version+1,updated=? WHERE id=?').bind(snapshot,now,room.id).run();this.databaseAt=now;await recordFantasyResult(this.env.DB,room);}
@@ -57,7 +57,7 @@ export class MatchRoom {
   this.timer=setInterval(()=>{
    try{tickRoom(this.room,Date.now());this.broadcast();this.checkpoint(terminal(this.room));if(terminal(this.room)||!this.sockets.size)this.stop();}
    catch(error){console.error('Match tick failed:',error);}
-  },50);
+  },this.room.game==='bearwatch'?100:50);
  }
  stop(){if(this.timer)clearInterval(this.timer);this.timer=null;}
  disconnect(socket){this.sockets.delete(socket);if(this.retired)return;if(!this.sockets.size){this.stop();this.checkpoint(true);}}
