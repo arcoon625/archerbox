@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="theme-color" content="#101b2c">
+ <title>Breakaway Tag · Archerbox</title>
+ <link rel="stylesheet" href="./style.css?v=breakaway1">
+</head>
+<body>
+ <main>
+  <canvas id="world" tabindex="0" aria-label="Breakaway Tag field. Move with WASD or arrows. J jukes as a runner. T tags a nearby runner as a tagger."></canvas>
+  <div class="vignette"></div>
+  <header class="header">
+   <div class="brand"><span aria-hidden="true">↗</span><h1>Breakaway <em>Tag</em></h1></div>
+   <div id="score" class="score" hidden aria-label="Match scoreboard">
+    <div class="runners"><strong id="runners">17</strong><span>Runners</span></div>
+    <div class="score-clock"><span id="round">Round 1</span><strong id="time">—</strong></div>
+    <div class="taggers"><strong id="taggers">2</strong><span>Taggers</span></div>
+   </div>
+   <div class="toolbar">
+    <button id="view" type="button" aria-pressed="false" hidden>Wide view</button>
+    <button id="pause" type="button" hidden>Pause</button>
+   </div>
+  </header>
+  <section id="setup" class="panel setup" aria-labelledby="setup-title">
+   <p class="eyebrow">Archerbox field games</p>
+   <h2 id="setup-title">Breakaway <em>Tag</em></h2>
+   <p>Cross the field before the taggers catch you. If they do, switch sides and chase the remaining runners.</p>
+   <div class="quick-rules"><span><b>17</b> runners</span><span><b>2</b> starting taggers</span></div>
+   <label for="lead">Choose the lead tagger</label>
+   <select id="lead"></select>
+   <button id="start" type="button" class="primary">Start match <span>↗</span></button>
+   <p class="small">You play with 18 computer players.</p>
+  </section>
+  <section id="prompt" class="panel prompt" hidden aria-labelledby="prompt-title">
+   <p id="prompt-label" class="eyebrow"></p>
+   <h2 id="prompt-title"></h2>
+   <p id="prompt-note"></p>
+   <div id="pick" class="pick" hidden>
+    <label for="picked">Runner to call</label>
+    <select id="picked"></select>
+    <button id="call" class="primary" type="button">Call runner <span>↗</span></button>
+   </div>
+   <div id="choice" class="choices" hidden>
+    <button id="hero" type="button"><b>Hero ↗</b><span>Go first. Everyone else runs after you.</span></button>
+    <button id="chicken" type="button"><b>Chicken ↗</b><span>Cross with the whole group.</span></button>
+   </div>
+  </section>
+  <div id="callout" class="callout" hidden><strong id="callout-title"></strong><span id="callout-note"></span></div>
+  <p id="notice" class="notice" aria-live="polite" hidden></p>
+  <footer id="controls" class="controls" hidden>
+   <div id="role" class="role"><strong id="role-title">Runner</strong><span id="role-note">Cross to the far safe zone.</span></div>
+   <div id="stick" class="stick" aria-label="Movement joystick"><i></i></div>
+   <div class="actions">
+    <div class="movement"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd><small>Move</small></div>
+    <button id="juke" type="button" class="move-action"><kbd>J</kbd> <span>Spin juke</span><i></i></button>
+    <button id="tag" type="button" class="move-action tag-action" hidden><kbd>T</kbd> <span>Tag</span><i></i></button>
+   </div>
+  </footer>
+  <section id="end" class="panel end" hidden aria-labelledby="end-title">
+   <p id="end-label" class="eyebrow">Match complete</p>
+   <h2 id="end-title"></h2>
+   <p id="end-note"></p>
+   <div class="quick-rules"><span><b id="my-crossings">0</b> crossings</span><span><b id="my-tags">0</b> tags</span></div>
+   <button id="replay" type="button" class="primary">Play again <span>↗</span></button>
+   <button id="change-lead" type="button" class="secondary">Change lead tagger</button>
+  </section>
+  <section id="paused" class="panel paused" hidden aria-labelledby="paused-title">
+   <h2 id="paused-title">Paused</h2>
+   <button id="resume" type="button" class="primary">Keep playing <span>↗</span></button>
+   <button id="restart" type="button" class="secondary">Back to setup</button>
+  </section>
+  <p id="error" class="panel error" hidden>Breakaway Tag needs a browser with 3D graphics enabled.</p>
+ </main>
+ <script type="module" src="../../bridge.js"></script>
+ <script type="module" src="./game.js?v=breakaway1"></script>
+</body>
+</html>

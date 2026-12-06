@@ -1,6 +1,7 @@
 export const DAY=86400000;
 export const PERIODS=[{id:'all-time',name:'All-time'},{id:'monthly',name:'Monthly'},{id:'weekly',name:'Weekly'},{id:'daily',name:'Daily'}];
 export const METRICS=[
+ ['breakaway-tag','Safe crossings',{cross:1},12,3],
  ['tennis-rally','Matches won',{win:1},6,2],
  ['ice-hockey-rush','Matches won',{win:1},6,2],
  ['mini-golf','Full rounds completed',{finish:1},18,3],

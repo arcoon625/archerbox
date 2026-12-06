@@ -1,4 +1,11 @@
 export const GAMES=[
+ {id:'breakaway-tag',name:'Breakaway Tag',category:'Party',format:'3D',accent:'#d3fc86',
+  image:'assets/breakaway-tag-gameplay.jpg',imageAlt:'Runners and taggers crossing the turf in Breakaway Tag',
+  tag:'OUTRUN THE TAGGERS',summary:'Seventeen runners, two taggers, and one field to cross. Go first as Hero or run with the pack.',
+  description:'Choose the lead tagger, including yourself. Each round the lead calls a runner, who can pick Hero to cross alone before everyone else or Chicken to run with the whole group. Dodge with a spinning juke. If you get tagged or run out of time in the group crossing, switch to the tagging team. The last runner to cross safely wins. Play with 18 computer players.',
+  features:['17 runners','Two starting taggers','Hero or Chicken','Spin juke'],
+  controls:[['WASD / ARROWS','Move toward the far safe zone'],['J','Spin juke as a runner'],['T','Tag a nearby runner as a tagger'],['TOUCH JOYSTICK','Move on a phone or tablet'],['ESC','Pause']],
+  label:'Solo with CPUs',emoji:'↗'},
  {id:'tennis-rally',name:'Tennis Rally',category:'Sports',format:'3D',accent:'#e3f69b',
   image:'assets/tennis-rally-gameplay.jpg',imageAlt:'Gameplay screenshot of two tennis players rallying across the net at Lakeside Hardcourt',
   tag:'SERVE. RALLY. WIN THE SET.',
