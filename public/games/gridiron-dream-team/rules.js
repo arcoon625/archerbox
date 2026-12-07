@@ -21,18 +21,19 @@ export const OPPONENTS=[
  {id:'canyon',name:'Canyon Stampede',defense:82,attack:.49},
  {id:'metro',name:'Metro Titans',defense:91,attack:.64}
 ];
-export const PLAYS=[
- {id:'run1',name:'Inside handoff',slot:1,kind:'run'},
- {id:'run2',name:'Outside sweep',slot:2,kind:'run'},
- {id:'check',name:'Checkdown',slot:2,kind:'short'},
- {id:'slant',name:'Slant',slot:3,kind:'short'},
- {id:'go',name:'Go route',slot:4,kind:'deep'},
- {id:'seam',name:'Tight end seam',slot:5,kind:'seam'}
+const PLAYS=[
+ {id:'run1',slot:1,kind:'run'},
+ {id:'run2',slot:2,kind:'run'},
+ {id:'check',slot:2,kind:'short'},
+ {id:'slant',slot:3,kind:'short'},
+ {id:'go',slot:4,kind:'deep'},
+ {id:'seam',slot:5,kind:'seam'}
 ];
-export const DEFENSES=[
- {name:'Run front',hint:'The box is crowded. Look for a receiver behind it.'},
- {name:'Blitz',hint:'Pressure is coming. A quick pass can beat it.'},
- {name:'Deep zone',hint:'Defenders are playing back. Look underneath or run.'}
+// Run front, blitz, deep zone. Values are weights in playbook order.
+const CALL_WEIGHTS=[
+ [10,10,13,25,25,17],
+ [14,17,20,29,7,13],
+ [23,23,16,18,6,14]
 ];
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
 const sample=(items,rng)=>items[Math.floor(rng()*items.length)];
@@ -69,7 +70,7 @@ export function restoreClub(raw){
  const m=raw.match;
  if(m&&typeof m.id==='string'&&whole(m.revision)===m.revision&&opponentById.has(m.opponent)
     &&['drive','try','final'].includes(m.phase)&&validLineup(m.lineup,club.owned).every(Boolean)
-    &&Number.isFinite(m.spot)&&Number.isFinite(m.toGo)&&Number.isFinite(m.drive)&&Array.isArray(m.stats)
+    &&Number.isFinite(m.spot)&&Number.isFinite(m.toGo)&&Number.isFinite(m.drive)&&CALL_WEIGHTS[m.defense]&&Array.isArray(m.stats)
     &&m.stats.length===SLOTS.length&&m.stats.every(s=>s&&Object.keys(blankStats()).every(k=>(k==='yards'?Number.isSafeInteger(s[k]):whole(s[k])===s[k])))
     &&Array.isArray(m.log)&&m.log.every(e=>typeof e?.text==='string')){
   club.match=m;
@@ -136,7 +137,7 @@ export function startMatch(club,opponent,id,rng=Math.random){
  if(club.opening||club.match&&club.match.phase!=='final'||!validLineup(club.roster,club.owned).every(Boolean)||!opponentById.has(opponent))return false;
  club.match={
   id,revision:0,opponent,lineup:club.roster.slice(),phase:'drive',drive:1,spot:25,toGo:10,down:1,
-  defense:Math.floor(rng()*DEFENSES.length),you:0,cpu:0,
+  defense:Math.floor(rng()*CALL_WEIGHTS.length),you:0,cpu:0,
   stats:SLOTS.map(blankStats),log:[{text:'First and 10 at your 25.',kind:'info'}]
  };
  return true;
@@ -157,14 +158,14 @@ function record(m,text,kind='info'){
  if(m.log.length>36)m.log.pop();
 }
 
-function newDefense(m,rng){m.defense=Math.floor(rng()*DEFENSES.length);}
+function newDefense(m,rng){m.defense=Math.floor(rng()*CALL_WEIGHTS.length);}
 
 function nextPossession(club,rng){
  const m=club.match,cpu=opponentById.get(m.opponent),roll=rng();
  const score=roll<cpu.attack*.57?7:roll<cpu.attack?3:0;
  m.cpu+=score;
  record(m,cpu.name+(score===7?' score a touchdown and kick the extra point.':score===3?' kick a field goal.':' come away empty.'),'cpu');
- if(m.drive===4){
+ if(m.drive>=4){
   m.phase='final';
   const result=m.you>m.cpu?'wins':m.you<m.cpu?'losses':'ties';
   club[result]++;
@@ -278,4 +279,31 @@ export function playDown(club,matchId,revision,action,rng=Math.random){
  if(m.phase==='try')doTry(club,action,rng);
  else doPlay(club,play,rng);
  return true;
+}
+
+function cpuPlay(m,rng){
+ const conversion=m.phase==='try';
+ if(conversion&&m.cpu-m.you!==2&&rng()<.63)return 'kick';
+ const distance=conversion?2:m.toGo;
+ const lateDown=!conversion&&m.down>=3;
+ const weights=PLAYS.map((play,i)=>{
+  const target=playerById.get(m.lineup[play.slot]);
+  const matchup=CALL_WEIGHTS[m.defense][i];
+  const timing=distance<=3?(play.kind==='deep'?.12:play.kind==='run'?1.6:1)
+   :lateDown&&distance>=8?(play.kind==='run'?.25:play.kind==='deep'?1.55:1):1;
+  return matchup*timing*(1+(target.ovr-80)*.015);
+ });
+ let roll=rng()*weights.reduce((sum,weight)=>sum+weight,0);
+ const selected=weights.findIndex(weight=>(roll-=weight)<0);
+ return (PLAYS[selected]??PLAYS.at(-1)).id;
+}
+
+export function simulateMatch(club,matchId,revision,rng=Math.random){
+ const m=club.match;
+ if(!m||m.id!==matchId||m.revision!==revision||m.phase==='final')return false;
+ // Each fresh drive has at most eight sets of four downs and one conversion.
+ for(let snap=0;snap<140&&m.phase!=='final';snap++){
+  playDown(club,m.id,m.revision,cpuPlay(m,rng),rng);
+ }
+ return m.phase==='final';
 }

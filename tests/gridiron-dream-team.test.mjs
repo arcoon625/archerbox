@@ -3,7 +3,7 @@ import {existsSync} from 'node:fs';
 import {test} from 'node:test';
 import {PLAYERS,playerById} from '../public/games/gridiron-dream-team/players.js';
 import {
- PACKS,SLOTS,assignSlot,bestLineup,claimPack,freshClub,grade,openPack,payout,playDown,restoreClub,startMatch,teamOverall
+ PACKS,SLOTS,assignSlot,bestLineup,claimPack,freshClub,grade,openPack,payout,playDown,restoreClub,simulateMatch,startMatch,teamOverall
 } from '../public/games/gridiron-dream-team/rules.js';
 
 const random=()=>.49;
@@ -129,4 +129,36 @@ test('interceptions and fumbles change possession and cannot put the pack wallet
  assert.equal(payout(m.stats).net,-8);
  assert.equal(club.cash,0);
  assert.equal(club.losses,1);
+});
+
+test('the CPU finishes all four drives, credits the lineup, and never pays twice',()=>{
+ const club=ready();
+ assert(startMatch(club,'harbor','cpu-sim',random));
+ assert(simulateMatch(club,'cpu-sim',0,random));
+ const m=club.match;
+ assert.equal(m.phase,'final');
+ assert.equal(m.drive,4);
+ assert(m.you>0);
+ assert(m.stats[0].passing>0);
+ assert(m.stats.some(s=>s.td>0));
+ assert.equal(club.cash,payout(m.stats).net);
+ assert.equal(club.wins+club.losses+club.ties,1);
+ const saved=restoreClub(JSON.parse(JSON.stringify(club)));
+ assert(!simulateMatch(saved,m.id,m.revision,random));
+ assert.deepEqual(saved,club);
+});
+
+test('simulating a saved game continues its stats and score without restarting the lineup',()=>{
+ const club=ready();
+ assert(startMatch(club,'harbor','saved',random));
+ club.match.spot=96;
+ assert(playDown(club,'saved',0,'slant',random));
+ const saved=restoreClub(JSON.parse(JSON.stringify(club)));
+ assert.equal(saved.match.phase,'try');
+ assert(!simulateMatch(saved,'saved',0,random));
+ assert(simulateMatch(saved,'saved',1,random));
+ assert.equal(saved.match.phase,'final');
+ assert(saved.match.stats[0].passTD>=1);
+ assert(saved.match.stats[3].td>=1);
+ assert(saved.match.you>=6);
 });
