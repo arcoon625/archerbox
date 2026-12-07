@@ -1,5 +1,5 @@
 import {createLevelClient} from './client.js?v=levels1';
-import {XP_REWARDS,LEVEL_TITLES} from './rules.js?v=breakaway1';
+import {XP_REWARDS,LEVEL_TITLES} from './rules.js?v=gridiron1';
 import {REWARDS} from '../economy/rules.js?v=football27';
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const number=n=>Number(n).toLocaleString();
