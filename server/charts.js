@@ -1,3 +1,4 @@
+import {xpEvent} from './arcade-events.js';
 import {playerLevels} from './player-levels.js';
 import {fullGolfRound} from './golf-match.js';
 import {DAY,METRICS,metricFor,periodStart,scoreEvent,validRun} from '../public/charts/rules.js';
@@ -52,11 +53,12 @@ async function progress(db,id,body,t,getRoomScore){
  if(incoming<=(old?.progress||0))return {ok:true,added:0};
  // Generous sanity limits for browser-reported solo results. Friend Rivals kills also use the saved match above.
  const allowance=Math.floor(rule.metric.burst+Math.max(0,t-active.started)/60000*rule.metric.perMinute),hourly=rule.metric.perMinute*60+rule.metric.burst;
- const eventId=crypto.randomUUID();
- const inserted=db.prepare(`INSERT INTO chart_scores (id,user_id,game,session_id,event,run,progress,amount,points,created)
- SELECT ?,?,?,?,?,?,?,delta,delta*?,? FROM (SELECT ?-${previousProgress} AS delta)
+ const eventId=crypto.randomUUID(),xpBonus=xpEvent(t);
+ const xpMultiplier=xpBonus.active?xpBonus.multiplier:1;
+ const inserted=db.prepare(`INSERT INTO chart_scores (id,user_id,game,session_id,event,run,progress,amount,points,created,xp_multiplier)
+ SELECT ?,?,?,?,?,?,?,delta,delta*?,?,? FROM (SELECT ?-${previousProgress} AS delta)
  WHERE delta>0 AND delta+COALESCE((SELECT SUM(amount) FROM chart_scores WHERE session_id=?),0)<=?
- AND delta+COALESCE((SELECT SUM(amount) FROM chart_scores WHERE user_id=? AND game=? AND created>=?),0)<=?`).bind(eventId,id,game,session,event,run,incoming,rule.weight,t,incoming,...keys,session,allowance,id,game,t-3600000,hourly);
+ AND delta+COALESCE((SELECT SUM(amount) FROM chart_scores WHERE user_id=? AND game=? AND created>=?),0)<=?`).bind(eventId,id,game,session,event,run,incoming,rule.weight,t,xpMultiplier,incoming,...keys,session,allowance,id,game,t-3600000,hourly);
  // D1 batch is a transaction. Re-read cumulative progress inside INSERT so concurrent retries cannot double-count.
  const advance=db.prepare(`INSERT INTO chart_progress (user_id,game,run,event,progress) SELECT ?,?,?,?,? WHERE EXISTS (SELECT 1 FROM chart_scores WHERE id=?) ON CONFLICT(user_id,game,run,event) DO UPDATE SET progress=MAX(chart_progress.progress,excluded.progress)`).bind(...keys,incoming,eventId);
  await db.batch([inserted,advance]);

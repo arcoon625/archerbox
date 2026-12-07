@@ -35,7 +35,7 @@ test('restart requires explicit confirmation and deletes only the current player
   sqlite.prepare('INSERT INTO chart_sessions VALUES (?,?,?,?)').run('session-'+p.id,p.id,'neon-clash',Date.now());
   sqlite.prepare('INSERT INTO chart_plays VALUES (?,?,?,?)').run(p.id,'neon-clash',0,Date.now());
   sqlite.prepare('INSERT INTO chart_progress VALUES (?,?,?,?,?)').run(p.id,'neon-clash','round','elimination',3);
-  sqlite.prepare('INSERT INTO chart_scores VALUES (?,?,?,?,?,?,?,?,?,?)').run('score-'+p.id,p.id,'neon-clash','session-'+p.id,'elimination','round',3,3,3,Date.now());
+  sqlite.prepare('INSERT INTO chart_scores (id,user_id,game,session_id,event,run,progress,amount,points,created) VALUES (?,?,?,?,?,?,?,?,?,?)').run('score-'+p.id,p.id,'neon-clash','session-'+p.id,'elimination','round',3,3,3,Date.now());
   sqlite.prepare('INSERT INTO fantasy_players VALUES (?,?,?,?)').run(p.id,'public-'+p.id,'QB',Date.now());
   sqlite.prepare('INSERT INTO fantasy_results VALUES (?,?,?,?)').run(roomId,'public-'+p.id,'{"passingYards":100}',Date.now());
  }

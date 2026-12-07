@@ -73,7 +73,7 @@ test('only explicit, valid registration unlocks pages, persists, and preserves e
   const repeat=await call('/api/session',{cookie,body:{username:'DifferentName'}});assert.equal(repeat.headers.get('Set-Cookie'),null);assert.equal((await repeat.json()).profile.name,'Perry_Pilot');
   const id=sqlite.prepare('SELECT user_id FROM browser_sessions').get().user_id;
   sqlite.prepare('UPDATE social_profiles SET name=? WHERE id=?').run('Old Name',id);
-  sqlite.prepare('INSERT INTO chart_scores VALUES (?,?,?,?,?,?,?,?,?,?)').run('score',id,'neon-clash','session','elimination','run',3,3,3,Date.now());
+  sqlite.prepare('INSERT INTO chart_scores (id,user_id,game,session_id,event,run,progress,amount,points,created) VALUES (?,?,?,?,?,?,?,?,?,?)').run('score',id,'neon-clash','session','elimination','run',3,3,3,Date.now());
   const legacy=await (await call('/api/session',{cookie})).json();assert.equal(legacy.ready,true);assert.equal(legacy.profile.name,'Old Name');
   assert.equal((await (await call('/api/charts/player',{cookie})).json()).totalXP,30);
   assert.equal((await call('/onboarding/',{cookie})).status,303);

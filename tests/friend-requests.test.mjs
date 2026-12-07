@@ -18,7 +18,7 @@ async function fixture(){
  const state=async user=>(await social(user,'state')).data;
  const request=async(from,to)=>social(from,'friend-request',{playerId:to.playerId});
  const board=async(user,period='all-time',game='neon-clash')=>(await call(`/api/charts/leaderboard?game=${game}&period=${period}`,{user})).data;
- function score(user,game='neon-clash'){sqlite.prepare('INSERT INTO chart_scores VALUES (?,?,?,?,?,?,?,?,?,?)').run(crypto.randomUUID(),user.id,game,'test','elimination','run',10,10,10,Date.now());}
+ function score(user,game='neon-clash'){sqlite.prepare('INSERT INTO chart_scores (id,user_id,game,session_id,event,run,progress,amount,points,created) VALUES (?,?,?,?,?,?,?,?,?,?)').run(crypto.randomUUID(),user.id,game,'test','elimination','run',10,10,10,Date.now());}
  return{db,sqlite,call,social,state,request,board,score,a,b,c};
 }
 

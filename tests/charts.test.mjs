@@ -57,7 +57,7 @@ const vs=await play('neon-clash',users[2]);assert.equal((await score(vs,1,{id:us
 // Honest empty board and anonymous reads have no invented CPU entries.
 const empty=await call('leaderboard?game=bearwatch&period=daily',{id:null});assert.equal(empty.signedIn,false);assert.equal(empty.yourEntry,null);assert.equal(empty.entries.length,1);
 // More than 50 players: top list stays bounded, while your own placement remains visible.
-const insertProfile=sqlite.prepare('INSERT INTO social_profiles (id,code,name,color,seen,created) VALUES (?,?,?,?,?,?)'),insertScore=sqlite.prepare('INSERT INTO chart_scores VALUES (?,?,?,?,?,?,?,?,?,?)');
+const insertProfile=sqlite.prepare('INSERT INTO social_profiles (id,code,name,color,seen,created) VALUES (?,?,?,?,?,?)'),insertScore=sqlite.prepare('INSERT INTO chart_scores (id,user_id,game,session_id,event,run,progress,amount,points,created) VALUES (?,?,?,?,?,?,?,?,?,?)');
 for(let n=0;n<55;n++){const id='rank-'+n;insertProfile.run(id,'rankcode'+String(n).padStart(2,'0'),'Player '+n,'#77d9dc',clock,clock);insertScore.run('score-'+n,id,'touchdown-rush','fixture','touchdown','fixture',n+1,n+1,n+1,clock)}
 b=await call('leaderboard?game=touchdown-rush&period=daily',{id:'rank-0'});assert.equal(b.entries.length,50);assert.equal(b.totalPlayers,56);assert.equal(b.yourEntry.rank,55);assert.equal(b.yourEntry.score,1);
 assert.equal(b.entries.some(e=>e.name==='Player 0'),false);

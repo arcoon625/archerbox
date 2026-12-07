@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {fantasyDatabase} from './helpers/fantasy-db.mjs';
 import worker from '../worker/index.js';
+import {handleCharts} from '../server/charts.js';
 import {GAMES} from '../public/catalog.js';
 import {METRICS} from '../public/charts/rules.js';
 import {XP_REWARDS,levelInfo,levelThreshold,xpFor} from '../public/progression/rules.js';
@@ -28,7 +29,8 @@ test('all games award fitting XP and level thresholds stay exact',()=>{
   for(const invalid of [-1,NaN,Infinity,'100',1.5])assert.equal(levelInfo(invalid).totalXP,0);
 });
 
-test('server-owned XP credits saved achievements once, persists, and isolates browser profiles',async()=>{
+test('server-owned XP credits saved achievements once, persists, and isolates browser profiles',async t=>{
+  t.mock.timers.enable({apis:['Date'],now:Date.UTC(2026,11,6)});
   const {db,sqlite}=fantasyDatabase();
   const env={DB:db,ASSETS:{fetch:async()=>new Response('asset')}};
   async function request(path,{cookie,body,headers={}}={}){
@@ -96,4 +98,55 @@ test('XP refresh handles a game event during loading, celebrates once, preserves
   const stale=client.refresh();client.connect('profile-two');responses.shift()(payload(999999));await stale;await tick();
   assert.equal(client.getState(),null);assert.equal(responses.length,1);
   responses.shift()(payload(0));await tick();assert.equal(client.getState().level,1);assert.equal(client.getState().totalXP,0);assert.deepEqual(ups,[2]);
+});
+
+test('June 25 doubles only the new XP recorded within the Pacific event day',async()=>{
+  const {db,sqlite}=fantasyDatabase();
+  try {
+    const start=Date.UTC(2027,5,25,7),end=Date.UTC(2027,5,26,7);
+    const user='event-player',game='neon-clash';
+    sqlite.prepare('INSERT INTO social_profiles (id,code,name,color,seen,created) VALUES (?,?,?,?,?,?)')
+      .run(user,'event12345','EventPlayer','#c0f16b',start-1,start-1);
+    async function api(path,now,body){
+      const response=await handleCharts(new Request('https://arcade.test/api/charts/'+path,{
+        method:body?'POST':'GET',
+        headers:{'oai-authenticated-user-id':user,Origin:'https://arcade.test','Content-Type':'application/json'},
+        ...(body?{body:JSON.stringify(body)}:{})
+      }),db,{now:()=>now});
+      const result=await response.json();
+      assert(response.ok,JSON.stringify(result));
+      return result;
+    }
+    const first=await api('play',start-1,{game});
+    const submit=(progress,time,session=first.session)=>api('progress',time,{
+      game,event:'elimination',run:'event-run',progress,session,xp_multiplier:99
+    });
+    await submit(1,start-1);
+    const before=await api('player',start-1);
+    assert.equal(before.totalXP,10);
+    assert.equal(before.xpEvent.active,false);
+    assert.equal(before.xpEvent.year,2027);
+
+    await submit(2,start);
+    assert.equal((await submit(2,start)).added,0);
+    const live=await api('player',start);
+    assert.equal(live.totalXP,30);
+    assert.equal(live.xpEvent.active,true);
+    assert.equal(live.xpEvent.multiplier,2);
+
+    const last=await api('play',end-1,{game});
+    await submit(3,end-1,last.session);
+    assert.equal((await api('player',end-1)).totalXP,50);
+    await submit(4,end,last.session);
+    const after=await api('player',end);
+    assert.equal(after.totalXP,60);
+    assert.equal(after.achievements,4);
+    assert.equal(after.xpEvent.active,false);
+    assert.equal(after.xpEvent.year,2028);
+    assert.equal((await api('player',Date.UTC(2028,5,25,7))).totalXP,60);
+    assert.equal((await api('player',Date.UTC(2028,5,25,7))).xpEvent.active,true);
+    const board=await api('leaderboard?game='+game,end);
+    assert.equal(board.yourEntry.score,4);
+    assert.deepEqual(sqlite.prepare('SELECT xp_multiplier FROM chart_scores ORDER BY created').all().map(r=>r.xp_multiplier),[1,2,2,1]);
+  } finally {sqlite.close();}
 });

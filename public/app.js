@@ -1,6 +1,6 @@
 import {initRestart} from './reset/ui.js?v=restart1';
 import {requirePlayer} from './onboarding/session.js?v=welcome1';
-import {initPlayerLevels} from './progression/ui.js?v=gridiron1';
+import {initPlayerLevels} from './progression/ui.js?v=doublexp1';
 import {initCharts} from './charts/app.js?v=gridiron1';
 import {createReloadNotice} from './game-errors.js?v=recovery1';
 import {coinButton,initCoinUI} from './economy/ui.js?v=nflname1';
