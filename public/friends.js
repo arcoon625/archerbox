@@ -1,4 +1,4 @@
-import {FRIEND_GAMES,friendGame} from './multiplayer/catalog.js?v=forestcoop1';
+import {FRIEND_GAMES,friendGame} from './multiplayer/catalog.js?v=fruitcrew1';
 import {CATEGORIES,itemById,readSavedLook,STORAGE_KEY} from './avatar/catalog.js?v=glitchdrop1';
 import {initFriendChat} from './friend-chat.js?v=chat1';
 const $=id=>document.getElementById(id),escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -115,6 +115,11 @@ function render(){
  $('incomingInvites').innerHTML=state.incoming.map(i=>`<article class="incomingInvite"><b>${escape(i.name)} invited you!</b><small>${escape(friendGame(i.game).name)} · ${escape(friendGame(i.game).arenas[i.track])} · ${escape(friendGame(i.game).detail)}</small><div><button type="button" data-accept="${i.id}">Accept ▶</button><button type="button" data-decline="${i.id}">Decline</button></div></article>`).join('');
  $('incomingInvites').querySelectorAll('[data-accept]').forEach(b=>b.onclick=()=>respond(b.dataset.accept,true));$('incomingInvites').querySelectorAll('[data-decline]').forEach(b=>b.onclick=()=>respond(b.dataset.decline,false));
  $('outgoingInvites').innerHTML=state.outgoing.slice(0,3).map(i=>`<p>${escape(i.name)} · ${i.status==='pending'?'Invite sent — waiting for an answer':i.status==='accepted'?'Accepted!':i.status==='declined'?'Declined this invite':i.status==='expired'?'Invite expired':'Invite cancelled'}</p>`).join('');
+ const voyages=$('fruitVoyages');
+ voyages.innerHTML=(state.fruitVoyages||[]).map(v=>`<article class="incomingInvite"><b>Fruit Seas with ${escape(v.friend)}</b><div><button type="button" data-fruit-resume="${escape(v.id)}">Resume voyage ▶</button></div></article>`).join('');
+ voyages.querySelectorAll('[data-fruit-resume]').forEach(b=>b.onclick=()=>{
+  const id=b.dataset.fruitResume;ignoredRooms.delete(id);currentRoom=id;openRace(id,'fruit-seas');
+ });
  const invite=state.incoming[0];$('inviteToast').hidden=!invite;if(invite){$('inviteToastText').textContent=invite.name+' invited you to '+friendGame(invite.game).name+'!';lastInvite=invite.id;}
  if(state.activeRoom&&!ignoredRooms.has(state.activeRoom)&&state.activeRoom!==currentRoom){currentRoom=state.activeRoom;openRace(state.activeRoom,state.activeGame);}
 }

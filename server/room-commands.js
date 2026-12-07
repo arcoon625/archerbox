@@ -1,4 +1,4 @@
-import {readyPlayer,safeInput,event,FOREST_PRESENCE_MS} from './matches.js';
+import {readyPlayer,safeInput,event,FOREST_PRESENCE_MS,isCoopAdventure} from './matches.js';
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status})};
 export function applyRoomCommand(room,user,body,now){
  const player=room.players.find(p=>p.id===user);
@@ -7,16 +7,21 @@ export function applyRoomCommand(room,user,body,now){
  const connection=typeof body.clientId==='string'&&/^[a-f0-9-]{36}$/.test(body.clientId)?body.clientId:null;
  if(body.action!=='leave'&&!connection)fail('Reconnect to the match.');
  if(!['input','ready','claim','event','recover','leave'].includes(body.action))fail('Unknown match action.');
- const reconnecting=room.game==='bearwatch'&&room.status==='playing'&&body.action==='input'&&now-player.seen>=FOREST_PRESENCE_MS;
+ const reconnecting=isCoopAdventure(room.game)&&room.status==='playing'&&body.action==='input'&&now-player.seen>=FOREST_PRESENCE_MS;
  if(!player.connection||reconnecting||body.action==='claim'||(body.action==='ready'&&room.status==='waiting')){player.connection=connection;player.seq=-1;}
  const controlling=player.connection===connection;
  if(controlling)player.seen=now;
  if(body.action==='leave'){
   // Unloading an old tab must not close the tab that now owns the controls.
-  if((controlling||!connection)&&!['finished','left'].includes(room.status)){room.status='left';room.message=player.name+' left the match.';}
+  if((controlling||!connection)&&!['finished','left'].includes(room.status)){
+   if(room.game==='fruit-seas'&&room.status==='playing'){
+    player.away=true;player.connection=null;player.input={};player.seen=now;room.match.waiting=true;
+   }else{room.status='left';room.message=player.name+' left the match.';}
+  }
   return connection;
  }
  if(!controlling)return connection;
+ if(room.game==='fruit-seas')player.away=false;
  if(Number.isSafeInteger(body.seq)&&body.seq>player.seq&&body.input){player.seq=body.seq;player.input=safeInput(body.input,room.game);}
  if(body.action==='ready')readyPlayer(room,user,room.game&&room.game!=='turbo-kart-racing'?body.config:body.kart,now);
  if(body.action==='recover'&&room.status==='racing'){

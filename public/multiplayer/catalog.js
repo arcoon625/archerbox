@@ -7,6 +7,7 @@ export const FRIEND_GAMES=[
  {id:'color-rush',name:'Color Rush',arenas:['Prism Plaza','Neon Night','Skyline Deck'],detail:'2 friends + 6 CPU rivals'},
  {id:'touchdown-rush',name:'NFL Football 27',arenas:['Sunday Field','Friday Lights','Harbor Stadium'],detail:'Opposing teams · 11v11 · CPU teammates'},
  {id:'mini-golf',name:'Mini Golf Mayhem',arenas:['All six holes',...COURSES.map(course=>course.name)],detail:'Two friends · Take turns · Lowest total wins'},
+ {id:'fruit-seas',name:'Fruit Seas',arenas:['Starter Island'],detail:'Two friends · Five islands · Shared fights and quests'},
  {id:'bearwatch',name:'Survive 100 Days in a Forest',arenas:['Pine Hollow'],detail:'Two friends · Shared campfire · Survive together'},
  {id:'neon-clash',name:'Rivals',arenas:['Original Arena','Skyline Rooftops','Orbital Station','Construction Clash','Desert Outpost','Frost Fortress','Metro Mayhem'],detail:'Versus or team up · 1v1–4v4'}
 ];

@@ -1,4 +1,4 @@
-import {tickRoom,publicRoom,encodeRoom} from '../server/matches.js';
+import {tickRoom,publicRoom,encodeRoom,isCoopAdventure} from '../server/matches.js';
 import {applyRoomCommand} from '../server/room-commands.js';
 import {recordFantasyResult} from '../server/fantasy.js';
 import {fullGolfRound} from '../server/golf-match.js';
@@ -23,11 +23,11 @@ export class MatchRoom {
  view(user,connection,ack){return {...publicRoom(this.room,user,connection),...(ack===undefined?{}:{ack}),transport:'live'};}
  async persist(force=false){
   if(this.retired||!this.room)return;
-  const now=Date.now(),forest=this.room.game==='bearwatch';
-  if(!force&&now-this.savedAt<(forest?5000:1000))return;
+  const now=Date.now(),adventure=isCoopAdventure(this.room.game);
+  if(!force&&now-this.savedAt<(adventure?5000:1000))return;
   if(this.saving)return force?this.saving.then(()=>this.persist(true)):this.saving;
   this.savedAt=now;
-  const snapshot=encodeRoom(this.room),room=JSON.parse(snapshot),toDatabase=force||now-this.databaseAt>=(forest?30000:5000);
+  const snapshot=encodeRoom(this.room),room=JSON.parse(snapshot),toDatabase=force||now-this.databaseAt>=(adventure?30000:5000);
   this.saving=(async()=>{
    await this.ctx.storage.put('room',room);
    if(toDatabase){await this.env.DB.prepare('UPDATE social_rooms SET data=?,version=version+1,updated=? WHERE id=?').bind(snapshot,now,room.id).run();this.databaseAt=now;await recordFantasyResult(this.env.DB,room);}
@@ -55,17 +55,18 @@ export class MatchRoom {
  start(){
   if(this.retired||!this.room||this.timer||!this.sockets.size||terminal(this.room))return;
   this.timer=setInterval(()=>{
-   try{tickRoom(this.room,Date.now());this.broadcast();this.checkpoint(terminal(this.room));if(terminal(this.room)||!this.sockets.size)this.stop();}
+   try{const status=this.room.status;tickRoom(this.room,Date.now());this.broadcast();this.checkpoint(terminal(this.room)||this.room.game==='fruit-seas'&&status!==this.room.status);if(terminal(this.room)||!this.sockets.size)this.stop();}
    catch(error){console.error('Match tick failed:',error);}
-  },this.room.game==='bearwatch'?100:50);
+  },isCoopAdventure(this.room.game)?100:50);
  }
  stop(){if(this.timer)clearInterval(this.timer);this.timer=null;}
  disconnect(socket){this.sockets.delete(socket);if(this.retired)return;if(!this.sockets.size){this.stop();this.checkpoint(true);}}
  command(user,body,respond=true){
   if(this.retired)throw Object.assign(new Error('This match has ended.'),{status:410});
+  const status=this.room.status;
   tickRoom(this.room,Date.now());
   const connection=applyRoomCommand(this.room,user,body,Date.now());
-  this.checkpoint(terminal(this.room));
+  this.checkpoint(terminal(this.room)||this.room.game==='fruit-seas'&&(body.action==='leave'||status!==this.room.status));
   return respond?this.view(user,connection,body.requestId):null;
  }
  async forgetPlayer(id,user){

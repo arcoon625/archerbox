@@ -14,15 +14,18 @@ import {teamRoster,realNumbers} from '../public/games/touchdown-rush/rosters.js'
 import {createRivals,tickRivals,rivalAction} from './rivals.js';
 import {advanceGolf,createGolfMatch,golfMatchView,playGolfShot} from './golf-match.js';
 import {createForestCamp,advanceForestCamp,forestCampAction,forestCampView} from '../public/games/bearwatch/rules.js';
+import {createCrewVoyage,advanceCrewVoyage,crewAction,crewVoyageView} from '../public/games/fruit-seas/rules.js';
+import {validateLook} from '../public/avatar/catalog.js';
+export const isCoopAdventure=game=>game==='bearwatch'||game==='fruit-seas';
 export const FOREST_ROOM_IDLE_MS=7*24*60*60*1000;
 export const FOREST_PRESENCE_MS=6000;
 const bounded=(n,a,b)=>Math.max(a,Math.min(b,Number(n)||0)),integer=(n,a,b)=>Math.floor(bounded(n,a,b)),boolean=n=>n===true,clone=o=>JSON.parse(JSON.stringify(o,(key,value)=>value instanceof Set?[...value]:value));
 const isKart=r=>!r.game||r.game==='turbo-kart-racing';
 export function validGame(id){return FRIEND_GAMES.find(g=>g.id===id);}
-export function makeRoom(id,host,guest,track,now,game='turbo-kart-racing',variant='versus'){const r=makeKartRoom(id,host,guest,track,now);r.game=game;r.variant=game==='bearwatch'||variant==='coop'?'coop':'versus';r.players.forEach(p=>{p.config={};p.eventSeq=-1});return r;}
+export function makeRoom(id,host,guest,track,now,game='turbo-kart-racing',variant='versus'){const r=makeKartRoom(id,host,guest,track,now);r.game=game;r.variant=isCoopAdventure(game)||variant==='coop'?'coop':'versus';r.players.forEach(p=>{p.config={};p.eventSeq=-1});return r;}
 export function safeInput(raw={},game='turbo-kart-racing'){if(!raw||typeof raw!=='object')raw={};if(game==='turbo-kart-racing')return kartInput(raw);return {x:bounded(raw.x,-1,1),z:bounded(raw.z,-1,1),sprint:boolean(raw.sprint),jump:game!=='bearwatch'&&boolean(raw.jump),throttle:boolean(raw.throttle),brake:boolean(raw.brake),steer:bounded(raw.steer,-1,1),vertical:bounded(raw.vertical,-1,1),boost:boolean(raw.boost),yaw:Number.isFinite(raw.yaw)?Math.atan2(Math.sin(raw.yaw),Math.cos(raw.yaw)):0,pitch:bounded(raw.pitch,-1.4,1.4),fire:boolean(raw.fire),aim:boolean(raw.aim),slot:raw.slot===1?1:0};}
 function config(game,raw={}){if(!raw||typeof raw!=='object')raw={};let numbers;try{numbers=rosterNumbers(raw.numbers)}catch{}const creation=game==='touchdown-rush'?normalizeFootballConfig(raw):{team:teamById(raw.team)?.id||TEAMS[0].id};const skins=new Set(['original','lava','ice','galaxy','gold','neon','lightning','emerald','chrome','flame','shadow']);return {...creation,numbers,homeSide:raw.homeSide===1?1:0,classicHill:raw.classicHill===true,playerTraits:raw.playerTraits!==false,injuries:raw.injuries!==false,difficulty:game==='touchdown-rush'?football.normalizeDifficulty(raw.difficulty):['easy','pro','rookie','allstar'].includes(raw.difficulty)?raw.difficulty:'pro',shark:integer(raw.shark,0,3),avatar:integer(raw.avatar,0,3),role:raw.role==='hider'?'hider':'seeker',pace:['chill','normal','expert'].includes(raw.pace)?raw.pace:'chill',gun:integer(raw.gun,0,15),melee:integer(raw.melee,0,15),explosive:integer(raw.explosive,0,5),teamSize:integer(raw.teamSize||1,1,4),gunSkin:skins.has(raw.gunSkin)?raw.gunSkin:'original',meleeSkin:skins.has(raw.meleeSkin)?raw.meleeSkin:'original',celebration:celebrationById(raw.celebration).id};}
-export function readyPlayer(room,user,raw,now){if(isKart(room)){readyKart(room,user,typeof raw==='number'?raw:raw?.kart,now);return;}if(room.status!=='waiting')return;const p=room.players.find(p=>p.id===user);p.config=config(room.game,raw);p.ready=true;p.seen=now;if(!room.players.every(p=>p.ready))return;
+export function readyPlayer(room,user,raw,now){if(isKart(room)){readyKart(room,user,typeof raw==='number'?raw:raw?.kart,now);return;}if(room.status!=='waiting')return;const p=room.players.find(p=>p.id===user);p.config=room.game==='fruit-seas'?{look:raw?.look&&typeof raw.look==='object'&&!Array.isArray(raw.look)?validateLook(raw.look):null}:config(room.game,raw);p.ready=true;p.seen=now;if(!room.players.every(p=>p.ready))return;
  room.seed=crypto.getRandomValues(new Uint32Array(1))[0];const [a,b]=room.players;
  if(room.game==='shark-racing'){const g=shark.createRace(room.track,a.config.shark,a.config.difficulty);g.multiplayer=true;g.racers[0].name=a.name;g.racers[0].human=true;g.racers[0].seat=0;g.racers[1].name=b.name;g.racers[1].shark=b.config.shark;g.racers[1].human=true;g.racers[1].seat=1;g.phase='racing';room.match=g;}
  if(room.game==='hide-and-seek'){const g=hide.createGame({map:hide.MAPS[room.track].id,role:a.config.role,difficulty:a.config.difficulty,seed:room.seed});g.multiplayer=true;g.time=18;g.actors[0].name=a.name;g.actors[1].name=b.name;g.actors[0].human=g.actors[1].human=true;g.actors[1].hidden=null;g.actors[1].x=g.map.spawn.x+2;g.actors[1].z=g.map.spawn.z-2;g.randomState=room.seed;room.match=g;}
@@ -35,17 +38,18 @@ export function readyPlayer(room,user,raw,now){if(isKart(room)){readyKart(room,u
  if(room.game==='neon-clash')room.match=createRivals(room);
  if(room.game==='mini-golf')room.match=createGolfMatch(room.track);
  if(room.game==='bearwatch')room.match=createForestCamp(room.id);
+ if(room.game==='fruit-seas')room.match=createCrewVoyage(room.id);
  room.startAt=now+4000;room.updatedAt=now;room.status='countdown';
 }
 function restore(room){const g=room.match;if(room.game==='color-rush'){g.random=color.rng(g.randomState??room.seed);}if(room.game==='hide-and-seek'){g.map=hide.MAPS[room.track];for(const a of g.actors)a.visited=new Set(a.visited);g.rng=()=>.5;}if(room.game==='touchdown-rush')g.stats=g.statsByTeam[0];}
 export function tickRoom(room,now){
  if(isKart(room))return tickKartRoom(room,now);
  if(['left','finished'].includes(room.status))return;
- const forest=room.game==='bearwatch';
- const expired=forest
+ const forest=room.game==='bearwatch',fruit=room.game==='fruit-seas',adventure=isCoopAdventure(room.game);
+ const expired=adventure
   ?room.players.every(p=>now-p.seen>FOREST_ROOM_IDLE_MS)
   :now-room.created>(['mini-golf','touchdown-rush'].includes(room.game)?60:15)*60000||room.players.some(p=>now-p.seen>60000);
- if(expired){room.status='left';room.message=forest?'This camp has expired. Invite your friend to start another.':'A friend disconnected. Invite them for another match.';return;}
+ if(expired){room.status='left';room.message=fruit?'This voyage has expired. Invite your friend to start another.':forest?'This camp has expired. Invite your friend to start another.':'A friend disconnected. Invite them for another match.';return;}
  if(room.status==='waiting')return;
  if(now<room.startAt){room.status='countdown';room.updatedAt=now;return;}
  room.status='playing';
@@ -62,6 +66,18 @@ export function tickRoom(room,now){
   }
   room.updatedAt=now;
   if(['won','lost'].includes(match.camp.phase))room.status='finished';
+  return;
+ }
+ if(fruit){
+  const elapsed=Math.max(0,Math.min(.4,(now-Math.max(room.updatedAt,room.startAt))/1000));
+  const wasWaiting=room.match.waiting;
+  room.match.waiting=room.players.some(p=>p.away||now-p.seen>=FOREST_PRESENCE_MS);
+  if(!wasWaiting&&!room.match.waiting){
+   const inputs=room.players.map(p=>now-p.seen<1800?{...p.input,attack:p.input?.fire===true}:{});
+   advanceCrewVoyage(room.match,inputs,elapsed);
+   room.time=room.match.crew[0].time;
+  }
+  room.updatedAt=now;
   return;
  }
  if(room.game==='mini-golf'){
@@ -85,6 +101,7 @@ export function tickRoom(room,now){
 }
 export function event(room,seat,type,args={},now=Date.now()){if(isKart(room))return;restore(room);if(room.status!=='playing')return;const g=room.match;
  if(room.game==='bearwatch'){forestCampAction(g,seat,type,args);return;}
+ if(room.game==='fruit-seas'){crewAction(g,seat,type,args);return;}
  if(room.game==='mini-golf'&&type==='putt'){playGolfShot(g,seat,args);return;}
  if(room.game==='hide-and-seek'){if(type==='interact')hide.interact(g,seat);if(type==='ping')hide.ping(g,seat);}
  if(room.game==='shark-racing'&&type==='recover'){const r=g.racers[seat];r.lane=r.depth=0;r.bump=0;}
@@ -102,6 +119,7 @@ function footballView(room,seat){const g=clone(room.match);g.viewDirection=footb
 export function publicRoom(room,user,connection){if(isKart(room))return {...kartPublic(room,user,connection),game:'turbo-kart-racing'};const seat=room.players.findIndex(p=>p.id===user),me=room.players[seat],data={id:room.id,game:room.game,variant:room.variant,track:room.track,status:room.status,time:room.time,startAt:room.startAt,now:Date.now(),message:room.message,controlling:me?.connection===connection,seat,players:room.players.map((p,i)=>({seat:i,name:p.name,color:p.color,config:p.config,ready:p.ready,you:i===seat})),celebration:room.celebration?{id:room.celebration.id,elapsed:room.celebration.elapsed,own:room.celebration.seat===seat}:null};if(!room.match)return data;
  if(room.game==='mini-golf')return {...data,match:golfMatchView(room.match)};
  if(room.game==='bearwatch')return {...data,match:clone(forestCampView(room.match,seat))};
+ if(room.game==='fruit-seas')return {...data,match:clone(crewVoyageView(room.match,seat))};
  let g=clone(room.match);
  if(room.game==='shark-racing'){const own=g.racers.find(r=>r.seat===seat),rest=g.racers.filter(r=>r!==own);g.racers=[own,...rest].map((r,i)=>({...r,id:i,you:i===0}));g.shark=own.shark;g.rings=own.rings||0;g.place=shark.order(g.racers).findIndex(r=>r.id===0)+1;delete g.course;}
  if(room.game==='color-rush'){const actors=g.actors;g.actors=[actors[seat],...actors.filter((a,i)=>i!==seat)].map((a,i)=>({...a,player:i===0,human:i===0||i===1}));g.result=g.actors[0].alive?'win':'loss';}
