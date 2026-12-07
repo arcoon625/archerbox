@@ -2,7 +2,8 @@ import {PLAYERS,playerById,RATINGS_EDITION,RATINGS_SOURCE} from './players.js?v=
 import {
  SAVE_KEY,SLOT_LABELS,SLOTS,GRADES,PACKS,OPPONENTS,
  grade,freshClub,restoreClub,openPack,claimPack,assignSlot,bestLineup,teamOverall,startMatch,simulateMatch,payout
-} from './rules.js?v=gridiron2';
+} from './rules.js?v=pullday1';
+import {createPullDayClock,renderPackEvent} from '../../events/pack-clock.js?v=pullday1';
 import {createCoinRun} from '../../economy/wallet.js?v=gridiron1';
 
 const $=id=>document.getElementById(id);
@@ -10,6 +11,7 @@ const screen=$('screen'),dialog=$('slot-dialog'),coinRun=createCoinRun('gridiron
 const escape=text=>String(text).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dollars=n=>(n<0?'−':'')+'$'+Math.abs(n).toLocaleString();
 const moneyChange=n=>n>0?'+'+dollars(n):dollars(n);
+const eventClock=createPullDayClock();
 const findSlot=n=>Number.isInteger(n)&&n>=0&&n<SLOTS.length;
 let club=readClub(),view=club.opening||!club.starter?'packs':club.match&&club.match.phase!=='final'?'match':'lineup';
 let selectedOpponent=club.match?.opponent??OPPONENTS[0].id,selectedSlot=0,filter='All',revealAll=!!club.opening;
@@ -80,19 +82,21 @@ function card(p,attrs=''){
 function revealPage(){
  const {pack:id,cards}=club.opening,pack=PACKS.find(p=>p.id===id);
  const heading=revealAll?'Your new cards':pack.name;
- const sub=revealAll?'These cards are in your collection.':'Open your pack to see who you pulled.';
+ const sub=club.opening.pullDay?'Pull Day pack · Includes a 99 OVR player.':revealAll?'These cards are in your collection.':'Open your pack to see who you pulled.';
  return header(heading,sub,revealAll?primary('Go to lineup →','data-claim'):primary('Reveal all '+cards.length+' cards','data-reveal'))+
   '<div class="card-grid reveal-grid">'+cards.map(cardId=>revealAll?card(playerById.get(cardId)):
     '<button type="button" class="card back" data-reveal><span class="crest" aria-hidden="true"><i></i><i></i><i></i></span><span>Reveal cards</span></button>').join('')+'</div>'+
   (revealAll&&id==='starter'?'<div class="lineup-foot"><p class="help">Use the six cards now, or choose each position yourself.</p>'+primary('Use starter lineup →','data-claim="fill"')+'</div>':'');
 }
 
-function shopPage(){
+function shopPage(event){
  if(club.opening)return revealPage();
- const intro=club.starter?header('Pack Shop','Spend Pack Cash from your CPU games. Odds shown are for each card.'):
+ const oddsNote=event.active?'Odds shown are for the remaining cards.':'Odds shown are for each card.';
+ const intro=club.starter?header('Pack Shop','Spend Pack Cash from your CPU games. '+oddsNote):
   '<section class="starter"><div><p class="eyebrow">Free starter pack</p><h2>Build your <em>dream team.</em></h2><p class="lead">Open six real player cards to fill QB, two RBs, two WRs, and TE.</p>'+
    primary('Open free starter pack →','data-pack="starter"')+'</div><div class="starter-art">'+packArt(PACKS[1])+packArt(PACKS[0])+'</div></section>';
- return intro+(!club.starter?header('Upgrade packs','Play CPU games to earn Pack Cash. Odds shown are for each card.'):'')+
+ return '<aside id="pullDayEvent" class="packEvent"><strong></strong><span></span></aside>'+intro+
+  (!club.starter?header('Upgrade packs','Play CPU games to earn Pack Cash. '+oddsNote):'')+
   '<div class="pack-grid">'+PACKS.slice(1).map(pack=>'<article class="pack-tile"><div class="pack-intro">'+packArt(pack)+
    '<div><h3>'+pack.name+'</h3><p>'+pack.count+' different cards</p></div></div>'+cashOdds(pack)+
    '<div class="action-row"><span class="cash-tip">'+(!club.starter?'Open starter first':club.cash<pack.price?'Need '+dollars(pack.price-club.cash)+' more':'')+'</span>'+
@@ -186,7 +190,10 @@ function render(){
  $('nav-collection').textContent=Object.keys(club.owned).length;
  $('nav-lineup').textContent=club.roster.filter(Boolean).length+'/6';
  document.querySelectorAll('nav [data-view]').forEach(button=>button.setAttribute('aria-current',String(button.dataset.view===view)));
- screen.innerHTML=view==='packs'?shopPage():view==='collection'?collectionPage():view==='lineup'?lineupPage():matchPage();
+ const event=eventClock.current();
+ screen.innerHTML=view==='packs'?shopPage(event):view==='collection'?collectionPage():view==='lineup'?lineupPage():matchPage();
+ const banner=$('pullDayEvent');
+ if(banner)renderPackEvent(banner,event,'Every pack guarantees a 99 OVR player');
 }
 function switchView(next){
  if(view===next)return;
@@ -194,6 +201,17 @@ function switchView(next){
  render();
  window.scrollTo({top:0});
 }
+async function buyPack(id){
+ await eventClock.sync();
+ await saveChange(draft=>openPack(draft,id,Math.random,{pullDay:eventClock.current().active}),()=>{
+  revealAll=false;window.scrollTo({top:0});
+ });
+}
+
+function updatePullDayBanner(){
+ if(view==='packs'&&!club.opening)render();
+}
+
 function simulate(resume){
  const previous=club.match;
  const opponent=selectedOpponent;
@@ -213,7 +231,7 @@ document.addEventListener('click',event=>{
  if(!b||b.disabled)return;
  const data=b.dataset;
  if(data.view){switchView(data.view);return;}
- if(data.pack){void saveChange(draft=>openPack(draft,data.pack),()=>{revealAll=false;window.scrollTo({top:0});});return;}
+ if(data.pack){void buyPack(data.pack);return;}
  if('reveal' in data){revealAll=true;render();return;}
  if('claim' in data){
   void saveChange(draft=>{
@@ -258,4 +276,6 @@ window.addEventListener('storage',event=>{
  reportWin();
 });
 render();
+void eventClock.sync().then(updatePullDayBanner);
+setInterval(()=>{const banner=$('pullDayEvent');if(banner&&banner.dataset.active!==String(eventClock.current().active))updatePullDayBanner();},30000);
 reportWin();

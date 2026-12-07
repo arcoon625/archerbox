@@ -39,20 +39,20 @@ export function restoreCollection(raw){
  const s=freshCollection();if(!raw||typeof raw!=='object'||Array.isArray(raw))return s;
  for(const c of CARDS){const saved=raw.inventory?.[c.id];if(saved&&int(saved.copies)>0)s.inventory[c.id]={copies:int(saved.copies),finish:Object.hasOwn(finishRank,saved.finish)?saved.finish:'standard'};}
  s.packs=int(raw.packs);s.dust=int(raw.dust);s.sinceLegend=int(raw.sinceLegend,11);s.showcase=[...new Set(Array.isArray(raw.showcase)?raw.showcase:[])].filter(id=>cardById(id)&&Object.hasOwn(s.inventory,id)).slice(0,3);s.favorites=[...new Set(Array.isArray(raw.favorites)?raw.favorites:[])].filter(id=>cardById(id)&&Object.hasOwn(s.inventory,id));
- const p=raw.pending;if(p&&PACKS.some(k=>k.id===p.pack)&&Array.isArray(p.cards)&&p.cards.length===5&&p.cards.every(c=>c&&typeof c==='object'&&cardById(c.id)&&s.inventory[c.id]&&Object.hasOwn(finishRank,c.finish)&&typeof c.isNew==='boolean'&&typeof c.revealed==='boolean'))s.pending={pack:p.pack,cards:p.cards.map(c=>({id:c.id,finish:c.finish,isNew:c.isNew,upgrade:!!c.upgrade,dust:int(c.dust,100),revealed:c.revealed}))};
+ const p=raw.pending;if(p&&PACKS.some(k=>k.id===p.pack)&&Array.isArray(p.cards)&&p.cards.length===5&&p.cards.every(c=>c&&typeof c==='object'&&cardById(c.id)&&s.inventory[c.id]&&Object.hasOwn(finishRank,c.finish)&&typeof c.isNew==='boolean'&&typeof c.revealed==='boolean'))s.pending={pack:p.pack,...(p.pullDay===true?{pullDay:true}:{}),cards:p.cards.map(c=>({id:c.id,finish:c.finish,isNew:c.isNew,upgrade:!!c.upgrade,dust:int(c.dust,100),revealed:c.revealed}))};
  return s;
 }
 const roll=rng=>Math.max(0,Math.min(.999999999,Number(rng())||0));
 const choose=(items,rng)=>items[Math.floor(roll(rng)*items.length)];
 function pickCard(rarity,pack,rng){const pool=CARDS.filter(c=>c.rarity===rarity),local=pool.filter(c=>pack.elements.includes(c.element));return choose(local.length&&roll(rng)<.80?local:pool,rng);}
-export function openPack(s,packId,rng=Math.random){
+export function openPack(s,packId,rng=Math.random,{pullDay=false}={}){
  if(s.pending)return null;const pack=PACKS.find(p=>p.id===packId);if(!pack)return null;
  const pulls=[];for(let i=0;i<5;i++){
-  const r=roll(rng);let rarity=i<3?(r<.72?'common':'uncommon'):i===3?(r<.35?'common':r<.8?'uncommon':'rare'):(s.sinceLegend>=11?'legendary':r<.70?'rare':r<.95?'epic':'legendary');
+  const r=roll(rng);let rarity=i<3?(r<.72?'common':'uncommon'):i===3?(r<.35?'common':r<.8?'uncommon':'rare'):(pullDay||s.sinceLegend>=11?'legendary':r<.70?'rare':r<.95?'epic':'legendary');
   const c=pickCard(rarity,pack,rng),f=roll(rng),finish=rarity==='legendary'?'prism':rarity==='epic'?(f<.2?'prism':'holo'):rarity==='rare'?(f<.05?'prism':f<.5?'holo':'standard'):rarity==='uncommon'&&f<.15?'holo':'standard',owned=s.inventory[c.id],isNew=!owned,upgrade=!!owned&&finishRank[finish]>finishRank[owned.finish],dust=owned?rarityOf(c).dust:0;
   s.inventory[c.id]={copies:(owned?.copies||0)+1,finish:!owned||finishRank[finish]>finishRank[owned.finish]?finish:owned.finish};s.dust+=dust;pulls.push({id:c.id,finish,isNew,upgrade,dust,revealed:false});
  }
- s.packs++;s.sinceLegend=pulls.some(p=>cardById(p.id).rarity==='legendary')?0:Math.min(11,s.sinceLegend+1);s.pending={pack:pack.id,cards:pulls};return s.pending;
+ s.packs++;s.sinceLegend=pulls.some(p=>cardById(p.id).rarity==='legendary')?0:Math.min(11,s.sinceLegend+1);s.pending={pack:pack.id,cards:pulls,...(pullDay?{pullDay:true}:{})};return s.pending;
 }
 export function revealCard(s,index){if(!s.pending||!Number.isInteger(index)||index<0||index>=5)return false;const c=s.pending.cards[index];if(c.revealed)return false;c.revealed=true;return true;}
 export function revealAll(s){if(!s.pending)return false;s.pending.cards.forEach(c=>c.revealed=true);return true;}

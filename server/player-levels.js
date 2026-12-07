@@ -1,4 +1,4 @@
-import {xpEvent} from './arcade-events.js';
+import {xpEvent,pullDay} from './arcade-events.js';
 import {XP_REWARDS,levelInfo} from '../public/progression/rules.js';
 
 // Keep XP from achievements saved before these games left the catalog.
@@ -24,5 +24,5 @@ export async function playerLevels(db,id,now) {
     achievements+=amount;
     if(currentGames.has(game))played.add(game);
   }
-  return {...levelInfo(xp),achievements,gamesPlayed:played.size,asOf:now,xpEvent:xpEvent(now)};
+  return {...levelInfo(xp),achievements,gamesPlayed:played.size,asOf:now,xpEvent:xpEvent(now),pullDay:pullDay(now)};
 }

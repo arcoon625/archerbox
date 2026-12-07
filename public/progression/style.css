@@ -11,3 +11,5 @@
 .xpEventDate{margin-left:auto;color:#f0dbff;font:800 11px/1.35 'DM Sans',Arial,sans-serif;white-space:nowrap}
 .xpEvent[data-active=true] .xpEventDate{color:#daf8ac}
 @media(max-width:620px){.xpEvent{display:grid;grid-template-columns:38px 1fr;gap:7px 12px}.xpEventMultiplier{grid-row:1/3;width:38px;height:38px;font-size:18px}.xpEventDate{grid-column:2;margin:0;white-space:normal}}
+.pullDayEvent:not([data-active=true]){border-color:#937753;background:linear-gradient(110deg,#352a24,#242b27)}
+.pullDayEvent:not([data-active=true]) .xpEventMultiplier{background:#f1d29b;color:#38291e}

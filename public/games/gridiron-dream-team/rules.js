@@ -40,6 +40,7 @@ const sample=(items,rng)=>items[Math.floor(rng()*items.length)];
 const whole=value=>Number.isSafeInteger(value)&&value>=0?value:0;
 const blankStats=()=>({yards:0,passing:0,td:0,passTD:0,two:0,turnovers:0});
 const pools=GRADES.map((_,i)=>PLAYERS.filter(p=>grade(p.ovr)===i));
+const perfectPlayers=PLAYERS.filter(p=>p.ovr===99);
 const packById=new Map(PACKS.map(p=>[p.id,p]));
 const opponentById=new Map(OPPONENTS.map(p=>[p.id,p]));
 
@@ -78,27 +79,30 @@ export function restoreClub(raw){
  return club;
 }
 
-export function openPack(club,id,rng=Math.random){
+export function openPack(club,id,rng=Math.random,{pullDay=false}={}){
  const pack=packById.get(id);
  if(!pack||club.opening||club.cash<pack.price||(id==='starter'?club.starter:!club.starter))return false;
- const cards=[];
+ const cards=[],guaranteed=pullDay?sample(perfectPlayers,rng):null;
  if(id==='starter'){
+  const bonusSlot=guaranteed?SLOTS.indexOf(guaranteed.position):-1;
   SLOTS.forEach((position,i)=>{
+   if(i===bonusSlot){cards.push(guaranteed.id);return;}
    const pool=pools[i===3?1:0].filter(p=>p.position===position&&!cards.includes(p.id));
    cards.push(sample(pool,rng).id);
   });
   club.starter=true;
  }else{
-  for(let i=0;i<pack.count;i++){
+  for(let i=0;i<pack.count-(guaranteed?1:0);i++){
    let roll=rng()*100;
    const tier=pack.odds.findIndex(chance=>(roll-=chance)<0);
-   const eligible=pools[tier].filter(p=>!cards.includes(p.id));
+   const eligible=pools[tier].filter(p=>p.id!==guaranteed?.id&&!cards.includes(p.id));
    cards.push(sample(eligible,rng).id);
   }
+  if(guaranteed)cards.push(guaranteed.id);
  }
  club.cash-=pack.price;
  for(const card of cards)club.owned[card]=(club.owned[card]||0)+1;
- club.opening={pack:id,cards};
+ club.opening={pack:id,cards,...(guaranteed?{pullDay:true}:{})};
  return true;
 }
 

@@ -1,4 +1,4 @@
-import {xpEvent} from './arcade-events.js';
+import {xpEvent,pullDay} from './arcade-events.js';
 import {playerLevels} from './player-levels.js';
 import {fullGolfRound} from './golf-match.js';
 import {DAY,METRICS,metricFor,periodStart,scoreEvent,validRun} from '../public/charts/rules.js';
@@ -73,6 +73,7 @@ export async function handleCharts(request,db,{now=()=>Date.now(),getRoomScore}=
   if(!db)fail('Charts are starting up. Try again shortly.',503);
   const url=new URL(request.url),path=url.pathname.replace(/^\/api\/charts\/?/,''),method=request.method,id=request.headers.get('oai-authenticated-user-id'),t=now();
   if(method==='GET'){
+   if(path==='events')return json({asOf:t,pullDay:pullDay(t)});
    if(path==='player'){
     if(!id)fail('Open your player profile to see your level.',401);
     if(!await db.prepare('SELECT id FROM social_profiles WHERE id=?').bind(id).first())fail('Set up your arcade profile first.',428);

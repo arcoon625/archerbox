@@ -1,7 +1,10 @@
+import {createPullDayClock,renderPackEvent} from '../../events/pack-clock.js?v=pullday1';
 import {createCoinRun} from '../../economy/wallet.js?v=rarecoins1';
 const coinRun=createCoinRun('creature-vault');
-import {ELEMENTS,RARITIES,CARDS,PACKS,cardById,rarityOf,freshCollection,restoreCollection,openPack,revealCard,revealAll,finishPack,craftCard,favoriteCard,showcaseCard,filterCards,stats} from './rules.js?v=vault2';
+import {ELEMENTS,RARITIES,CARDS,PACKS,cardById,rarityOf,freshCollection,restoreCollection,openPack,revealCard,revealAll,finishPack,craftCard,favoriteCard,showcaseCard,filterCards,stats} from './rules.js?v=pullday1';
 const $=id=>document.getElementById(id),KEY='archerbox-creature-vault-v1',elementOf=c=>ELEMENTS.find(e=>e.id===c.element),num=n=>String(n).padStart(3,'0');
+const eventClock=createPullDayClock();
+let openingPack=false;
 let state=freshCollection(),page='packs',detailId=null,soundOn=true,audio,toastTimer,view='all';
 try{state=restoreCollection(JSON.parse(localStorage.getItem(KEY)||'null'));soundOn=localStorage.getItem(KEY+'-sound')!=='off';}catch{}
 const imageStyle=(element,stage)=>`background-image:url('art/${element}.png');background-position:${stage%2*100}% ${Math.floor(stage/2)*100}%`;
@@ -17,7 +20,7 @@ function chime(rarity='common'){
 }
 function updateSound(){$('sound').setAttribute('aria-pressed',!soundOn);$('sound').setAttribute('aria-label',soundOn?'Mute card sounds':'Turn on card sounds');$('sound').textContent=soundOn?'♫':'♪';}
 function syncStats(){
- const s=stats(state);$('dustCount').textContent=state.dust.toLocaleString();$('navCount').textContent=s.unique+'/24';$('uniqueCount').innerHTML=s.unique+'<span>/24</span>';$('packsCount').textContent=state.packs;$('shinyCount').textContent=s.shiny;$('binderCount').textContent=s.unique;$('binderProgress').style.width=s.unique/24*100+'%';$('legendPromise').textContent='A legendary card within your next '+(12-state.sinceLegend)+' '+(12-state.sinceLegend===1?'pack.':'packs.');
+ const s=stats(state);$('dustCount').textContent=state.dust.toLocaleString();$('navCount').textContent=s.unique+'/24';$('uniqueCount').innerHTML=s.unique+'<span>/24</span>';$('packsCount').textContent=state.packs;$('shinyCount').textContent=s.shiny;$('binderCount').textContent=s.unique;$('binderProgress').style.width=s.unique/24*100+'%';$('legendPromise').textContent=eventClock.current().active?'One Legendary Prism in every pack today.':'A legendary card within your next '+(12-state.sinceLegend)+' '+(12-state.sinceLegend===1?'pack.':'packs.');
  $('progressTitle').textContent=s.complete?'A whole world, all together.':s.unique===0?'Every great collection starts somewhere.':s.unique<12?'Your collection is coming to life.':'So many stories in one little binder.';
  $('progressText').textContent=s.complete?'All 24 creatures discovered! Find shiny finishes and choose your favorites.':s.unique===0?'Open your first pack and meet your first creatures.':s.unique+' creatures found · '+(24-s.unique)+' more to discover · '+s.legends+' / 2 Legendary creatures.';
 }
@@ -28,12 +31,31 @@ function renderPacks(){
  $('packChoices').innerHTML=PACKS.map(p=>`<article class="packChoice" style="--pack:${p.color}"><div class="packWrapper" aria-hidden="true"><div class="wrapperArt" style="${imageStyle(p.art,p.stage)}"></div><span class="wrapperBrand">CREATURE VAULT</span><strong>${p.name.split(' ').join('<br>')}</strong><small>5 CARDS · SET 01</small></div><div class="packInfo"><small>${p.subtitle}</small><h3>${p.name}</h3><div class="packElements">${p.elements.map(id=>{const e=ELEMENTS.find(e=>e.id===id);return `<span class="elementPill" style="--element:${e.color}">${e.symbol} ${e.name}</span>`;}).join('')}</div><p>${p.description}</p><button class="primary" data-pack="${p.id}" aria-label="Open free ${p.name} pack">OPEN PACK <span>↗</span></button></div></article>`).join('');
  document.querySelectorAll('[data-pack]').forEach(b=>b.onclick=()=>beginPack(b.dataset.pack));
 }
-function beginPack(id){
- if(state.pending){renderOpening();return;}if(!openPack(state,id,random))return;if(save())for(const pull of state.pending.cards)if(pull.isNew)coinRun.unique('discovery',pull.id);syncStats();renderOpening();
+async function beginPack(id){
+ if(openingPack)return;
+ if(state.pending){renderOpening();return;}
+ openingPack=true;
+ try{
+  await eventClock.sync();
+  const rollPack=()=>{
+   try{
+    const latest=localStorage.getItem(KEY);
+    if(latest)state=restoreCollection(JSON.parse(latest));
+   }catch{}
+   if(!openPack(state,id,random,{pullDay:eventClock.current().active}))return;
+   if(save())for(const pull of state.pending.cards)if(pull.isNew)coinRun.unique('discovery',pull.id);
+  };
+  if(navigator.locks)await navigator.locks.request(KEY,rollPack);
+  else rollPack();
+  syncStats();renderOpening();updatePullDayBanner();
+ }finally{openingPack=false;}
+}
+function updatePullDayBanner(){
+ renderPackEvent($('pullDayEvent'),eventClock.current(),'Every pack guarantees a Legendary Prism creature');
 }
 function renderOpening(){
- const p=state.pending;if(!p)return;const pack=PACKS.find(k=>k.id===p.pack);$('openingPack').textContent=pack.name.toUpperCase()+' · 5 CREATURE CARDS';
- $('revealGrid').innerHTML=p.cards.map((pull,i)=>{const c=cardById(pull.id),r=rarityOf(c);return `<div class="revealSlot ${i===4?'rareSlot':''}"><button class="revealButton ${pull.revealed?'revealed':''}" data-reveal="${i}" aria-label="${pull.revealed?'Inspect '+c.name:'Reveal card '+(i+1)+(i===4?' — Rare or better':'')}" aria-pressed="${pull.revealed}"><span class="flipInner"><span class="face cardBack" aria-hidden="${pull.revealed}"><span class="backMark">◇</span><strong>CREATURE<br>VAULT</strong><small>${i===4?'RARE OR BETTER':'TAP TO DISCOVER'}</small></span><span class="face frontFace" aria-hidden="${!pull.revealed}">${cardHTML(c,{finish:pull.finish})}</span></span></button><div class="revealBadge" data-badge="${i}">${pull.revealed?badge(pull,r):i===4?'✧ YOUR RARE+ CARD':'CARD '+(i+1)}</div></div>`;}).join('');
+ const p=state.pending;if(!p)return;const pack=PACKS.find(k=>k.id===p.pack),guarantee=p.pullDay?'Legendary Prism':'Rare or better';$('openingPack').textContent=pack.name.toUpperCase()+(p.pullDay?' · PULL DAY':' · 5 CREATURE CARDS');
+ $('revealGrid').innerHTML=p.cards.map((pull,i)=>{const c=cardById(pull.id),r=rarityOf(c);return `<div class="revealSlot ${i===4?'rareSlot':''}"><button class="revealButton ${pull.revealed?'revealed':''}" data-reveal="${i}" aria-label="${pull.revealed?'Inspect '+c.name:'Reveal card '+(i+1)+(i===4?' — '+guarantee:'')}" aria-pressed="${pull.revealed}"><span class="flipInner"><span class="face cardBack" aria-hidden="${pull.revealed}"><span class="backMark">◇</span><strong>CREATURE<br>VAULT</strong><small>${i===4?guarantee.toUpperCase():'TAP TO DISCOVER'}</small></span><span class="face frontFace" aria-hidden="${!pull.revealed}">${cardHTML(c,{finish:pull.finish})}</span></span></button><div class="revealBadge" data-badge="${i}">${pull.revealed?badge(pull,r):i===4?'✧ '+guarantee.toUpperCase():'CARD '+(i+1)}</div></div>`;}).join('');
  $('revealGrid').querySelectorAll('[data-reveal]').forEach(b=>b.onclick=()=>{const i=+b.dataset.reveal;if(state.pending?.cards[i].revealed){const c=state.pending.cards[i];inspect(c.id,c.finish);return;}revealOne(i);});
  if(!$('opening').open)$('opening').showModal();updateOpening();
 }
@@ -68,6 +90,7 @@ function renderShowcase(){
 function showHelp(odds=false){
  $('helpTitle').textContent=odds?'Inside every little pack.':'A little collector’s guide.';
  $('helpContent').innerHTML=odds?'<p>Every free pack has five cards. The first three are Common (72%) or Uncommon (28%). The fourth is Common (35%), Uncommon (45%), or Rare (20%).</p><table><thead><tr><th>Guaranteed Rare+ slot</th><th>Chance</th></tr></thead><tbody><tr><td>Rare</td><td>70%</td></tr><tr><td>Epic</td><td>25%</td></tr><tr><td>Legendary</td><td>5%</td></tr></tbody></table><p>After 11 packs in a row without a Legendary, the next pack guarantees one. All packs use the same rarity chances. Each card favors its pack’s featured elements when that rarity is available, but any creature can appear.</p><p>All Legendary cards are Prism. Epic cards are Holo or Prism. Rare cards can be Standard, Holo, or Prism, and some Uncommon cards are Holo. Shiny finishes are cosmetic.</p>':'<h3>1 · Open a little adventure</h3><p>Choose Wildwood, Ocean Spark, or Starforge. Every pack is free and includes five cards, with a Rare or better guaranteed.</p><h3>2 · Discover your creatures</h3><p>Tap a card to flip it, or use Reveal all. Cards are saved when the pack opens, so a refresh won’t lose them. Finish revealing and tap Keep cards & continue.</p><h3>3 · Make the binder yours</h3><p>Search by name, filter by element or rarity, and inspect your cards. Favorite your best finds and choose three for your showcase.</p><h3>4 · Give duplicates a little purpose</h3><p>Duplicates stay in your binder and give stardust: Common 5, Uncommon 10, Rare 20, Epic 50, Legendary 100. Open an undiscovered card to craft it with stardust.</p><p>Your collection is saved on this browser. Clearing browser storage removes that local collection. Creature Vault has original characters and focuses on opening packs and collecting cards.</p>';
+ if(eventClock.current().active)$('helpContent').insertAdjacentHTML('afterbegin','<p><strong>Pull Day is live.</strong> The fifth card is always a Legendary Prism today. The table below shows the regular odds.</p>');
  $('helpDialog').showModal();
 }
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>changePage(b.dataset.page));$('heroOpen').onclick=()=>beginPack('starforge');$('browseCollection').onclick=$('showcaseBrowse').onclick=()=>changePage('collection');$('revealAll').onclick=()=>{if(!state.pending)return;const best=state.pending.cards.map(p=>cardById(p.id)).sort((a,b)=>rarityOf(b).rank-rarityOf(a).rank)[0];revealAll(state);save();renderOpening();chime(best.rarity);};$('keepCards').onclick=keep;
@@ -77,4 +100,6 @@ for(const id of ['search','elementFilter','rarityFilter','sortFilter'])$(id).add
 window.addEventListener('storage',e=>{if(e.key!==KEY)return;try{state=restoreCollection(JSON.parse(e.newValue||'null'));syncStats();if(state.pending)renderOpening();else if($('opening').open)$('opening').close();if(page==='collection')renderBinder();if(page==='showcase')renderShowcase();if($('cardDetail').open)inspect(detailId);}catch{}});
 $('elementFilter').insertAdjacentHTML('beforeend',ELEMENTS.map(e=>'<option value="'+e.id+'">'+e.symbol+' '+e.name+'</option>').join(''));$('rarityFilter').insertAdjacentHTML('beforeend',RARITIES.map(r=>'<option value="'+r.id+'">'+r.name+'</option>').join(''));
 $('heroCards').innerHTML=['cv-012','cv-004','cv-008'].map(id=>'<div class="heroCard"><span class="heroPreview">COLLECTION PREVIEW</span>'+cardHTML(cardById(id),{finish:cardById(id).rarity==='legendary'?'prism':'holo'})+'</div>').join('');
-renderPacks();syncStats();updateSound();if(new URLSearchParams(location.search).get('cover')==='1')document.body.classList.add('cover');else if(state.pending)renderOpening();
+renderPacks();syncStats();updateSound();updatePullDayBanner();
+void eventClock.sync().then(()=>{updatePullDayBanner();syncStats();});
+setInterval(()=>{updatePullDayBanner();syncStats();},30000);if(new URLSearchParams(location.search).get('cover')==='1')document.body.classList.add('cover');else if(state.pending)renderOpening();

@@ -1,0 +1,4 @@
+.packEvent{display:flex;align-items:baseline;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;margin:0 0 15px;padding:10px 14px;border:1px solid #94784f;border-radius:8px;background:#2b2636;color:#f4dcac}
+.packEvent strong{font-size:.94rem}
+.packEvent span{font-size:.81rem;color:#f8ead7}
+.packEvent[data-active=true]{background:#493725;border-color:#f3d38a}
