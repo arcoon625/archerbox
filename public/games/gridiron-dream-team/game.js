@@ -41,14 +41,9 @@ async function saveChange(update,after){
    return true;
   };
   const changed=navigator.locks?await navigator.locks.request(SAVE_KEY,write):write();
-  if(changed){
-   after?.();
-   render();
-   reportWin();
-  }else{
-   render();
-   notice('That action is no longer available.');
-  }
+  if(changed)after?.();
+  render();
+  if(changed)reportWin();
  }catch{
   notice('The game could not save. Check that browser storage is enabled and try again.');
  }finally{
