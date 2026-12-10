@@ -1,4 +1,4 @@
-import {xpEvent,pullDay} from './arcade-events.js';
+import {xpEvent,pullDay,arcadeEvents} from './arcade-events.js';
 import {playerLevels} from './player-levels.js';
 import {fullGolfRound} from './golf-match.js';
 import {DAY,METRICS,metricFor,periodStart,scoreEvent,validRun} from '../public/charts/rules.js';
@@ -19,10 +19,31 @@ async function leaderboard(db,game,period,id,t){
 }
 async function trending(db,t){
  const end=Math.floor(t/DAY)*DAY,start=end-6*DAY,previous=start-7*DAY;
- const rows=(await db.prepare(`SELECT game,COUNT(DISTINCT CASE WHEN day>=? THEN user_id END) AS players,COUNT(DISTINCT CASE WHEN day<? THEN user_id END) AS previous FROM chart_plays WHERE day>=? GROUP BY game`).bind(start,start,previous).all()).results;
- const days=(await db.prepare('SELECT game,day,COUNT(*) AS players FROM chart_plays WHERE day>=? GROUP BY game,day').bind(start).all()).results;
- const games=METRICS.map((m,order)=>{const row=rows.find(r=>r.game===m.game);return {game:m.game,players:row?.players||0,previous:row?.previous||0,order,daily:Array.from({length:7},(_,i)=>days.find(d=>d.game===m.game&&d.day===start+i*DAY)?.players||0)}}).sort((a,b)=>b.players-a.players||a.order-b.order).map(({order,...g})=>g);
+ const rows=(await db.prepare(`SELECT plays.game,COUNT(DISTINCT CASE WHEN plays.day>=? THEN plays.user_id END) AS players,
+  COUNT(DISTINCT CASE WHEN plays.day<? THEN plays.user_id END) AS previous
+  FROM chart_plays plays JOIN social_profiles profile ON profile.id=plays.user_id
+  WHERE plays.day>=? AND plays.day<=? AND plays.created<=? GROUP BY plays.game`).bind(start,start,previous,end,t).all()).results;
+ const days=(await db.prepare(`SELECT plays.game,plays.day,COUNT(*) AS players
+  FROM chart_plays plays JOIN social_profiles profile ON profile.id=plays.user_id
+  WHERE plays.day>=? AND plays.day<=? AND plays.created<=? GROUP BY plays.game,plays.day`).bind(start,end,t).all()).results;
+ const live=(await db.prepare(`SELECT presence.game,COUNT(DISTINCT presence.user_id) AS players
+  FROM chart_presence presence JOIN social_profiles profile ON profile.id=presence.user_id
+  WHERE presence.seen>? AND presence.seen<=? AND presence.game IS NOT NULL GROUP BY presence.game`).bind(t-75000,t).all()).results;
+ const games=METRICS.map((m,order)=>{
+  const row=rows.find(r=>r.game===m.game);
+  return {game:m.game,players:row?.players||0,previous:row?.previous||0,playingNow:live.find(r=>r.game===m.game)?.players||0,order,
+   daily:Array.from({length:7},(_,i)=>days.find(d=>d.game===m.game&&d.day===start+i*DAY)?.players||0)};
+ }).sort((a,b)=>b.players-a.players||b.playingNow-a.playingNow||a.order-b.order).map(({order,...g})=>g);
  return {asOf:t,start,end:end+DAY,games};
+}
+async function updatePresence(db,id,body,t){
+ const {tab,game,seq}=body;
+ if(typeof tab!=='string'||!/^[a-f0-9-]{36}$/.test(tab)||!Number.isSafeInteger(seq)||seq<1||(game!==null&&!metricFor(game)))fail('Choose a valid game session.');
+ await db.batch([
+  db.prepare('DELETE FROM chart_presence WHERE seen<?').bind(t-120000),
+  db.prepare(`INSERT INTO chart_presence (user_id,tab,game,seen,seq) VALUES (?,?,?,?,?)
+   ON CONFLICT(user_id,tab) DO UPDATE SET game=excluded.game,seen=excluded.seen,seq=excluded.seq WHERE excluded.seq>chart_presence.seq`).bind(id,tab,game,t,seq)
+ ]);
 }
 async function checkRoom(db,id,game,run,progress,getRoomScore){
  if(!run.startsWith('room:'))return;
@@ -73,7 +94,7 @@ export async function handleCharts(request,db,{now=()=>Date.now(),getRoomScore}=
   if(!db)fail('Charts are starting up. Try again shortly.',503);
   const url=new URL(request.url),path=url.pathname.replace(/^\/api\/charts\/?/,''),method=request.method,id=request.headers.get('oai-authenticated-user-id'),t=now();
   if(method==='GET'){
-   if(path==='events')return json({asOf:t,pullDay:pullDay(t)});
+   if(path==='events')return json({asOf:t,pullDay:pullDay(t),events:arcadeEvents(t)});
    if(path==='player'){
     if(!id)fail('Open your player profile to see your level.',401);
     if(!await db.prepare('SELECT id FROM social_profiles WHERE id=?').bind(id).first())fail('Set up your arcade profile first.',428);
@@ -96,6 +117,7 @@ export async function handleCharts(request,db,{now=()=>Date.now(),getRoomScore}=
   let body;try{body=JSON.parse(raw)}catch{fail('Invalid message.')}
   if(!body||typeof body!=='object'||Array.isArray(body))fail('Invalid message.');
   const me=await db.prepare('SELECT id FROM social_profiles WHERE id=?').bind(id).first();if(!me)fail('Set up your arcade profile first.',428);
+  if(path==='presence'){await updatePresence(db,id,body,t);return json({ok:true});}
   if(path==='play'){
    if(!metricFor(body.game))fail('Choose a game.');
    const count=await db.prepare('SELECT COUNT(*) AS count FROM chart_sessions WHERE user_id=? AND started>=?').bind(id,t-3600000).first();

@@ -1,3 +1,4 @@
+import {holidayForItem,holidayOffer} from '../events/holidays.js?v=holidays1';
 // Every reward is earned by playing. Avatar items and Ranger Supply purchases share one wallet.
 export const REWARDS=[
  ['gridiron-dream-team','Build an NFL Dream Team','win','CPU game won','Win a four-drive football game with your card lineup.',20],
@@ -36,7 +37,7 @@ export const PRICES=Object.freeze(Object.fromEntries(Object.entries({
 export const FOREST_COIN_PRICES=Object.freeze({bat:3,slingshot:5,crossbow:8,tranquilizer:12,flare:18});
 export const forestCoinPrice=id=>Object.hasOwn(FOREST_COIN_PRICES,id)?FOREST_COIN_PRICES[id]:0;
 const rewardByKey=new Map(REWARDS.map(reward=>[reward.game+'/'+reward.event,reward]));
-export const priceOf=id=>typeof id==='string'&&Object.hasOwn(PRICES,id)?PRICES[id]:0;
+export const priceOf=id=>typeof id==='string'?(Object.hasOwn(PRICES,id)?PRICES[id]:holidayForItem(id)?.item.price||0):0;
 export const canWear=(wallet,id)=>!priceOf(id)||wallet.owned.includes(id);
 const safeInt=n=>Number.isSafeInteger(n)&&n>=0;
 export function restoreWallet(raw,legacy=null){
@@ -49,7 +50,7 @@ export function restoreWallet(raw,legacy=null){
  }
  if(valid&&raw.progress&&typeof raw.progress==='object')for(const [key,value] of Object.entries(raw.progress))if(key.length<240&&safeInt(value)&&value>0)wallet.progress[key]=value;
  // Preserve premium items in looks saved before coins were introduced.
- if(!wallet.legacyMigrated){for(const look of [legacy?.look,...(Array.isArray(legacy?.outfits)?legacy.outfits.map(o=>o?.look):[])])if(look&&typeof look==='object')for(const id of Object.values(look))if(priceOf(id)&&!wallet.owned.includes(id))wallet.owned.push(id);wallet.legacyMigrated=true;}
+ if(!wallet.legacyMigrated){for(const look of [legacy?.look,...(Array.isArray(legacy?.outfits)?legacy.outfits.map(o=>o?.look):[])])if(look&&typeof look==='object')for(const id of Object.values(look))if(priceOf(id)&&!holidayForItem(id)&&!wallet.owned.includes(id))wallet.owned.push(id);wallet.legacyMigrated=true;}
  return wallet;
 }
 export function award(wallet,{game,event,run,progress}){
@@ -76,9 +77,11 @@ export function purchaseForestWeapon(wallet,id){
  wallet.forestGear.push(id);
  return {ok:true,amount:price};
 }
-export function purchase(wallet,id){
+export function purchase(wallet,id,now=Date.now()){
  const price=priceOf(id);if(!price)return {ok:false,reason:'not-for-sale'};
  if(wallet.owned.includes(id))return {ok:true,amount:0,alreadyOwned:true};
+ const offer=holidayOffer(id,now);
+ if(offer&&!offer.active)return {ok:false,reason:'event-closed'};
  if(wallet.balance<price)return {ok:false,reason:'insufficient',needed:price-wallet.balance};
  wallet.balance-=price;wallet.spent+=price;wallet.owned.push(id);return {ok:true,amount:price};
 }

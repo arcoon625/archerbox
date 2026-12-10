@@ -319,7 +319,9 @@ Shark Tooth Necklace|sharktooth|e9dcc2|6e4936|braided cord
 Black Bow Tie|bowtie|222733|424a58|satin
 Championship Medal|medal|e3b24f|982f44|basketball football baseball skiing`
 };
+import {holidayItems} from '../events/holidays.js?v=holidays1';
 export const ITEMS=Object.fromEntries(CATEGORIES.map(c=>[c.id,rows[c.id].split('\n').map((line,i)=>{const [name,kind,color,accent,pattern]=line.split('|');return {id:c.id+'-'+String(i+1).padStart(2,'0'),category:c.id,name,kind,color:'#'+color,accent:'#'+accent,pattern,index:i}})]));
+for(const item of [...holidayItems].sort((a,b)=>a.id.localeCompare(b.id)))ITEMS[item.category].push({...item,index:ITEMS[item.category].length});
 export const ALL_ITEMS=CATEGORIES.flatMap(c=>ITEMS[c.id]);
 const byId=new Map(ALL_ITEMS.map(i=>[i.id,i]));
 export const SKIN_TONES=['#f1d3b2','#e4b78c','#c78d62','#a26b4a','#79523f','#563d34','#c3d8cb','#b8c8e3'];

@@ -32,7 +32,7 @@ export function buildCharacterHead(look,skin){
 
 export function buildCharacterHair(headKind){
  const hair=new T.Group();hair.name='Sculpted character hair';
- const covered=['cap','propeller','sharkcap','visorcap','beanie','earflap','helmet','hardhat','firehat','pith','spacehelmet','rockethelmet','knight','viking','racinghelmet','sunhat','cowboy','bucket','fedora','beret','pirate','chef','graduation','wizard','nightcap','hood','dragonhood','raccoonhood','mushroom','pizza'];
+ const covered=['pumpkinhat','cap','propeller','sharkcap','visorcap','beanie','earflap','helmet','hardhat','firehat','pith','spacehelmet','rockethelmet','knight','viking','racinghelmet','sunhat','cowboy','bucket','fedora','beret','pirate','chef','graduation','wizard','nightcap','hood','dragonhood','raccoonhood','mushroom','pizza'];
  if(covered.includes(headKind))return hair;
  const material=new T.MeshStandardMaterial({color:'#49352b',roughness:.8});
  const dome=mesh(hair,new T.SphereGeometry(.275,24,14,0,Math.PI*2,0,Math.PI*.58),material,0,2.035,-.012,'Smooth hair cap');dome.scale.set(1,.67,.85);

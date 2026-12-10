@@ -1,14 +1,14 @@
 import {pullDay,eventDateLabel} from './schedule.js?v=pullday1';
 
-export function createPullDayClock({fetcher=globalThis.fetch,localNow=Date.now,elapsed=()=>performance.now()}={}){
+export function createEventClock({fetcher=globalThis.fetch,localNow=Date.now,elapsed=()=>performance.now()}={}){
  let sample=null,pending=null,checkedAt=null;
- function current(){
-  return pullDay(sample?sample.time+Math.max(0,elapsed()-sample.at):localNow());
+ function now(){
+  return sample?sample.time+Math.max(0,elapsed()-sample.at):localNow();
  }
  function sync(){
   if(pending)return pending;
   const at=elapsed();
-  if(checkedAt!==null&&at-checkedAt<60000)return Promise.resolve(current());
+  if(checkedAt!==null&&at-checkedAt<60000)return Promise.resolve(now());
   checkedAt=at;
   pending=(async()=>{
    try{
@@ -20,11 +20,16 @@ export function createPullDayClock({fetcher=globalThis.fetch,localNow=Date.now,e
    }catch{
     // Browser-saved packs also open when the event clock is offline.
    }
-   return current();
+   return now();
   })().finally(()=>pending=null);
   return pending;
  }
- return {current,sync};
+ return {now,sync};
+}
+
+export function createPullDayClock(options){
+ const clock=createEventClock(options);
+ return {current:()=>pullDay(clock.now()),sync:async()=>pullDay(await clock.sync())};
 }
 
 export function renderPackEvent(region,event,guarantee){

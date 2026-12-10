@@ -15,7 +15,10 @@ test('Pull Day follows the Pacific calendar and repeats each October 5',async()=
   const res=await handleCharts(request,{}, {now:()=>now});
   assert.equal(res.status,200);
   assert.match(res.headers.get('Cache-Control'),/no-store/);
-  assert.deepEqual(await res.json(),{asOf:now,pullDay:{name:'Pull Day',month:10,day:5,active,year,timeZone:'America/Los_Angeles'}});
+  const data=await res.json();
+  assert.equal(data.asOf,now);
+  assert.deepEqual(data.pullDay,{name:'Pull Day',month:10,day:5,active,year,timeZone:'America/Los_Angeles'});
+  assert(data.events.some(e=>e.id==='pull-day'&&e.active===active));
  }
 });
 

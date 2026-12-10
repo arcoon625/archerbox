@@ -8,7 +8,8 @@ export function annualPacificEvent(now,event){
   if(type!=='literal')date[type]=Number(value);
  }
  const today=date.month*100+date.day,eventDay=event.month*100+event.day;
- return {...event,timeZone,active:today===eventDay,year:date.year+Number(today>eventDay)};
+ const lastDay=event.month*100+(event.lastDay??event.day);
+ return {...event,timeZone,active:today>=eventDay&&today<=lastDay,year:date.year+Number(today>lastDay)};
 }
 
 export function pullDay(now){
@@ -17,4 +18,8 @@ export function pullDay(now){
 
 export function eventDateLabel({year,month,day}){
  return label.format(Date.UTC(year,month-1,day));
+}
+
+export function eventWindowLabel(event){
+ return event.lastDay?label.formatRange(Date.UTC(event.year,event.month-1,event.day),Date.UTC(event.year,event.month-1,event.lastDay)):eventDateLabel(event);
 }

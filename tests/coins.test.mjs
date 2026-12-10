@@ -13,7 +13,7 @@ function tracker(game,storage=memoryStorage(),room=null){let serial=0;const opti
 assert.deepEqual([...new Set(REWARDS.map(r=>r.game))].sort(),GAMES.map(g=>g.id).sort());
 assert.equal(Object.keys(PRICES).length,24);assert.equal(ALL_ITEMS.filter(i=>!priceOf(i.id)).length,294);
 for(const [id,price] of Object.entries(PRICES)){assert(ALL_ITEMS.some(i=>i.id===id));assert([8,14,24,40].includes(price));}
-for(const c of CATEGORIES){assert.equal(ALL_ITEMS.filter(i=>i.category===c.id&&priceOf(i.id)).length,['back','neck'].includes(c.id)?0:4);assert(!priceOf(DEFAULT_LOOK[c.id]));}
+for(const c of CATEGORIES){assert.equal(ALL_ITEMS.filter(i=>i.category===c.id&&priceOf(i.id)).length,({head:8,pet:5,back:0,neck:0}[c.id]??4));assert(!priceOf(DEFAULT_LOOK[c.id]));}
 assert.equal(priceOf('toString'),0);assert.equal(priceOf('__proto__'),0);
 {
  const wallet=restoreWallet(null);for(const row of REWARDS){const event={game:row.game,event:row.event,run:'round-1',progress:1};assert.equal(award(wallet,event).amount,0);assert.equal(award(wallet,event).amount,0);assert.equal(award(wallet,{...event,run:'round-2',progress:row.step-1}).amount,1);}

@@ -1,12 +1,13 @@
+import {holidayHat} from './holiday-gear.js?v=holidays1';
 import {medalFace} from './medal-face.js?v=medal1';
 import {buildSneaker,isSneaker} from './sneakers.js?v=kicks1';
-import {petBuilders} from './pet-builders.js?v=glitchdrop1';
+import {petBuilders} from './pet-builders.js?v=holidays1';
 import {makeBackGear} from './back-gear.js?v=glitchdrop1';
 import {makeGlitchMask} from './glitch-mask.js?v=glitchdrop1';
 import * as THREE from '../vendor/three.module.js';
-import {validateLook,itemById} from './catalog.js?v=glitchdrop1';
+import {validateLook,itemById} from './catalog.js?v=holidays1';
 import {surface,fabricType,roundedBox} from './surfaces.js?v=scan2';
-import {buildCharacterHead,buildCharacterHair} from './character.js?v=playful1';
+import {buildCharacterHead,buildCharacterHair} from './character.js?v=holidays1';
 import {makeShark} from '../games/shark-racing/sharks.js';
 const mat=(color,metalness=0,roughness=.72)=>surface(color,metalness>.25?'metal':'polymer',{metalness,roughness});
 function mesh(parent,geometry,material,x=0,y=0,z=0){const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
@@ -42,7 +43,7 @@ function cap(g,c,a,kind='cap',pattern='A'){
  return brim;
 }
 function helmet(g,c,a,type){const m=ball(g,.35,0,1.97,0,c,1,1.02,.9);if(['helmet','hardhat','firehat','pith'].includes(type)){m.scale.y=.6;m.position.y=2.12;if(type==='hardhat'){box(g,.12,.1,.58,0,2.35,0,a);ball(g,.35,0,2.04,.05,c,1.2,.12,1.1)}if(type==='firehat'||type==='pith')ball(g,.36,0,2.025,-.05,c,1.26,.1,1.25);return}const visor=ball(g,.3,0,1.95,.13,transparent(a.color.getStyle()),1,.6,.66);box(g,.55,.1,.17,0,1.76,.19,c);if(type==='knight'){for(let i=-2;i<=2;i++)box(g,.025,.25,.02,i*.07,1.96,.336,mat('#354852'))}if(type==='spacehelmet'||type==='rockethelmet'){ring(g,.3,.035,0,1.98,.08,a,Math.PI/2);box(g,.15,.22,.18,-.34,1.94,0,a);box(g,.15,.22,.18,.34,1.94,0,a);if(type==='rockethelmet')for(const s of [-1,1])cyl(g,.04,.08,.32,s*.34,2.12,-.1,a)}if(type==='racinghelmet')box(g,.55,.045,.015,0,2.07,.334,a);}
-function headwear(item){const g=new THREE.Group(),k=item.kind,p=item.pattern,c=surface(item.color,fabricType(item)),a=surface(item.accent,['crown','tiara','icecrown','knight','viking'].includes(k)?'metal':fabricType(item));
+function headwear(item){if(['pumpkinhat','partyhat','fireworkcrown'].includes(item.kind))return holidayHat(item);const g=new THREE.Group(),k=item.kind,p=item.pattern,c=surface(item.color,fabricType(item)),a=surface(item.accent,['crown','tiara','icecrown','knight','viking'].includes(k)?'metal':fabricType(item));
  if(['cap','propeller','sharkcap','visorcap'].includes(k)){cap(g,c,a,k,p);g.position.y=.095;}
  else if(['beanie','earflap'].includes(k)){const o=mesh(g,new THREE.SphereGeometry(.31,24,16,0,Math.PI*2,0,Math.PI*.57),c,0,2.09,0);o.scale.y=1.2;box(g,.61,.12,.53,0,2.12,0,a);if(p==='pom')ball(g,.12,0,2.42,0,a);if(k==='earflap')for(const s of [-1,1]){box(g,.1,.28,.25,s*.31,1.92,0,c);line(g,[[s*.33,1.81,.05],[s*.36,1.6,.06]],.017,a)}}
  else if(k==='headband'){box(g,.575,.1,.5,0,2.03,0,c);box(g,.09,.11,.02,0,2.03,.265,a);line(g,[[.27,2.03,-.15],[.38,1.93,-.22],[.34,1.78,-.2]],.028,c)}
