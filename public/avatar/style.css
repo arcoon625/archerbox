@@ -21,12 +21,15 @@
 .avatarViews{flex-wrap:wrap;max-width:calc(100% - 28px)}
 
 #avatarEmoteToggle{color:#fff9ec;background:#365b45;font-weight:700;padding:7px 18px;cursor:pointer}
-#avatarEmotes{margin-top:12px;padding:12px;background:#1f3129;border:1px solid #425f4c;border-radius:12px;color:#e8f2de}
+#avatarEmotes{margin-bottom:16px;padding:12px;background:#1f3129;border:1px solid #425f4c;border-radius:12px;color:#e8f2de}
 #avatarEmotes header{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #avatarEmotes h2{margin:0;font-size:17px}
 #avatarEmotes h2 small{font-size:9px;color:#c5e88e;margin-left:4px;white-space:nowrap}
 #avatarEmoteStatus{margin:8px 0 10px;font-size:11px;color:#bcd2be;min-height:1.3em}
-#avatarEmoteButtons{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:5px}
+#avatarEmoteButtons{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:5px}
 #avatarEmotes button{border:1px solid #526d58;border-radius:7px;background:#324a3b;color:#eef3e7;font:inherit;font-size:11px;min-height:32px;padding:5px 8px;cursor:pointer}
 #avatarEmotes button:enabled:hover{background:#d1ee9a;color:#233526}
 #avatarEmotes button:disabled{opacity:.52;cursor:default}
+
+#avatarStage,#avatarEmotes{scroll-margin-top:90px}
+@media(max-width:520px){#avatarEmotes{margin:12px 0 0}#avatarStage,#avatarEmotes{scroll-margin-top:80px}}
