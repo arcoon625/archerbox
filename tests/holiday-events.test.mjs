@@ -12,7 +12,12 @@ test('holiday purchases follow Pacific dates and stay in the wardrobe after the 
   ['head-51',40,Date.UTC(2027,9,31,7),Date.UTC(2027,10,1,7)],
   ['head-52',25,Date.UTC(2027,5,25,7),Date.UTC(2027,5,26,7)],
   ['head-53',30,Date.UTC(2027,0,1,8),Date.UTC(2027,0,2,8)],
-  ['head-54',30,Date.UTC(2027,3,10,7),Date.UTC(2027,3,13,7)]
+  ['head-54',30,Date.UTC(2027,3,10,7),Date.UTC(2027,3,13,7)],
+  ['back-11',45,Date.UTC(2027,0,16,8),Date.UTC(2027,0,19,8)],
+  ['face-53',30,Date.UTC(2027,1,14,8),Date.UTC(2027,1,15,8)],
+  ['head-56',35,Date.UTC(2027,2,17,7),Date.UTC(2027,2,18,7)],
+  ['back-12',45,Date.UTC(2027,6,10,7),Date.UTC(2027,6,13,7)],
+  ['pet-54',50,Date.UTC(2027,8,22,7),Date.UTC(2027,8,25,7)]
  ];
  for(const [id,price,start,end] of windows){
   assert(itemById(id));

@@ -1,7 +1,7 @@
 import {connectMatch} from '../../multiplayer/client.js?v=fruitcrew1';
-import {readSavedLook} from '../../avatar/catalog.js?v=glitchdrop1';
+import {readSavedLook} from '../../avatar/catalog.js?v=emotes1';
 import {SAVE_KEY,LEGACY_SAVE_KEY,ISLANDS,PLACES,WEAPONS,FRUITS,STAT_NAMES,questReward,fruitDamage,moveDescription,freshGame,restoreGame,snapshot,maxHP,step,nearestPlace,target,acceptQuest,claimQuest,spendStat,buyWeapon,equipWeapon,buyFruit,eatFruit,travel,usePower,attack} from './rules.js?v=fruitcrew1';
-import {createWorld} from './scene.js?v=fruitcrew1';
+import {createWorld} from './scene.js?v=emotes1';
 import {createCoinRun} from '../../economy/wallet.js?v=rarecoins1';
 const $=id=>document.getElementById(id),coinRun=createCoinRun('fruit-seas');
 const together=/^[a-f0-9-]{36}$/.test(new URLSearchParams(location.search).get('room')||'');

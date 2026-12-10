@@ -1,4 +1,4 @@
-import {holidayForItem,holidayOffer} from '../events/holidays.js?v=holidays1';
+import {holidayForItem,holidayOffer} from '../events/holidays.js?v=emotes1';
 // Every reward is earned by playing. Avatar items and Ranger Supply purchases share one wallet.
 export const REWARDS=[
  ['gridiron-dream-team','Build an NFL Dream Team','win','CPU game won','Win a four-drive football game with your card lineup.',20],

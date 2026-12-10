@@ -4,7 +4,7 @@ const copy={
  'anniversary':'Earn double player XP in every game.',
  'pull-day':'Every NFL Dream Team pack includes a 99 OVR player. Every Creature Vault pack includes a Legendary Prism.'
 };
-const symbols={'new-year':'✷','spring-bloom':'❀',anniversary:'2×','pull-day':'✦',halloween:'◉',winter:'❄'};
+const symbols={'new-year':'✷','snow-day':'❄',valentine:'♥','lucky-day':'♧','summer-splash':'☀','harvest-fest':'❧','spring-bloom':'❀',anniversary:'2×','pull-day':'✦',halloween:'◉',winter:'❄'};
 const escape=text=>String(text).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 
 export function initEvents(root){

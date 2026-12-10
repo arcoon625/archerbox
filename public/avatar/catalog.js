@@ -319,9 +319,25 @@ Shark Tooth Necklace|sharktooth|e9dcc2|6e4936|braided cord
 Black Bow Tie|bowtie|222733|424a58|satin
 Championship Medal|medal|e3b24f|982f44|basketball football baseball skiing`
 };
-import {holidayItems} from '../events/holidays.js?v=holidays1';
+import {holidayItems} from '../events/holidays.js?v=emotes1';
 export const ITEMS=Object.fromEntries(CATEGORIES.map(c=>[c.id,rows[c.id].split('\n').map((line,i)=>{const [name,kind,color,accent,pattern]=line.split('|');return {id:c.id+'-'+String(i+1).padStart(2,'0'),category:c.id,name,kind,color:'#'+color,accent:'#'+accent,pattern,index:i}})]));
-for(const item of [...holidayItems].sort((a,b)=>a.id.localeCompare(b.id)))ITEMS[item.category].push({...item,index:ITEMS[item.category].length});
+const newStyles={
+ head:'head-55|Midnight Bucket Hat|bucket|334255|ad83cc|woven trim',
+ face:'face-52|Mint Aviators|aviator|b7c6be|539882|polarized green',
+ shirt:'shirt-52|Teal Track Jacket|track|237d7c|e9ba78|zip',
+ bottom:'bottom-51|Stonewash Jeans|jeans|93a7c3|d7c798|denim',
+ shoes:'shoes-53|Sunset High-Tops|retrohigh|e96955|f6d687|retro basketball',
+ pet:'pet-53|Marshmallow Hamster|hamster|e5d3bf|faf2e4|cream coat',
+ back:'back-10|Copper Comet Jetpack|jetpack|b5724d|61e8d3|turbo',
+ neck:'neck-05|Silver Chain|chain|cbdce1|9aafb7|linked silver'
+};
+const everydayItems=Object.entries(newStyles).map(([category,style])=>{
+ const [id,name,kind,color,accent,pattern]=style.split('|');
+ return {id,category,name,kind,color:'#'+color,accent:'#'+accent,pattern};
+});
+for(const item of [...everydayItems,...holidayItems].sort((a,b)=>a.id.localeCompare(b.id))){
+ ITEMS[item.category].push({...item,index:ITEMS[item.category].length});
+}
 export const ALL_ITEMS=CATEGORIES.flatMap(c=>ITEMS[c.id]);
 const byId=new Map(ALL_ITEMS.map(i=>[i.id,i]));
 export const SKIN_TONES=['#f1d3b2','#e4b78c','#c78d62','#a26b4a','#79523f','#563d34','#c3d8cb','#b8c8e3'];

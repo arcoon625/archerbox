@@ -19,7 +19,19 @@ function ring(group,r,t,mat,y){
 }
 export function holidayHat(item){
  const g=new THREE.Group(),cloth=surface(item.color,'cotton'),detail=surface(item.accent,'metal');
- if(item.kind==='pumpkinhat'){
+ if(item.kind==='cloverhat'){
+  const band=surface('#213129','leather'),leaf=surface('#9add72','metal');
+  oval(g,cloth,[0,2.125,0],[.384,.05,.325]);
+  mesh(g,new THREE.CylinderGeometry(.271,.247,.31,36),cloth,[0,2.31,0]).scale.z=.87;
+  mesh(g,new THREE.CylinderGeometry(.254,.25,.058,32),band,[0,2.18,0]).scale.z=.88;
+  mesh(g,new THREE.BoxGeometry(.092,.068,.018),detail,[0,2.18,.23]);
+  mesh(g,new THREE.BoxGeometry(.065,.039,.02),band,[0,2.18,.239]);
+  for(const [i,[x,y]] of [[-.04,0],[0,.034],[.04,0],[0,-.034]].entries()){
+   const petal=oval(g,leaf,[.104+x,2.314+y,.224],[.037,.026,.012]);
+   petal.rotation.z=i*Math.PI/2;
+  }
+  mesh(g,new THREE.CylinderGeometry(.006,.008,.07,9),leaf,[.086,2.262,.231]).rotation.z=-.57;
+ }else if(item.kind==='pumpkinhat'){
   for(let i=0;i<9;i++){
    const a=i*Math.PI*2/9;
    const lobe=oval(g,cloth,[Math.sin(a)*.17,2.28,Math.cos(a)*.153],[.18,.24,.158]);

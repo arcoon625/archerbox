@@ -1,4 +1,4 @@
-import {restoreWallet,award,purchase,canWear,priceOf} from './rules.js?v=holidays1';
+import {restoreWallet,award,purchase,canWear,priceOf} from './rules.js?v=emotes1';
 import {recordPlay,recordProgress} from '../charts/client.js?v=gridiron1';
 export {canWear,priceOf};
 export const WALLET_KEY='archerbox-coins-v1';

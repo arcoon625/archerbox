@@ -81,7 +81,9 @@ function fineCoat(group,color,regions) {
 
 export function mammal(group,item) {
  const kind=item.kind,design=mammals[kind];
- const fur=surface(design.fur,'fur'),mark=surface(design.mark,'fur'),light=surface(design.light,'fur');
+ const harvest=item.pattern==='autumn leaves';
+ const coat=harvest?item.color:design.fur;
+ const fur=surface(coat,'fur'),mark=surface(design.mark,'fur'),light=surface(harvest?item.accent:design.light,'fur');
  const nose=surface(kind==='rabbit'?'#ac797b':'#312727','skin',{roughness:.31});
  const earTone=surface(kind==='rabbit'||kind==='cat'?'#cda3a4':design.mark,'skin');
  const h=design.leg, y=h+.155, headY=h+(kind==='unicorn'?.32:.225), z=design.length*.74;
@@ -124,7 +126,13 @@ export function mammal(group,item) {
  else if(kind==='fox')sweep(tail,[fur,light],[[0,0,0,.067],[0,-.025,-.14,.095],[.018,-.057,-.29,.105],[.065,-.013,-.42,.067],[.103,.029,-.49,.003]],{bands:t=>Number(t>.69)});
  else if(kind==='rabbit')oval(tail,light,[0,0,-.06],[.062,.067,.064]);
  else sweep(tail,kind==='unicorn'?mark:fur,[[0,0,0,.042],[0,.07,-.12,.046],[.043,.13,-.22,.039],[.074,.18,-.26,.029],[.117,.16,-.33,.003]]);
- if(kind!=='unicorn')fineCoat(group,design.fur,[
+ if(harvest){
+  const scarf=surface('#80344a','cotton');
+  sweep(group,scarf,[[0,y+.052,z+.114,.022],[.106,y+.065,z+.042,.024],[.111,y+.083,z-.065,.022],[0,y+.099,z-.126,.021],[-.111,y+.077,z-.06,.021],[-.097,y+.063,z+.037,.021],[0,y+.052,z+.114,.024]]);
+  oval(group,scarf,[.068,y-.018,z+.114],[.029,.086,.022],.32);
+  oval(group,surface('#e8a54e','cotton'),[.067,y-.033,z+.137],[.012,.032,.004],.43);
+ }
+ if(kind!=='unicorn')fineCoat(group,coat,[
   [[0,y,-.07],[.147,.138,design.length],375],
   [[0,headY,z],[design.head,design.head*.92,design.head*.88],170]
  ]);
@@ -212,4 +220,24 @@ export function reptile(group,item) {
   return;
  }
  group.userData.petAnimate=time=>{tail.rotation.y=Math.sin(time*2)*.13;};
+}
+
+export function hamster(group,item){
+ const fur=surface(item.color,'fur'),cheeks=surface(item.accent,'fur'),pink=surface('#bd837f','skin');
+ oval(group,fur,[0,.191,-.027],[.159,.177,.176]);
+ oval(group,cheeks,[0,.153,.068],[.134,.137,.092]);
+ const head=new THREE.Group();head.position.set(0,.301,.093);group.add(head);
+ oval(head,fur,[0,.008,0],[.153,.118,.124]);
+ for(const side of sides){
+  oval(head,fur,[side*.102,.092,-.033],[.055,.048,.036]);
+  oval(head,pink,[side*.103,.094,-.003],[.037,.031,.014]);
+  oval(head,cheeks,[side*.069,-.036,.084],[.074,.054,.06]);
+  eye(head,[side*.083,.028,.097],.019,'#594232',side*.26);
+  oval(group,pink,[side*.095,.033,.051],[.052,.027,.058]);
+  oval(group,fur,[side*.11,.128,.106],[.037,.059,.035],side*.28);
+  oval(group,pink,[side*.098,.087,.129],[.028,.026,.033]);
+ }
+ oval(head,pink,[0,-.027,.127],[.023,.015,.016]);
+ oval(group,fur,[0,.085,-.177],[.036,.029,.055]);
+ group.userData.petAnimate=t=>{head.rotation.y=Math.sin(t*2.3)*.17;head.rotation.x=Math.sin(t*3.5)*.06;};
 }

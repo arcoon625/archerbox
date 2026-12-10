@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createEmotePlayer,EMOTES} from '../public/avatar/emotes.js';
 import * as THREE from '../public/vendor/three.module.js';
 import {buildAvatar,itemPreview,disposeAvatar} from '../public/avatar/models.js';
 import {DEFAULT_LOOK,SKIN_TONES,EXPRESSIONS,itemById} from '../public/avatar/catalog.js';
@@ -25,3 +26,31 @@ for(const id of ['head-01','head-02','face-01','shirt-01','bottom-01','shoes-01'
 }
 const hair=itemPreview(itemById('head-03'));assert(hair.getObjectByName('Sculpted hair lock'));assert(!hair.getObjectByName('1000 fine swept strands'));disposeAvatar(hair);
 console.log('Avatar style passed: all skin tones and expressions, rounded proportions, smooth faces, blink/run rig, hand equipment mounts, detailed wearable materials, finite geometry, render budget and disposal.');
+
+const dancer=buildAvatar({...DEFAULT_LOOK,shirt:'shirt-51'});
+const emotes=createEmotePlayer(dancer);
+assert.equal(EMOTES.length,15);
+assert.equal(new Set(EMOTES.map(emote=>emote.id)).size,15);
+const {rig,arms,elbows,legs,headRig}=dancer.userData;
+const transforms=()=>[...rig.position,...[rig,...arms,...elbows,...legs,headRig].flatMap(part=>[part.rotation.x,part.rotation.y,part.rotation.z])];
+const poses=new Set();
+for(const {id,duration} of EMOTES){
+ assert(emotes.play(id,0));
+ assert(emotes.update(duration*.48));
+ const pose=transforms();
+ assert(pose.every(Number.isFinite));
+ assert(pose.some(value=>Math.abs(value)>.01));
+ poses.add(pose.join(','));
+ assert(!emotes.update(duration));
+ assert(transforms().every(value=>value===0));
+}
+assert.equal(poses.size,15,'each emote has its own motion');
+assert(emotes.play('take-l',0)&&emotes.update(1));
+const sign=dancer.getObjectByName('Foam L sign');
+assert(sign?.visible);
+assert(emotes.play('wave',1)&&emotes.update(1.5));
+assert(!sign.visible,'changing emotes clears the prop');
+emotes.stop();
+assert(transforms().every(value=>value===0));
+assert(!emotes.play('unknown',0));
+disposeAvatar(dancer);

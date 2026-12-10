@@ -101,6 +101,18 @@ function makeWings(root,item) {
     else crystalWing(wing,item,base);
   }
   casePanel(root,trim,[.33,.35,.13],[0,1.37,-.235]);
+  if(item.pattern==='snowflake'){
+    const ice=surface(item.accent,'metal',{roughness:.33});
+    for(let i=0;i<6;i++){
+      const a=i*Math.PI/3,tip=[Math.cos(a)*.19,1.37+Math.sin(a)*.19,-.326];
+      rib(root,ice,[[0,1.37,-.326],tip],.013);
+      for(const side of [-1,1]){
+        const branch=[tip[0]*.66,1.37+(tip[1]-1.37)*.66,-.326];
+        rib(root,ice,[branch,[branch[0]+Math.cos(a+side*.87)*.065,branch[1]+Math.sin(a+side*.87)*.065,-.326]],.009);
+      }
+    }
+    piece(root,new THREE.OctahedronGeometry(.05),ice,0,1.37,-.328);
+  }
   root.userData.animate=time=>{
     for(const {wing,side} of hinges) wing.rotation.y=side*(.11+Math.sin(time*1.9)*.08);
   };
@@ -138,11 +150,40 @@ function makeJetpack(root,item) {
   root.userData.animate=time=>{light.emissiveIntensity=.72+Math.sin(time*4)*.23;};
 }
 
+function makeSurfboard(root,item){
+  const board=new THREE.Group();
+  board.position.set(0,1.25,-.32);
+  board.rotation.z=-.32;
+  root.add(board);
+  const lacquer=surface(item.color,'polymer',{roughness:.28});
+  const foam=surface(item.accent,'polymer'),cream=surface('#fff1ca','polymer');
+  const shape=new THREE.Shape();
+  shape.moveTo(0,.87);
+  shape.bezierCurveTo(.39,.67,.28,-.39,.16,-.64);
+  shape.quadraticCurveTo(0,-.81,-.16,-.64);
+  shape.bezierCurveTo(-.28,-.39,-.39,.63,0,.87);
+  plate(board,shape,lacquer,.055,0,0,-.032);
+  const sun=piece(board,new THREE.CircleGeometry(.124,32),cream,0,.34,-.043);
+  sun.rotation.y=Math.PI;
+  for(let row=0;row<3;row++){
+    const y=.12-row*.10;
+    rib(board,foam,[[-.212,y-.026,-.045],[-.096,y+.014,-.047],[.074,y-.024,-.047],[.211,y+.016,-.045]],.016);
+  }
+  const fin=new THREE.Shape();
+  fin.moveTo(-.55,0);fin.quadraticCurveTo(-.48,.12,-.36,.13);fin.lineTo(-.26,0);fin.closePath();
+  const part=plate(board,fin,foam,.028,.016,0,-.024);
+  part.rotation.set(0,-Math.PI/2,Math.PI/2);
+  const straps=surface('#2c5055','rubber');
+  for(const y of [1.02,1.47])casePanel(root,straps,[.37,.06,.15],[0,y,-.236]);
+  root.userData.animate=()=>{};
+}
+
 export function makeBackGear(item) {
   const root=new THREE.Group();
   root.name=item.name;
   root.userData.item=item.id;
   if(item.kind==='jetpack') makeJetpack(root,item);
+  else if(item.kind==='surfboard') makeSurfboard(root,item);
   else if(item.kind==='shadowcape') attachShadowCape(root,item);
   else makeWings(root,item);
   return root;
