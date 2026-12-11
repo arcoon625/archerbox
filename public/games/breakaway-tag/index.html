@@ -5,11 +5,11 @@
  <meta name="viewport" content="width=device-width,initial-scale=1">
  <meta name="theme-color" content="#101b2c">
  <title>Breakaway Tag · Archerbox</title>
- <link rel="stylesheet" href="./style.css?v=breakaway1">
+ <link rel="stylesheet" href="./style.css?v=taglobby1">
 </head>
 <body>
  <main>
-  <canvas id="world" tabindex="0" aria-label="Breakaway Tag field. Move with WASD or arrows. J jukes as a runner. T tags a nearby runner as a tagger."></canvas>
+  <canvas id="world" tabindex="0" aria-label="Breakaway Tag field. Move with WASD or arrows. Hold J to chain jukes. E uses your equipped ability. T tags a nearby runner."></canvas>
   <div class="vignette"></div>
   <header class="header">
    <div class="brand"><span aria-hidden="true">↗</span><h1>Breakaway <em>Tag</em></h1></div>
@@ -24,14 +24,35 @@
    </div>
   </header>
   <section id="setup" class="panel setup" aria-labelledby="setup-title">
-   <p class="eyebrow">Archerbox field games</p>
-   <h2 id="setup-title">Breakaway <em>Tag</em></h2>
-   <p>Cross the field before the taggers catch you. If they do, switch sides and chase the remaining runners.</p>
-   <div class="quick-rules"><span><b>17</b> runners</span><span><b>2</b> starting taggers</span></div>
-   <label for="lead">Choose the lead tagger</label>
-   <select id="lead"></select>
-   <button id="start" type="button" class="primary">Start match <span>↗</span></button>
-   <p class="small">You play with 18 computer players.</p>
+   <header class="lobby-heading">
+    <div><p class="eyebrow">Breakaway Tag</p><h2 id="setup-title">Training <em>Lobby</em></h2></div>
+    <span id="lobby-balance" class="lobby-balance" aria-label="Your Archcoins"></span>
+   </header>
+   <nav class="lobby-nav" aria-label="Training lobby">
+    <button type="button" data-lobby-tab="play" aria-pressed="true">Play</button>
+    <button type="button" data-lobby-tab="shop" aria-pressed="false">Ability Shop</button>
+    <button type="button" data-lobby-tab="chests" aria-pressed="false">Chests</button>
+   </nav>
+   <p id="lobby-status" class="lobby-status" role="status"></p>
+   <div data-lobby-pane="play">
+    <p>Get to the far safe zone. If you’re tagged, join the chase.</p>
+    <div class="quick-rules"><span><b>17</b> runners</span><span><b>2</b> starting taggers</span></div>
+    <div class="loadout">
+     <div><strong id="selected-ability">No ability equipped</strong><small id="selected-description"></small></div>
+     <button type="button" id="unequip-ability" hidden>Unequip</button>
+    </div>
+    <label for="lead">Choose the lead tagger</label>
+    <select id="lead"></select>
+    <button id="start" type="button" class="primary">Start match <span>↗</span></button>
+   </div>
+   <div data-lobby-pane="shop" hidden>
+    <p class="lobby-help">Buy abilities with Archcoins and equip one before a match. Active abilities can be used once per crossing.</p>
+    <div id="ability-shop" class="ability-shop"></div>
+   </div>
+   <div data-lobby-pane="chests" hidden>
+    <p class="lobby-help">Your safe crossings unlock more chests. Open each one once.</p>
+    <div id="chest-list" class="chest-list"></div>
+   </div>
   </section>
   <section id="prompt" class="panel prompt" hidden aria-labelledby="prompt-title">
    <p id="prompt-label" class="eyebrow"></p>
@@ -53,8 +74,10 @@
    <div id="role" class="role"><strong id="role-title">Runner</strong><span id="role-note">Cross to the far safe zone.</span></div>
    <div id="stick" class="stick" aria-label="Movement joystick"><i></i></div>
    <div class="actions">
+    <span id="ability-state" class="ability-state" hidden></span>
+    <button id="ability" type="button" class="move-action ability-action" hidden><kbd>E</kbd> <span>Ability</span></button>
     <div class="movement"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd><small>Move</small></div>
-    <button id="juke" type="button" class="move-action"><kbd>J</kbd> <span>Spin juke</span><i></i></button>
+    <button id="juke" type="button" class="move-action"><kbd>J</kbd> <span>Spin juke</span></button>
     <button id="tag" type="button" class="move-action tag-action" hidden><kbd>T</kbd> <span>Tag</span><i></i></button>
    </div>
   </footer>
@@ -64,16 +87,16 @@
    <p id="end-note"></p>
    <div class="quick-rules"><span><b id="my-crossings">0</b> crossings</span><span><b id="my-tags">0</b> tags</span></div>
    <button id="replay" type="button" class="primary">Play again <span>↗</span></button>
-   <button id="change-lead" type="button" class="secondary">Change lead tagger</button>
+   <button id="change-lead" type="button" class="secondary">Training Lobby</button>
   </section>
   <section id="paused" class="panel paused" hidden aria-labelledby="paused-title">
    <h2 id="paused-title">Paused</h2>
    <button id="resume" type="button" class="primary">Keep playing <span>↗</span></button>
-   <button id="restart" type="button" class="secondary">Back to setup</button>
+   <button id="restart" type="button" class="secondary">Training Lobby</button>
   </section>
   <p id="error" class="panel error" hidden>Breakaway Tag needs a browser with 3D graphics enabled.</p>
  </main>
  <script type="module" src="../../bridge.js"></script>
- <script type="module" src="./game.js?v=breakaway1"></script>
+ <script type="module" src="./game.js?v=taglobby1"></script>
 </body>
 </html>

@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {FIELD,callRunner,chooseCrossing,createGame,tick} from '../public/games/breakaway-tag/rules.js';
+import {ABILITIES,CHESTS} from '../public/games/breakaway-tag/abilities.js';
+import {buyAbility,equipAbility,equippedAbility,openChest,ownsAbility} from '../public/games/breakaway-tag/locker.js';
+import {award,restoreWallet} from '../public/economy/rules.js';
+import {transactWallet} from '../public/economy/wallet.js';
+import {FIELD,canUseAbility,callRunner,chooseCrossing,createGame,tick} from '../public/games/breakaway-tag/rules.js';
 
 function start(g,choice,id){
  assert(callRunner(g,id));
@@ -78,19 +82,30 @@ test('T requires touch range and never tags a waiting or safe runner',()=>{
  assert(!waiting.tagger);
 });
 
-test('the J spin evades a close tag, then a tagged runner can tag for the other team',()=>{
+test('J spins chain with no cooldown and still leave a window for a close tag',()=>{
  const g=createGame(1,()=>.2);
  start(g,'chicken',0);
  const [player,tagger]=g.actors;
  Object.assign(player,{x:0,z:0});
  Object.assign(tagger,{x:0,z:.7});
  runStep(g,{juke:true});
- assert(player.juke>0&&player.jukeCooldown>0);
+ assert(player.juke>0&&player.jukeCooldown===0);
  assert(!player.tagger);
- player.juke=0;
+ for(const chaser of g.actors.filter(actor=>actor.tagger))chaser.stun=3;
  runStep(g,{juke:true});
- assert.equal(player.juke,0,'juke cannot be repeated during cooldown');
- assert(player.tagger);
+ assert(player.jukeQueued,'pressing J during a spin buffers another one');
+ let restarted=false;
+ for(let step=0;step<46;step++){
+  const before=player.juke;
+  runStep(g);
+  if(player.juke>before)restarted=true;
+ }
+ assert(restarted&&player.juke>0,'the next spin begins without cooling down');
+ player.juke=.06;
+ tagger.stun=tagger.tagCooldown=0;
+ Object.assign(tagger,{x:0,z:.7});
+ runStep(g,{juke:true});
+ assert(player.tagger,'a chaser can still land a well-timed tag');
  assert.equal(tagger.tags,1);
  player.stun=0;
  const other=g.actors[3];
@@ -136,4 +151,111 @@ test('forward aims at the opposite end and right stays on the camera’s right a
   assert((player.z-z)*direction>0);
   player.status='waiting';
  }
+});
+
+function runnerGame(id){
+ const g=createGame(1,()=>.2,id);
+ start(g,'hero',0);
+ for(const tagger of g.actors.filter(p=>p.tagger))Object.assign(tagger,{x:16,z:13});
+ return g;
+}
+test('runner abilities activate once per crossing and their effects expire',()=>{
+ const ghost=runnerGame('invisibility');
+ assert(canUseAbility(ghost));
+ Object.assign(ghost.actors[0],{x:0,z:0});
+ const tagger=ghost.actors[1];Object.assign(tagger,{x:0,z:.55});
+ runStep(ghost,{ability:true});
+ assert(ghost.effects.ghost>3.9);
+ assert(!canUseAbility(ghost));
+ assert.equal(tagger.z,.55,'taggers lose track of an invisible runner');
+ assert(!ghost.actors[0].tagger);
+ ghost.effects.ghost=.001;
+ runStep(ghost,{ability:true});
+ assert(ghost.actors[0].tagger,'the tagger can see the runner after the ability wears off');
+
+ const freeze=runnerGame('freeze-tag');
+ runStep(freeze,{ability:true});
+ assert(canUseAbility(freeze),'missing does not spend the charge');
+ Object.assign(freeze.actors[1],{x:freeze.actors[0].x,z:freeze.actors[0].z+4});
+ runStep(freeze,{ability:true});
+ assert(freeze.actors[1].freeze>=1.99);
+ assert.equal(freeze.actors[2].freeze,0);
+ const all=runnerGame('time-freeze');
+ runStep(all,{ability:true});
+ assert(all.actors.filter(actor=>actor.tagger).every(actor=>actor.freeze>=2.99));
+
+ const phase=runnerGame('phase-run');
+ Object.assign(phase.actors[0],{x:0,z:0});
+ Object.assign(phase.actors[1],{x:0,z:.6,reach:.18});
+ runStep(phase,{ability:true});
+ assert(phase.effects.phase>2);
+ assert(!phase.actors[0].tagger);
+ assert.equal(runnerGame('overtime').timer,17);
+ assert.equal(runnerGame('spin-shoes').actors[0].spinDuration,.32);
+});
+test('one and two shields block separate tags before a runner is converted',()=>{
+ for(const [id,charges] of [['tag-shield',1],['double-shield',2]]){
+  const g=runnerGame(id),[player,tagger]=g.actors;
+  Object.assign(player,{x:0,z:0});
+  for(let count=charges;count>0;count--){
+   Object.assign(tagger,{x:0,z:.6,tagCooldown:0,reach:0});
+   runStep(g);
+   assert(!player.tagger);assert.equal(g.effects.shield,count-1);
+   assert.equal(tagger.tags,0);assert(g.effects.guard>0);
+   runStep(g);assert.equal(g.effects.shield,count-1,'contact during the grace window is ignored');
+   g.effects.guard=0;
+  }
+  tagger.tagCooldown=0;
+  runStep(g);assert(player.tagger);
+ }
+});
+test('the movement and tagger equipment changes the move it describes',()=>{
+ const base=runnerGame(),step=runnerGame('quick-step'),sprint=runnerGame('long-sprint');
+ for(const g of [base,step,sprint])runStep(g,{z:-1,ability:true});
+ assert(sprint.actors[0].moving>step.actors[0].moving&&step.actors[0].moving>base.actors[0].moving);
+ const dash=runnerGame('side-dash'),x=dash.actors[0].x;
+ runStep(dash,{x:1,ability:true});assert(dash.actors[0].x<x-3.9);
+ const surge=runnerGame('late-surge');surge.timer=4.99;runStep(surge,{z:-1});assert(surge.actors[0].moving>10);
+ const head=runnerGame('head-start');assert(Math.abs(head.actors[0].z-runnerGame().actors[0].z-1.5)<1e-8);
+ const lives=['long-reach','tag-rush'];
+ for(const id of lives){
+  const g=createGame(0,()=>.2,id);start(g,'chicken',1);
+  const [me,runner,cpu]=g.actors;
+  Object.assign(me,{x:0,z:0});Object.assign(runner,{x:id==='long-reach'?1.81:.6,z:0});
+  cpu.stun=2;
+  runStep(g,{tag:true});assert(runner.tagger);
+  if(id==='tag-rush'){runStep(g,{z:-1});assert(me.moving>10);}
+ }
+});
+test('all 15 abilities use ascending prices and the shared wallet persists unlocks and loadouts',async()=>{
+ assert.equal(ABILITIES.length,15);
+ assert.equal(new Set(ABILITIES.map(a=>a.id)).size,15);
+ ABILITIES.forEach((ability,index)=>{if(index)assert(ability.price>ABILITIES[index-1].price);});
+ assert.equal(CHESTS.length,3);
+ const wallet=restoreWallet({version:1,balance:100,earned:100,spent:0});
+ assert(!equipAbility(wallet,'invisibility').ok);
+ const starter=openChest(wallet,'bronze',()=>0);
+ assert.equal(starter.ability.id,'quick-step');assert.equal(equippedAbility(wallet).id,'quick-step');
+ assert.equal(openChest(wallet,'bronze').reason,'opened');
+ assert.equal(openChest(wallet,'silver').reason,'locked');
+ award(wallet,{game:'breakaway-tag',event:'cross',run:'first',progress:12});
+ assert.equal(openChest(wallet,'silver',()=>0).ability.id,'late-surge');
+ assert.equal(equippedAbility(wallet).id,'quick-step');
+ assert.equal(openChest(wallet,'gold').reason,'locked');
+ assert(buyAbility(wallet,'invisibility').ok);
+ assert.equal(wallet.balance,48);
+ assert(buyAbility(wallet,'invisibility').ok);assert.equal(wallet.balance,48);
+ assert.equal(buyAbility(wallet,'time-freeze').reason,'insufficient');
+ const restored=restoreWallet(JSON.parse(JSON.stringify(wallet)));
+ assert.equal(equippedAbility(restored).id,'invisibility');
+ assert(ownsAbility(restored,'quick-step'));
+ assert.equal(openChest(restored,'silver').reason,'opened');
+ assert(equipAbility(restored,null).ok);assert.equal(equippedAbility(restored),null);
+ award(restored,{game:'breakaway-tag',event:'cross',run:'first',progress:40});
+ assert.equal(openChest(restored,'gold',()=>0).ability.id,'overtime');
+
+ const records=new Map(),storage={getItem:k=>records.get(k),setItem:(k,v)=>records.set(k,v)};
+ const options={storage,locks:null,notify:()=>{}};
+ const both=await Promise.all([0,1].map(()=>transactWallet(w=>openChest(w,'bronze',()=>.5),options)));
+ assert.equal(both.filter(r=>r.ok).length,1,'two chest opens cannot award two abilities');
 });

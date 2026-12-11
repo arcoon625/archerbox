@@ -100,3 +100,60 @@ kbd{display:inline-block;border:1px solid #c5e0eb54;border-radius:4px;padding:2p
  .callout{top:64px}
  .prompt,.end{padding:16px}
 }
+
+.setup{max-height:calc(100% - 76px);overflow:auto;scrollbar-color:#617f85 #132136}
+.setup[data-panel=play]{width:min(440px,calc(100% - 24px));bottom:clamp(12px,5vh,34px)}
+.setup[data-panel=shop],.setup[data-panel=chests]{
+ width:min(940px,calc(100% - 24px));left:50%;transform:translateX(-50%);bottom:16px;
+}
+.lobby-heading{display:flex;align-items:start;justify-content:space-between;gap:10px}
+.lobby-heading h2{font-size:clamp(1.75rem,4.9vw,3rem)}
+.lobby-heading .eyebrow{font-size:.65rem;margin-bottom:5px}
+.lobby-balance{display:block;border:1px solid #dbc66a63;border-radius:18px;padding:5px 9px;background:#3a3227;color:#fff0ae;font-size:.72rem;font-weight:800;white-space:nowrap}
+.lobby-nav{display:flex;gap:6px;margin-top:15px}
+.lobby-nav button{min-height:36px;padding:6px 12px;font-size:.81rem}
+.lobby-nav [aria-pressed=true]{background:var(--lime);color:#162b22;border-color:var(--lime)}
+.panel .lobby-status:not(:empty){margin-top:9px;color:var(--lime);font-size:.82rem}
+.lobby-status:empty{display:none}
+.loadout{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;margin-bottom:12px;background:#0c1728;border:1px solid var(--line);border-radius:8px}
+.loadout small{display:block;color:var(--muted);font-size:.72rem}
+.loadout button{font-size:.72rem;min-height:32px}
+.lobby-help{font-size:.82rem;margin-bottom:10px}
+.ability-shop,.chest-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.ability-card,.chest-card{
+ display:grid;grid-template-columns:39px 1fr;align-items:start;gap:8px;
+ padding:10px;background:#1a2a3e;border:1px solid var(--line);border-radius:9px;
+}
+:is(.ability-card,.chest-card)[data-tier=Bronze]{--trim:#f2ac75;--case:#684331}
+:is(.ability-card,.chest-card)[data-tier=Silver]{--trim:#c1e7f8;--case:#405e74}
+:is(.ability-card,.chest-card)[data-tier=Gold]{--trim:#ffe698;--case:#79602b}
+.ability-card h3,.chest-card h3{font-size:.93rem;margin:2px 0 0}
+.ability-card p:not(.eyebrow),.chest-card p:not(.eyebrow){font-size:.76rem;margin:4px 0 0}
+.ability-card button,.chest-card button{grid-column:1/-1;min-height:32px;padding:6px 8px;font-size:.76rem;color:var(--trim);border-color:color-mix(in srgb,var(--trim) 36%,transparent)}
+.item-tier{color:var(--trim);font-size:.61rem;line-height:1.2;font-weight:800;text-transform:uppercase;letter-spacing:.045em}
+.ability-icon{display:grid;place-items:center;width:38px;height:39px;border:1px solid var(--trim);background:var(--case);color:var(--trim);border-radius:9px;font-size:1.35rem}
+.chest-card{grid-template-columns:1fr;grid-template-rows:auto auto 1fr auto;justify-items:stretch;text-align:center}
+.chest-art{position:relative;width:80px;height:58px;margin:5px auto;border:2px solid var(--trim);border-radius:15px 15px 7px 7px;
+ background:linear-gradient(180deg,#ffffff23 0 38%,var(--trim) 38% 43%,#0004 43% 100%),var(--case);box-shadow:inset 0 -6px #0003,0 6px 16px #050d18}
+.chest-art:before,.chest-art:after{content:'';position:absolute;inset:0 auto 0 12px;width:7px;background:var(--trim);opacity:.8}
+.chest-art:after{left:auto;right:12px}
+.chest-art i{position:absolute;top:22px;left:32px;width:13px;height:16px;border-radius:3px;background:var(--trim);border:1px solid var(--case)}
+.chest-progress{display:grid;gap:4px;color:var(--muted);font-size:.72rem}
+.chest-progress progress{width:100%;height:7px;accent-color:var(--trim)}
+.chest-card button{grid-row:4}
+.ability-state{max-width:110px;font-size:.7rem;font-weight:750;color:#b9ebf7}
+.ability-action{background:#234964;border-color:#70c4f775}
+@media(max-width:680px){
+ .ability-shop,.chest-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .lobby-heading{align-items:center}
+ .ability-state{max-width:82px}
+}
+@media(max-width:420px){
+ .ability-shop,.chest-list{grid-template-columns:1fr}
+ .chest-card{grid-template-columns:93px 1fr;grid-template-rows:auto auto auto;text-align:left;align-items:center}
+ .chest-art{grid-row:1/4}
+ .chest-card button{grid-column:2;grid-row:3}
+ .actions{gap:5px}
+ .ability-state{position:absolute;right:4px;bottom:100%;max-width:none;padding:5px 8px;margin-bottom:5px;background:#142a41;border:1px solid var(--line);border-radius:6px}
+ .ability-action{white-space:normal;max-width:98px}
+}

@@ -1,12 +1,19 @@
+import {abilityById} from './abilities.js?v=taglobby1';
+
 export const FIELD={halfWidth:17,line:23,end:29};
 export const NAMES=['You','Volt','Blaze','Axel','Echo','Nova','Jett','Maya','Dash','Reed','Skye','Kai','Ivy','Zane','Remy','Luna','Scout','Rory','Piper'];
-export const JUKE_COOLDOWN=2.8;
+const BOT_JUKE_COOLDOWN=2.8;
+const SPIN_DURATION=.46;
 export const TAG_COOLDOWN=.64;
 const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const runners=g=>g.actors.filter(p=>!p.tagger);
 const taggers=g=>g.actors.filter(p=>p.tagger);
 const activeRunners=g=>runners(g).filter(p=>p.status==='running');
+const hidden=(g,p)=>p.id===0&&g.effects.ghost>0;
+const dodging=p=>p.juke>p.spinDuration*.37;
+const shielded=(g,p)=>p.id===0&&(g.effects.phase>0||g.effects.guard>0);
+const freshEffects=()=>({used:false,boost:0,ghost:0,phase:0,shield:0,guard:0});
 
 function lineup(g){
  const lane=runners(g);
@@ -27,19 +34,21 @@ function lineup(g){
   p.status='tagger';
  });
  for(const p of g.actors){
-  p.juke=p.jukeCooldown=p.reach=p.tagCooldown=p.stun=p.moving=0;
+  p.juke=p.jukeCooldown=p.reach=p.tagCooldown=p.stun=p.freeze=p.moving=0;
+  p.jukeQueued=false;
  }
 }
 
-export function createGame(lead=1,random=Math.random){
+export function createGame(lead=1,random=Math.random,abilityId=null){
+ const ability=abilityById(abilityId);
  if(!Number.isInteger(lead)||!NAMES[lead])lead=1;
  const second=lead===2?1:2;
  const g={
   actors:NAMES.map((name,id)=>({
    id,name,tagger:id===lead||id===second,tags:0,crossings:0,
-   speed:6.8+random()*1.1,boldness:random(),stride:0
+   speed:6.8+random()*1.1,boldness:random(),stride:0,spinDuration:id===0?ability?.spinDuration||SPIN_DURATION:SPIN_DURATION
   })),
-  random,lead,round:1,direction:1,phase:'pick',timer:.85,
+  random,lead,ability,effects:freshEffects(),round:1,direction:1,phase:'pick',timer:.85,
   called:null,choice:null,winner:null,status:'',firstCall:true
  };
  lineup(g);
@@ -66,8 +75,17 @@ function startStage(g,stage){
  g.stage=stage;
  g.phase='countdown';
  g.timer=1.65;
+ for(const p of taggers(g)){
+  if(p.freeze>0){p.freeze=0;p.stun=0;}
+ }
  for(const p of runners(g)){
   if(p.status==='waiting'&&(stage==='group'||p.id===g.called))p.status='running';
+ }
+ g.effects=freshEffects();
+ const player=g.actors[0];
+ if(player.status==='running'){
+  g.effects.shield=g.ability?.shield||0;
+  player.z+=g.direction*(g.ability?.headStart||0);
  }
 }
 
@@ -107,7 +125,7 @@ function tickSetup(g,dt){
   chooseCrossing(g,g.random()<.34?'hero':'chicken');
  }else if(g.phase==='countdown'){
   g.phase='crossing';
-  g.timer=g.stage==='hero'?13:19;
+  g.timer=(g.stage==='hero'?13:19)+(g.actors[0].status==='running'?(g.ability?.clock||0):0);
  }else if(g.phase==='break'){
   g.round++;
   g.direction*=-1;
@@ -136,9 +154,40 @@ function move(p,x,z,speed,dt){
 
 export function juke(p){
  if(p.tagger||p.status!=='running'||p.jukeCooldown>0)return false;
- p.juke=.46;
- p.jukeCooldown=JUKE_COOLDOWN;
+ if(p.id===0&&p.juke>0){
+  p.jukeQueued=true;
+ }else{
+  p.juke=p.spinDuration;
+  p.jukeQueued=false;
+  if(p.id!==0)p.jukeCooldown=BOT_JUKE_COOLDOWN;
+ }
  return true;
+}
+
+export function canUseAbility(g){
+ const player=g.actors[0];
+ return g.phase==='crossing'&&player.status==='running'&&!g.effects.used&&!!g.ability?.active;
+}
+
+function useAbility(g,horizontal){
+ if(!canUseAbility(g))return;
+ const player=g.actors[0],effect=g.ability.active;
+ if(effect.freeze){
+  const nearby=taggers(g).filter(p=>distance(p,player)<=effect.range)
+   .sort((a,b)=>distance(a,player)-distance(b,player));
+  if(!nearby.length){g.status='Get closer to a tagger to freeze them.';return;}
+  const frozen=effect.range===Infinity?nearby:nearby.slice(0,1);
+  for(const p of frozen){p.stun=Math.max(p.stun,effect.freeze);p.freeze=effect.freeze;p.reach=0;p.moving=0;}
+ }
+ if(effect.dash){
+  const side=Math.sign(horizontal)||(player.x>0?-1:1);
+  player.x=clamp(player.x+side*effect.dash,-FIELD.halfWidth,FIELD.halfWidth);
+ }
+ if(effect.boost)g.effects.boost=effect.seconds;
+ if(effect.ghost)g.effects.ghost=effect.ghost;
+ if(effect.phase)g.effects.phase=effect.phase;
+ g.effects.used=true;
+ g.status=g.ability.name+' activated!';
 }
 
 function reach(p){
@@ -152,18 +201,32 @@ function convert(g,p,by){
  p.status='tagger';
  p.reach=0;
  p.juke=0;
+ p.jukeQueued=false;
  p.stun=.85;
- if(by)by.tags++;
+ p.moving=0;
+ if(by){
+  by.tags++;
+  if(by.id===0&&g.ability?.tagBoost)g.effects.boost=g.ability.tagBoostSeconds;
+ }
+ if(p.id===0)g.effects=freshEffects();
  if(p.id===0)g.status=by?by.name+' tagged you! Chase the runners and tap T.'
   :'Time ran out. You joined the taggers. Tap T near a runner.';
  else if(by?.id===0)g.status='You tagged '+p.name+'! They’re on your team now.';
 }
 
 function tagNearby(g,by,running){
- const target=running.filter(p=>p.status==='running'&&p.juke<=.15&&Math.abs(p.z)<FIELD.line&&distance(p,by)<=1.55)
+ const reach=1.55+(by.id===0?(g.ability?.reach||0):0);
+ const target=running.filter(p=>p.status==='running'&&!dodging(p)&&!hidden(g,p)&&!shielded(g,p)
+  &&Math.abs(p.z)<FIELD.line&&distance(p,by)<=reach)
   .sort((a,b)=>distance(a,by)-distance(b,by))[0];
  if(!target)return;
  by.reach=0;
+ if(target.id===0&&g.effects.shield>0){
+  g.effects.shield--;
+  g.effects.guard=.55;
+  g.status='Shield blocked '+by.name+'’s tag!';
+  return;
+ }
  convert(g,target,by);
 }
 
@@ -188,7 +251,7 @@ function botRunner(g,p,chasers,dt){
 function chase(g,p,running,targets,dt){
  let chosen=null,best=Infinity;
  for(const runner of running){
-  if(runner.status!=='running')continue;
+  if(runner.status!=='running'||hidden(g,runner))continue;
   const cost=distance(p,runner)+(targets.get(runner.id)||0)*4.2;
   if(cost<best){chosen=runner;best=cost;}
  }
@@ -198,7 +261,7 @@ function chase(g,p,running,targets,dt){
  const lead=distance(p,chosen)>3.2?Math.min(2.2,(FIELD.line-Math.abs(chosen.z))*.45):0;
  const dz=chosen.z-p.z+g.direction*Math.max(0,lead);
  move(p,dx,dz,p.speed*.99,dt);
- if(distance(p,chosen)<=1.5&&chosen.juke<=.15&&Math.abs(chosen.z)<FIELD.line)reach(p);
+ if(distance(p,chosen)<=1.5&&!dodging(chosen)&&!shielded(g,chosen)&&Math.abs(chosen.z)<FIELD.line)reach(p);
 }
 
 export function tick(g,input,dt){
@@ -208,25 +271,35 @@ export function tick(g,input,dt){
  const running=activeRunners(g),chasers=taggers(g);
  const horizontal=-(input.x||0)*g.direction,forward=-(input.z||0)*g.direction;
  for(const p of g.actors){
-  for(const key of ['juke','jukeCooldown','reach','tagCooldown','stun'])p[key]=Math.max(0,p[key]-dt);
+  for(const key of ['juke','jukeCooldown','reach','tagCooldown','stun','freeze'])p[key]=Math.max(0,p[key]-dt);
  }
- if(input.juke)juke(player);
+ for(const key of ['boost','ghost','phase','guard'])g.effects[key]=Math.max(0,g.effects[key]-dt);
+ if(input.juke||player.jukeQueued&&player.juke===0)juke(player);
+ if(input.ability)useAbility(g,horizontal);
  if(input.tag)reach(player);
  for(const p of running){
-  if(p.id===0)move(p,horizontal,forward,8.2*(p.juke>0?1.24:1),dt);
+  if(p.id===0){
+   const boost=g.effects.boost>0?g.ability.active.boost:1;
+   const late=g.timer<=5?g.ability?.lateBoost||1:1;
+   move(p,horizontal,forward,8.2*Math.max(boost,late,p.juke>0?1.24:1),dt);
+  }
   else botRunner(g,p,chasers,dt);
   if(p.z*g.direction>=FIELD.line){
    p.status='safe';
    p.moving=0;
    p.z=g.direction*(FIELD.line+1.3);
    p.crossings++;
-   if(p.id===0)g.status='Safe! Wait here for the next crossing.';
+   if(p.id===0){
+    p.juke=0;p.jukeQueued=false;
+    g.effects=freshEffects();
+    g.status='Safe! Wait here for the next crossing.';
+   }
   }
  }
  const targets=new Map();
  for(const p of chasers){
   if(p.stun>0)continue;
-  if(p.id===0)move(p,horizontal,forward,8.7,dt);
+  if(p.id===0)move(p,horizontal,forward,8.7*(g.effects.boost>0?g.ability.tagBoost:1),dt);
   else chase(g,p,running,targets,dt);
   if(p.reach>0)tagNearby(g,p,running);
  }

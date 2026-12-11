@@ -1,14 +1,16 @@
-import {NAMES,JUKE_COOLDOWN,TAG_COOLDOWN,createGame,callRunner,chooseCrossing,tick} from './rules.js?v=breakaway1';
-import {makeArena} from './arena.js?v=breakaway1';
+import {NAMES,TAG_COOLDOWN,canUseAbility,createGame,callRunner,chooseCrossing,tick} from './rules.js?v=taglobby1';
+import {initLobby} from './lobby.js?v=taglobby1';
+import {makeArena} from './arena.js?v=taglobby1';
 import {bindJoystick} from '../bearwatch/touch-controls.js?v=forest1';
-import {createCoinRun} from '../../economy/wallet.js?v=breakaway1';
+import {createCoinRun} from '../../economy/wallet.js?v=taglobby1';
 
 const $=id=>document.getElementById(id);
 const world=$('world');
 const coinRun=createCoinRun('breakaway-tag');
 const keys=new Set();
+const lobby=initLobby($('setup'));
 let game=createGame(),started=false,paused=false,wide=false,touch={x:0,z:0};
-let pendingJuke=false,pendingTag=false,shownPhase='',shownRound=0;
+let pendingJuke=false,pendingTag=false,pendingAbility=false,touchJuke=false,shownPhase='',shownRound=0;
 let previous=performance.now(),carry=0;
 let arena;
 
@@ -17,7 +19,7 @@ const joystick=bindJoystick($('stick'),{enabled:canMove,onMove:(x,z)=>{touch={x,
 function resetInput(){
  keys.clear();
  joystick.reset();
- pendingJuke=pendingTag=false;
+ pendingJuke=pendingTag=pendingAbility=touchJuke=false;
 }
 function setOptions(select,choices){
  select.replaceChildren(...choices.map(({id,name})=>new Option(name,id)));
@@ -27,7 +29,8 @@ $('lead').value='1';
 $('lead').onchange=()=>{if(!started)game=createGame(Number($('lead').value));};
 
 function play(){
- game=createGame(Number($('lead').value));
+ if(!arena||lobby.busy)return;
+ game=createGame(Number($('lead').value),Math.random,lobby.equipped()?.id);
  started=true;
  paused=false;
  shownPhase='';
@@ -42,7 +45,8 @@ function setup(){
  shownPhase='';
  resetInput();
  renderHud();
- $('lead').focus();
+ lobby.show();
+ $('start').focus();
 }
 function pause(value){
  if(!started||game.phase==='finished')return;
@@ -109,12 +113,20 @@ function renderControls(player){
  $('role').dataset.tagging=tagger;
  $('role-title').textContent=leading?'Lead tagger':tagger?'Tagger':player.status==='safe'?'Runner · Safe':'Runner';
  $('role-note').textContent=tagger?'Get close, then tap T.':player.status==='safe'?'Wait in the safe zone.':
-  game.stage==='hero'&&game.called!==0?'Your turn follows the Hero run.':'Cross the field. Tap J to dodge.';
+  game.stage==='hero'&&game.called!==0?'Your turn follows the Hero run.':'Cross the field. Hold J to chain jukes.';
  $('juke').hidden=tagger;
  $('tag').hidden=!tagger;
- $('juke').disabled=!running||player.jukeCooldown>0;
+ $('juke').disabled=!running;
  $('tag').disabled=!running||player.tagCooldown>0||player.stun>0;
- $('juke').querySelector('i').style.width=100*player.jukeCooldown/JUKE_COOLDOWN+'%';
+ const loadout=game.ability,effects=game.effects,forRole=loadout?.role===(tagger?'tagger':'runner');
+ const abilityButton=$('ability'),abilityState=$('ability-state');
+ abilityButton.hidden=!forRole||!loadout.active;
+ abilityButton.disabled=!canUseAbility(game);
+ if(!abilityButton.hidden)abilityButton.querySelector('span').textContent=effects.used?'Used':loadout.name;
+ const time=Math.max(effects.ghost,effects.boost,effects.phase);
+ abilityState.hidden=!forRole||(!loadout.shield&&!time);
+ if(!abilityState.hidden)abilityState.textContent=time>0?loadout.name+' · '+time.toFixed(1)+' s':
+  loadout.name+' · '+effects.shield+' left';
  $('tag').querySelector('i').style.width=100*player.tagCooldown/TAG_COOLDOWN+'%';
 }
 
@@ -152,7 +164,7 @@ const movement=()=>{
  return {
   x:down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')+touch.x,
   z:down('KeyS','ArrowDown')-down('KeyW','ArrowUp')+touch.z,
-  juke:pendingJuke,tag:pendingTag
+  juke:pendingJuke||keys.has('KeyJ')||touchJuke,tag:pendingTag,ability:pendingAbility
  };
 };
 const movementKeys=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'];
@@ -162,9 +174,13 @@ window.addEventListener('keydown',event=>{
  if(movementKeys.includes(event.code)){
   event.preventDefault();
   keys.add(event.code);
+ }else if(event.code==='KeyJ'){
+  event.preventDefault();
+  keys.add('KeyJ');
+  if(!event.repeat)pendingJuke=true;
  }else if(!event.repeat){
-  if(event.code==='KeyJ')pendingJuke=true;
   if(event.code==='KeyT')pendingTag=true;
+  if(event.code==='KeyE')pendingAbility=true;
  }
 });
 window.addEventListener('keyup',event=>keys.delete(event.code));
@@ -174,7 +190,19 @@ $('start').onclick=$('replay').onclick=play;
 $('change-lead').onclick=$('restart').onclick=setup;
 $('call').onclick=()=>{if(callRunner(game,Number($('picked').value)))renderHud();};
 for(const choice of ['hero','chicken'])$(choice).onclick=()=>{if(chooseCrossing(game,choice))renderHud();};
-$('juke').onclick=()=>{if(canMove())pendingJuke=true;world.focus();};
+const jukeButton=$('juke');
+jukeButton.addEventListener('pointerdown',event=>{
+ if(!canMove()||event.button!==0)return;
+ event.preventDefault();
+ jukeButton.setPointerCapture(event.pointerId);
+ touchJuke=pendingJuke=true;
+ world.focus();
+});
+for(const type of ['pointerup','pointercancel','lostpointercapture']){
+ jukeButton.addEventListener(type,()=>touchJuke=false);
+}
+jukeButton.onclick=event=>{if(event.detail===0&&canMove())pendingJuke=true;world.focus();};
+$('ability').onclick=()=>{if(canUseAbility(game))pendingAbility=true;world.focus();};
 $('tag').onclick=()=>{if(canMove())pendingTag=true;world.focus();};
 $('view').onclick=()=>{
  wide=!wide;
@@ -196,7 +224,7 @@ function frame(now){
   while(carry>=step){
    carry-=step;
    tick(game,movement(),step);
-   pendingJuke=pendingTag=false;
+   pendingJuke=pendingTag=pendingAbility=false;
   }
   if(player.crossings>crossings)coinRun.counter('cross',player.crossings);
   renderHud();

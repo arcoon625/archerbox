@@ -1,5 +1,5 @@
 import * as T from '../../vendor/three.module.js';
-import {FIELD} from './rules.js?v=breakaway1';
+import {FIELD} from './rules.js?v=taglobby1';
 
 const material=(color,roughness=.82)=>new T.MeshStandardMaterial({color,roughness});
 const paint=color=>new T.MeshBasicMaterial({color});
@@ -134,7 +134,7 @@ const hairs=[0x29202d,0x543a33,0x281c18,0x6e5226].map(c=>material(c));
 const dark=material(0x182840),shoe=material(0xe5f0e6),glove=material(0xefc7a0);
 const blues=[0x1b8bb0,0x2e72a4,0x3c80bd,0x2d9ca8,0x287791].map(c=>material(c));
 const reds=[0xce4f34,0xe56440,0xb13d3b,0xb95a39].map(c=>material(c));
-const lime=material(0xc2f966);
+const lime=material(0xc2f966),frozen=material(0x84d8ff,.37);
 const ringGeometry=new T.RingGeometry(.58,.73,38);
 const markerGeometry=new T.ConeGeometry(.16,.27,3);
 const faces=paint(0x262738);
@@ -168,17 +168,27 @@ function makeActor(root,id){
  const shadow=cylinder(root,new T.MeshBasicMaterial({color:0x152c2d,transparent:true,opacity:.3,depthWrite:false}),0,.019,0,.55,.01,.36);
  const marker=new T.Mesh(markerGeometry,paint(0xdfff7d));
  marker.rotation.z=Math.PI;root.add(marker);
- const outfit={body,shirt,arms,legs,ground,marker,shadow};
- return outfit;
+ const aura=id===0?ball(root,new T.MeshBasicMaterial({color:0xb7e8ff,transparent:true,opacity:.19,depthWrite:false}),0,1,0,.67,1.09,.67):null;
+ if(aura)aura.visible=false;
+ return {body,shirt,arms,legs,ground,marker,shadow,aura};
 }
 
-function pose(model,p,time,called,lead){
- const {body,shirt,arms,legs,ground,marker,shadow}=model;
- const m=p.tagger?reds[p.id%reds.length]:p.id===0?lime:blues[p.id%blues.length];
+function pose(model,p,time,called,lead,effects){
+ const {body,shirt,arms,legs,ground,marker,shadow,aura}=model;
+ const ghost=!!(aura&&effects.ghost>0);
+ body.visible=!ghost;shadow.visible=!ghost;
+ if(aura){
+  aura.visible=ghost||effects.shield>0||effects.phase>0;
+  aura.position.set(p.x,1.05,p.z);
+  aura.material.color.set(effects.phase>0?0xd7b1ff:ghost?0xb6edff:0xffe08a);
+  aura.material.opacity=ghost?.17:.23+Math.sin(time*4)*.035;
+  aura.scale.set(ghost?.36:.68,ghost?.94:1.08,ghost?.32:.67);
+ }
+ const m=p.freeze>0?frozen:p.tagger?reds[p.id%reds.length]:p.id===0?lime:blues[p.id%blues.length];
  shirt.material=m;
  const swing=Math.sin(p.stride*2.5)*Math.min(.85,p.moving*.11);
  body.position.set(p.x,.01+Math.abs(swing)*.085,p.z);
- body.rotation.y=p.yaw+(p.juke>0?(1-p.juke/.46)*Math.PI*2:0);
+ body.rotation.y=p.yaw+(p.juke>0?(1-p.juke/p.spinDuration)*Math.PI*2:0);
  body.rotation.x=p.reach>0?.23:0;
  arms.forEach(({pivot,sleeve},i)=>{
   sleeve.material=m;
@@ -225,7 +235,7 @@ export function makeArena(canvas){
  function render(g,time,overview,preview=false){
   const player=g.actors[0],direction=g.direction,z=player.z;
   const selected=g.phase==='crossing'||g.phase==='countdown'?g.stage==='hero'?g.called:null:g.called;
-  for(const p of g.actors)pose(models[p.id],p,time,selected,g.lead);
+  for(const p of g.actors)pose(models[p.id],p,time,selected,g.lead,g.effects);
   zones[0].color.set(direction<0?0x27857e:0x244865);
   zones[1].color.set(direction>0?0x27857e:0x244865);
   const narrow=camera.aspect<1;
