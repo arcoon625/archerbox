@@ -1,5 +1,5 @@
 import {NAMES,TAG_COOLDOWN,canUseAbility,playerAbility,createGame,callRunner,chooseCrossing,tick} from './rules.js?v=tagfriends1';
-import {connectMatch} from '../../multiplayer/client.js?v=tagfriends1';
+import {connectMatch} from '../../multiplayer/client.js?v=tagretry1';
 import {initLobby} from './lobby.js?v=tagfriends1';
 import {createTrainingField,stationNear,walkTrainingField} from './lobby-field.js?v=tagfriends1';
 import {makeArena} from './arena.js?v=tagfriends1';
@@ -165,11 +165,11 @@ function renderControls(player){
  $('controls').hidden=roomClosed||!roaming&&(!started||paused||game.phase==='finished');
  $('stick').hidden=!roaming&&!running;
  renderStation(roaming);
- if(roaming){
+ if(!started){
   $('role').dataset.tagging=false;
   $('role-title').textContent='Training Lobby';
   $('role-note').textContent=lobbyUse.hidden?'Walk to a booth or the match gate.':'Press E or tap to interact.';
-  $('juke').hidden=false;$('juke').disabled=false;
+  $('juke').hidden=false;$('juke').disabled=!roaming;
   $('tag').hidden=$('ability').hidden=$('ability-state').hidden=true;
   return;
  }
@@ -349,7 +349,7 @@ try{
 
 function connectFriends(){
  net=connectMatch({
-  game:'breakaway-tag',startButton:'friend-ready',mount:roomPanel,
+  game:'breakaway-tag',startButton:'friend-ready',mount:roomPanel,resumeOnReload:true,
   ready:()=>({lead:Number($('lead').value),ability:lobby.equipped()?.id}),
   input:()=>{
    if(!canWalk())return {};

@@ -2,9 +2,20 @@ import {createPlayback} from './playback.js';
 import {createMatchTransport} from './transport.js?v=gameemotes1';
 import {friendGame} from './catalog.js?v=tagfriends1';
 export const escapeText=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function connectMatch({game,onRoom,onWaiting,input=()=>({}),ready=()=>({}),startButton='start',mount=null,onClosed=()=>{}}){
+function matchClientId(id,resumeOnReload){
+ const fresh=crypto.randomUUID();
+ if(!resumeOnReload)return fresh;
+ try{
+  const key='archerbox-match-client:'+id;
+  const saved=sessionStorage.getItem(key);
+  if(/^[a-f0-9-]{36}$/.test(saved||''))return saved;
+  sessionStorage.setItem(key,fresh);
+ }catch{}
+ return fresh;
+}
+export function connectMatch({game,onRoom,onWaiting,input=()=>({}),ready=()=>({}),startButton='start',mount=null,onClosed=()=>{},resumeOnReload=false}){
  const id=new URLSearchParams(location.search).get('room');if(!id||!/^[a-f0-9-]{36}$/.test(id))return null;
- const clientId=crypto.randomUUID(),button=document.getElementById(startButton),meta=friendGame(game),panel=mount||document.createElement('aside');
+ const clientId=matchClientId(id,resumeOnReload),button=document.getElementById(startButton),meta=friendGame(game),panel=mount||document.createElement('aside');
  if(!mount)panel.id='friendMatchPanel';panel.setAttribute('aria-label','Friend match');panel.innerHTML='<b></b><span role="status"></span><button type="button" hidden>Play in this tab</button><button type="button">Leave match</button>';if(!mount)document.body.append(panel);
  if(!mount){const style=document.createElement('style');style.textContent='#friendMatchPanel{position:fixed;right:14px;bottom:14px;z-index:70;width:min(315px,calc(100% - 28px));background:#14271ff2;color:#f2f6e9;border:1px solid #c0f16b88;border-radius:12px;padding:13px 15px;font:12px/1.5 Arial;box-shadow:0 8px 30px #0004}#friendMatchPanel b,#friendMatchPanel span{display:block}#friendMatchPanel b{font-size:13px;color:#c0f16b}#friendMatchPanel span{margin:5px 0 10px}#friendMatchPanel button{font:700 11px Arial;padding:8px 10px;margin:0 6px 0 0;border:1px solid #c0f16b66;border-radius:6px;background:#c0f16b;color:#173323;cursor:pointer}#friendMatchPanel button:last-child{background:transparent;color:#dfedce}#friendMatchPanel.compact{top:8px;bottom:auto;right:58px;width:auto;max-width:calc(100% - 175px);padding:5px 9px;pointer-events:none;opacity:.85}#friendMatchPanel.compact span,#friendMatchPanel.compact button{display:none}#friendMatchPanel.compact b{font-size:9px}@media(max-width:650px){#friendMatchPanel{bottom:8px;padding:10px;max-width:270px}#friendMatchPanel.compact{max-width:calc(100% - 155px);right:51px;top:6px}#friendMatchPanel.compact b{font-size:8px}}';document.head.append(style);}
  const title=panel.querySelector('b'),status=panel.querySelector('span'),claim=panel.querySelector('button'),leaveButton=panel.querySelector('button:last-child');
