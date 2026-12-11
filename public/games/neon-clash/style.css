@@ -13,3 +13,14 @@
 .skinHint{font-size:14px;color:#b2bfd2;margin:0 0 12px}.skinSlots{display:flex;gap:18px;margin-bottom:12px}.skinSlots button{font-size:14px;font-weight:700;background:transparent;border-bottom:2px solid transparent;padding:10px 0;color:#a8b8cf}.skinSlots button.active{color:#ceff59;border-color:#ceff59}.skinStudio{display:grid;grid-template-columns:260px 1fr;gap:14px}.skinPreview{background:radial-gradient(ellipse at 50% 45%,#33455c,#101a2a);border:1px solid #41516a;border-radius:6px;overflow:hidden;display:flex;flex-direction:column;align-items:center}.skinPreview canvas{width:100%;height:220px;display:block}.skinPreview strong{font-size:14px;padding:10px;text-align:center;color:#dce9fa}.skinChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.skinChoice{border:1px solid #394861;background:#192337ed;border-radius:5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:10px 5px;font-size:14px}.skinChoice.active{border-color:#ceff59;background:#303c32;box-shadow:inset 0 -2px #ceff59}.skinSwatch{display:block;width:40px;height:28px;border-radius:4px;background:linear-gradient(140deg,#ffffff55,transparent),var(--skin-color);border:1px solid #ffffff40}.skinSwatch.lava{background:repeating-linear-gradient(30deg,#171c23 0 8px,#ff650b 9px 11px,#171c23 12px 18px)}.skinSwatch.ice{background:linear-gradient(135deg,#d2fbff,#4488bd,#abf2ff)}.skinSwatch.galaxy{background:radial-gradient(circle at 30% 30%,white 1px,transparent 2px),radial-gradient(circle at 70% 65%,white 1px,transparent 2px),linear-gradient(35deg,#293c8d,#902db3,#152752)}.skinSwatch.neon{background:repeating-linear-gradient(35deg,#141e2d 0 5px,#4cffd7 6px 7px,#141e2d 8px 12px,#eb65fa 13px 14px)}.skinSwatch.lightning{background:linear-gradient(115deg,#1459a5 40%,#ffdc5f 42% 49%,#1d64b0 51%)}.skinSwatch.emerald{background:conic-gradient(from 35deg,#55e990,#0b623f,#269657,#82f0ac,#15805c)}.skinSwatch.flame{background:repeating-linear-gradient(70deg,#b01112 0 5px,#ff6d18 6px 10px,#ffc941 11px 13px)}.skinSwatch.shadow{background:linear-gradient(35deg,#0d0b16 40%,#893ce4 43% 49%,#181121 52%)}@media(max-width:700px){.skinStudio{grid-template-columns:1fr}.skinPreview canvas{height:190px}.skinChoices{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
 .skinStudio>*{min-width:0}.skinPreview canvas{max-width:100%}.setup{width:100%}
+
+@media(max-width:400px){
+  #stick{left:14px}
+  #touch #touchJump,#touch #touchSwap{right:103px}
+  #touch #touchFire{right:14px;width:74px;height:74px}
+}
+@media(max-height:360px) and (orientation:landscape){
+  #stick,#touch #touchFire{bottom:76px}
+  #touch #touchJump{bottom:112px}
+  #touch #touchSwap{bottom:52px}
+}

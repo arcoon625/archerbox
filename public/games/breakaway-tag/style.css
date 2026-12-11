@@ -87,11 +87,11 @@ kbd{display:inline-block;border:1px solid #c5e0eb54;border-radius:4px;padding:2p
  .stick{position:absolute;display:grid;place-items:center;left:0;bottom:0;width:96px;height:96px;border:1px solid #b6e4ed85;border-radius:50%;background:#1227359e;touch-action:none;pointer-events:auto}
  .stick i{width:38px;height:38px;border-radius:50%;background:#99bcdaba;pointer-events:none}
  .stick.active i{background:var(--lime)}
- .role{position:absolute;left:0;bottom:103px}
- .actions{margin-left:auto}
+ .role{position:absolute;left:0;bottom:calc(var(--touch-stick-size) + 7px)}
+ .actions{margin-left:auto;max-width:calc(100% - var(--touch-stick-size) - 10px);flex-wrap:wrap;justify-content:flex-end}
  .move-action{min-height:58px;min-width:77px;touch-action:manipulation}
  .movement,.move-action kbd{display:none}
- .notice{bottom:175px}
+ .notice{bottom:calc(var(--touch-stick-size) + 79px)}
 }
 @media(max-height:480px){
  .setup{bottom:12px;padding:14px}
@@ -180,7 +180,7 @@ dialog.setup::backdrop{background:#0c17285c}
 .field-name{position:absolute;transform:translate(-50%,-50%);pointer-events:none;padding:3px 6px;border-radius:6px;background:#10283ce8;color:#f1f9ff;font-size:.72rem;font-weight:800;white-space:nowrap}
 @media(max-width:730px){
  .friend-room{top:51px;left:10px}
- .friend-room.compact{bottom:142px}
+ .friend-room.compact{bottom:calc(var(--touch-stick-size) + 52px)}
 }
 @media(max-width:475px){
  .toolbar #invite-friend{padding:5px 6px;font-size:.68rem}

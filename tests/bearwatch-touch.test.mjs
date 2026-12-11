@@ -72,3 +72,22 @@ test('joystick output actually moves the survivor and releasing stops movement',
   assert.equal(g.player.x, stopped.x);
   assert.equal(g.player.z, stopped.z);
 });
+
+test('resized joysticks keep the thumb centered and inside the base', async () => {
+  const {readJoystick} = await import('../public/games/touch-joystick.js');
+  for (const size of [112, 128, 140, 160]) {
+    const thumb = {offsetWidth:Math.round(size*.43), style:{}};
+    const element = {
+      firstElementChild:thumb,
+      getBoundingClientRect:() => ({left:10, top:20, width:size, height:size}),
+    };
+    const center = {clientX:10+size/2, clientY:20+size/2};
+    assert.deepEqual(readJoystick(element,center), {x:0, z:0});
+    const point = {clientX:center.clientX+300,clientY:center.clientY-300};
+    const input = readJoystick(element,point);
+    assert(Math.abs(Math.hypot(input.x,input.z)-1)<1e-10);
+    assert.deepEqual(readJoystick(element,point,{square:true}),{x:1,z:-1});
+    const offset = thumb.style.transform.match(/translate\(([-.\d]+)px,([-.\d]+)px\)/).slice(1).map(Number);
+    assert(Math.hypot(...offset)+thumb.offsetWidth/2<=size/2-3.99);
+  }
+});

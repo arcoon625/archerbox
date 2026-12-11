@@ -106,3 +106,7 @@ dialog select { width: 100% }
   .secondary { padding: 4px; font-size: 12px }
   kbd { display: none }
 }
+
+@media (pointer:coarse) and (max-height:480px) and (orientation:landscape) {
+  .stage { height: calc(100dvh - 80px); min-height: 0 }
+}

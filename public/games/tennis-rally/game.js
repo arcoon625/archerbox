@@ -1,3 +1,4 @@
+import {readJoystick} from '../touch-joystick.js?v=sticksize1';
 import * as T from '../../vendor/three.module.js';
 import {createCoinRun} from '../../economy/wallet.js?v=tennis1';
 import {COURT, SURFACES, LEVELS, canHit, clamp, createMatch, scoring, swing, targetFor, tick} from './rules.js';
@@ -176,11 +177,8 @@ function action(lob){
   hud();
 }
 
-function joystick(event){
-  const rect=$('stick').getBoundingClientRect();
-  const x=(event.clientX-rect.x-rect.width/2)/28,z=(event.clientY-rect.y-rect.height/2)/28;
-  const n=Math.max(1,Math.hypot(x,z));touch={x:x/n,z:z/n};
-  $('stick').firstElementChild.style.transform=`translate(${touch.x*22}px,${touch.z*22}px)`;
+function joystick(event) {
+  touch = readJoystick($('stick'),event);
 }
 
 function bind(){

@@ -1,3 +1,4 @@
+import {readJoystick} from '../touch-joystick.js?v=sticksize1';
 import * as T from '../../vendor/three.module.js';
 import {createCoinRun} from '../../economy/wallet.js?v=hockey1';
 import { ARENAS, TEAMS, RINK, clamp, createMatch, netTarget, pass, poke, shoot, start, swap, tick } from './rules.js';
@@ -207,12 +208,7 @@ function action(command) {
 }
 
 function joystick(event) {
-  const rect = $('stick').getBoundingClientRect();
-  const dx = (event.clientX - rect.left - rect.width / 2) / 30;
-  const dz = (event.clientY - rect.top - rect.height / 2) / 30;
-  const scale = 1 / Math.max(1, Math.hypot(dx, dz));
-  touch = {x: dx * scale, z: dz * scale};
-  $('stick').firstElementChild.style.transform = `translate(${touch.x * 26}px,${touch.z * 26}px)`;
+  touch = readJoystick($('stick'),event);
 }
 
 function bind() {

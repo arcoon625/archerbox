@@ -101,3 +101,7 @@ dialog select { display: block; width: 100% }
   kbd { display: none }
   .stick { display: block }
 }
+
+@media (pointer:coarse) and (max-height:480px) and (orientation:landscape) {
+  .stage { height: calc(100dvh - 82px); min-height: 0 }
+}

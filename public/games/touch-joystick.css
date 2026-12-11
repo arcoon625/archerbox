@@ -1,0 +1,25 @@
+:root {
+  --touch-stick-size: clamp(128px, 36vw, 160px);
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+  :root {
+    --touch-stick-size: clamp(112px, 37vh, 140px);
+  }
+}
+
+#stick {
+  width: var(--touch-stick-size);
+  height: var(--touch-stick-size);
+  flex: 0 0 var(--touch-stick-size);
+}
+
+#stick > :is(i, #stickKnob) {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 43%;
+  height: 43%;
+  translate: -50% -50%;
+  pointer-events: none;
+}

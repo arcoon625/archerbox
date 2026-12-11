@@ -13,3 +13,8 @@
 .forecastCard .specimenList{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}.forecastCard .specimenList span{font-size:8px;letter-spacing:.1px;white-space:nowrap}.preview{min-width:0}.preview>div{max-width:100%}
 
 .guideCard button{margin-top:15px;display:block;width:100%;font:700 8px system-ui;letter-spacing:.3px;text-align:left;border:1px solid #e3bf7d55;border-radius:5px;padding:9px;background:#d2b87a15;color:#e9ce9f}.guideCard button:hover{background:#d2b87a30}#specimenDialog{width:min(1180px,96vw);height:94dvh;max-height:94dvh;padding:0;overflow:hidden;border-radius:13px;background:#26362f}#specimenFrame{display:block;width:100%;height:calc(100% - 43px);border:0}.specimenBar{height:43px;padding:5px 12px;display:flex;justify-content:space-between;align-items:center;background:#1e3029;border-bottom:1px solid #b5bf9b33}.specimenBar button{border:0;background:none;color:#e3cc9e;padding:8px;font:700 9px system-ui;letter-spacing:.6px}.specimenBar span{color:#b5c3aa;font-size:7px;letter-spacing:1.4px;padding-right:8px}
+
+@media(max-width:360px){
+ #stick{left:13px}
+ .touchActions{grid-template-columns:repeat(3,46px)!important}
+}
