@@ -1,5 +1,6 @@
 import * as T from '../../vendor/three.module.js';
-import {FIELD} from './rules.js?v=taglobby1';
+import {STATIONS} from './lobby-field.js?v=fieldlobby1';
+import {FIELD} from './rules.js?v=fieldlobby1';
 
 const material=(color,roughness=.82)=>new T.MeshStandardMaterial({color,roughness});
 const paint=color=>new T.MeshBasicMaterial({color});
@@ -129,6 +130,80 @@ function makeStands(root){
  }
 }
 
+function makeLobbyProps(parent){
+ const root=new T.Group();root.visible=false;parent.add(root);
+ const [shop,chests,play]=STATIONS;
+ const frame=material(0x253944,.53),counter=material(0x2a5553,.63),bolt=material(0xb1cbd2,.37);
+ const booster=paint(0xb8f088),glow=paint(0x87eee1);
+
+ function platform(station,width,depth,trim){
+  box(root,frame,station.x,.1,station.z,width,.2,depth);
+  box(root,trim,station.x,.13,station.z-depth/2,width,.068,.07);
+ }
+ function sign(station,text,y,width){
+  box(root,frame,station.x,y,station.z,width,.61,.15);
+  box(root,booster,station.x,y+.31,station.z,width,.045,.17);
+  marking(root,text,station.x,y,station.z-.081,width,.77,'#ecffd1',false,true);
+ }
+ function approach(station,color){
+  const stripe=new T.Mesh(new T.RingGeometry(.74,.85,38),new T.MeshBasicMaterial({color,side:T.DoubleSide}));
+  stripe.rotation.x=-Math.PI/2;stripe.position.set(station.x,.021,station.z-2.1);
+  root.add(stripe);
+ }
+ platform(shop,4.2,1.9,glow);approach(shop,0x80e7db);
+ box(root,counter,shop.x,.71,shop.z-.12,3.94,1.02,1.38);
+ box(root,frame,shop.x,1.23,shop.z-.17,4.1,.16,1.63);
+ box(root,glow,shop.x,.94,shop.z-.83,3.75,.045,.036);
+ for(const side of [-1,1]){
+  box(root,frame,shop.x+side*1.94,1.58,shop.z+.63,.16,2.78,.18);
+  box(root,bolt,shop.x+side*1.69,.81,shop.z-.85,.12,.77,.053);
+ }
+ box(root,counter,shop.x,2.87,shop.z,4.12,.19,1.86);
+ sign(shop,shop.title.toUpperCase(),3.17,4.58);
+ const terminal=box(root,bolt,shop.x+.98,1.46,shop.z-.28,.54,.34,.14);
+ terminal.rotation.x=-.25;
+ const display=box(root,glow,shop.x+.98,1.46,shop.z-.37,.43,.23,.051);
+ display.rotation.x=terminal.rotation.x;
+ for(let i=0;i<3;i++){
+  const gear=box(root,[booster,glow,bolt][i],shop.x-1.24+i*.55,1.49,shop.z,.23,.42,.23);
+  gear.rotation.z=.25;gear.rotation.y=.55;
+ }
+
+ platform(chests,4.75,1.7,bolt);approach(chests,0xffd784);
+ box(root,frame,chests.x,.43,chests.z,4.66,.62,1.46);
+ for(const dx of [-2.14,2.14])box(root,frame,chests.x+dx,1.71,chests.z+.61,.13,2.22,.17);
+ sign(chests,chests.title.toUpperCase(),2.48,4.4);
+ const lids=[];
+ for(const [i,id] of ['bronze','silver','gold'].entries()){
+  const x=chests.x+(1-i)*1.46,z=chests.z,base=.75;
+  const trim=material([0xdd945d,0xb7dfeb,0xf8d370][i],.41);
+  const shell=material([0x6f4033,0x3d5868,0x8c652b][i],.65);
+  box(root,shell,x,base+.23,z,1.06,.46,.81);
+  box(root,trim,x,base+.08,z,1.08,.1,.84);
+  for(const side of [-1,1])box(root,trim,x+side*.36,base+.24,z-.414,.095,.45,.038);
+  const hinge=new T.Group();hinge.position.set(x,base+.47,z+.38);root.add(hinge);
+  box(hinge,shell,0,.09,-.38,1.075,.22,.82);
+  box(hinge,trim,0,.02,-.80,1.09,.044,.034);
+  for(const side of [-1,1])box(hinge,trim,side*.36,.204,-.38,.094,.03,.84);
+  box(hinge,trim,0,.01,-.825,.18,.17,.06);
+  box(hinge,frame,0,.013,-.861,.035,.058,.028);
+  lids.push({id,hinge});
+ }
+
+ for(const side of [-1,1]){
+  const x=play.x+side*2.15;
+  box(root,frame,x,1.53,play.z,.45,3.06,.52);
+  box(root,booster,x,.84,play.z-.275,.15,1.31,.047);
+  box(root,bolt,x,.09,play.z,.58,.18,.66);
+ }
+ sign(play,play.title.toUpperCase(),3.01,4.76);
+ approach(play,0xc7f66b);
+ marking(root,'↑',play.x,.019,play.z-4.35,2.9,2.1,'#b5e775',true,true);
+ return {root,animate(states){
+  for(const {id,hinge} of lids)hinge.rotation.x+=(Number(states[id]===true)*1.4-hinge.rotation.x)*.14;
+ }};
+}
+
 const skins=[0xc59367,0x895646,0xd9ab85,0xe7bc97,0x654135,0xaa7555].map(c=>material(c));
 const hairs=[0x29202d,0x543a33,0x281c18,0x6e5226].map(c=>material(c));
 const dark=material(0x182840),shoe=material(0xe5f0e6),glove=material(0xefc7a0);
@@ -138,7 +213,8 @@ const lime=material(0xc2f966),frozen=material(0x84d8ff,.37);
 const ringGeometry=new T.RingGeometry(.58,.73,38);
 const markerGeometry=new T.ConeGeometry(.16,.27,3);
 const faces=paint(0x262738);
-function makeActor(root,id){
+function makeActor(parent,id){
+ const root=new T.Group();parent.add(root);
  const body=new T.Group(),skin=skins[id%skins.length];
  root.add(body);
  const shirt=ball(body,blues[id%blues.length],0,1.13,0,.42,.45,.24);
@@ -170,7 +246,7 @@ function makeActor(root,id){
  marker.rotation.z=Math.PI;root.add(marker);
  const aura=id===0?ball(root,new T.MeshBasicMaterial({color:0xb7e8ff,transparent:true,opacity:.19,depthWrite:false}),0,1,0,.67,1.09,.67):null;
  if(aura)aura.visible=false;
- return {body,shirt,arms,legs,ground,marker,shadow,aura};
+ return {root,body,shirt,arms,legs,ground,marker,shadow,aura};
 }
 
 function pose(model,p,time,called,lead,effects){
@@ -223,25 +299,33 @@ export function makeArena(canvas){
  const root=new T.Group();scene.add(root);
  const zones=makeField(root);
  makeStands(root);
+ const lobby=makeLobbyProps(root);
  const models=Array.from({length:19},(_,id)=>makeActor(root,id));
  const cameraGoal=new T.Vector3(),lookGoal=new T.Vector3(),look=new T.Vector3(0,0,0);
- let initialized=false;
+ let initialized=false,lastLobby=null;
  function resize(){
   const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
   renderer.setSize(w,h,false);
   camera.aspect=w/h;
   camera.updateProjectionMatrix();
  }
- function render(g,time,overview,preview=false){
+ function render(g,time,overview,chestStates={}){
+  const inLobby=g.phase==='training';
+  if(lastLobby!==inLobby){
+   lastLobby=inLobby;initialized=false;
+   lobby.root.visible=inLobby;
+   for(const [i,model] of models.entries())model.root.visible=!inLobby||i===0;
+  }
+  if(inLobby)lobby.animate(chestStates);
   const player=g.actors[0],direction=g.direction,z=player.z;
   const selected=g.phase==='crossing'||g.phase==='countdown'?g.stage==='hero'?g.called:null:g.called;
   for(const p of g.actors)pose(models[p.id],p,time,selected,g.lead,g.effects);
   zones[0].color.set(direction<0?0x27857e:0x244865);
   zones[1].color.set(direction>0?0x27857e:0x244865);
   const narrow=camera.aspect<1;
-  if(overview||preview){
+  if(overview){
    cameraGoal.set(narrow?-12:-28,narrow?50:31,(narrow?-26:-36)*direction);
-   lookGoal.set(narrow?0:3,0,preview?0:-2*direction);
+   lookGoal.set(narrow?0:3,0,-2*direction);
   }else{
    cameraGoal.set(player.x*.86-(narrow?0:3.4)*direction,narrow?20:13.5,z-16*direction);
    lookGoal.set(player.x*.77,0,z+6.8*direction);

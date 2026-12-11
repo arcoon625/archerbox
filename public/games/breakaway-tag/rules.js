@@ -15,6 +15,11 @@ const dodging=p=>p.juke>p.spinDuration*.37;
 const shielded=(g,p)=>p.id===0&&(g.effects.phase>0||g.effects.guard>0);
 const freshEffects=()=>({used:false,boost:0,ghost:0,phase:0,shield:0,guard:0});
 
+function resetMotion(p){
+ p.juke=p.jukeCooldown=p.reach=p.tagCooldown=p.stun=p.freeze=p.moving=0;
+ p.jukeQueued=false;
+}
+
 function lineup(g){
  const lane=runners(g);
  lane.forEach((p,i)=>{
@@ -33,10 +38,7 @@ function lineup(g){
   p.yaw=g.direction===1?Math.PI:0;
   p.status='tagger';
  });
- for(const p of g.actors){
-  p.juke=p.jukeCooldown=p.reach=p.tagCooldown=p.stun=p.freeze=p.moving=0;
-  p.jukeQueued=false;
- }
+ for(const p of g.actors)resetMotion(p);
 }
 
 export function createGame(lead=1,random=Math.random,abilityId=null){
@@ -138,7 +140,7 @@ function tickSetup(g,dt){
  }
 }
 
-function move(p,x,z,speed,dt){
+export function move(p,x,z,speed,dt){
  const length=Math.hypot(x,z);
  if(length<.01){
   p.moving=0;
@@ -162,6 +164,22 @@ export function juke(p){
   if(p.id!==0)p.jukeCooldown=BOT_JUKE_COOLDOWN;
  }
  return true;
+}
+
+export function createPracticeRunner(x,z){
+ const player={id:0,x,z,yaw:0,status:'running',tagger:false,stride:0,spinDuration:SPIN_DURATION};
+ resetMotion(player);
+ return player;
+}
+
+export function advanceMotion(p,dt){
+ for(const key of ['juke','jukeCooldown','reach','tagCooldown','stun','freeze'])p[key]=Math.max(0,p[key]-dt);
+}
+export function nextJuke(p,pressed){
+ if(pressed||p.jukeQueued&&p.juke===0)juke(p);
+}
+export function runnerSpeed(p,boost=1,late=1){
+ return 8.2*Math.max(boost,late,p.juke>0?1.24:1);
 }
 
 export function canUseAbility(g){
@@ -270,18 +288,16 @@ export function tick(g,input,dt){
  const player=g.actors[0];
  const running=activeRunners(g),chasers=taggers(g);
  const horizontal=-(input.x||0)*g.direction,forward=-(input.z||0)*g.direction;
- for(const p of g.actors){
-  for(const key of ['juke','jukeCooldown','reach','tagCooldown','stun','freeze'])p[key]=Math.max(0,p[key]-dt);
- }
+ for(const p of g.actors)advanceMotion(p,dt);
  for(const key of ['boost','ghost','phase','guard'])g.effects[key]=Math.max(0,g.effects[key]-dt);
- if(input.juke||player.jukeQueued&&player.juke===0)juke(player);
+ nextJuke(player,input.juke);
  if(input.ability)useAbility(g,horizontal);
  if(input.tag)reach(player);
  for(const p of running){
   if(p.id===0){
    const boost=g.effects.boost>0?g.ability.active.boost:1;
    const late=g.timer<=5?g.ability?.lateBoost||1:1;
-   move(p,horizontal,forward,8.2*Math.max(boost,late,p.juke>0?1.24:1),dt);
+   move(p,horizontal,forward,runnerSpeed(p,boost,late),dt);
   }
   else botRunner(g,p,chasers,dt);
   if(p.z*g.direction>=FIELD.line){

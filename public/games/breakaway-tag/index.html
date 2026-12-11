@@ -5,11 +5,11 @@
  <meta name="viewport" content="width=device-width,initial-scale=1">
  <meta name="theme-color" content="#101b2c">
  <title>Breakaway Tag · Archerbox</title>
- <link rel="stylesheet" href="./style.css?v=taglobby1">
+ <link rel="stylesheet" href="./style.css?v=fieldlobby1">
 </head>
 <body>
  <main>
-  <canvas id="world" tabindex="0" aria-label="Breakaway Tag field. Move with WASD or arrows. Hold J to chain jukes. E uses your equipped ability. T tags a nearby runner."></canvas>
+  <canvas id="world" tabindex="0" aria-label="Breakaway Tag field. Move with WASD or arrows. Hold J to chain jukes. E opens a nearby lobby station or uses your ability in a match. T tags a nearby runner."></canvas>
   <div class="vignette"></div>
   <header class="header">
    <div class="brand"><span aria-hidden="true">↗</span><h1>Breakaway <em>Tag</em></h1></div>
@@ -19,14 +19,16 @@
     <div class="taggers"><strong id="taggers">2</strong><span>Taggers</span></div>
    </div>
    <div class="toolbar">
+    <button id="lobby-menu" type="button" aria-haspopup="dialog" aria-controls="setup">Lobby menu</button>
     <button id="view" type="button" aria-pressed="false" hidden>Wide view</button>
     <button id="pause" type="button" hidden>Pause</button>
    </div>
   </header>
-  <section id="setup" class="panel setup" aria-labelledby="setup-title">
+  <dialog id="setup" class="panel setup" aria-labelledby="setup-title">
    <header class="lobby-heading">
     <div><p class="eyebrow">Breakaway Tag</p><h2 id="setup-title">Training <em>Lobby</em></h2></div>
-    <span id="lobby-balance" class="lobby-balance" aria-label="Your Archcoins"></span>
+    <div class="lobby-heading-tools"><span id="lobby-balance" class="lobby-balance" aria-label="Your Archcoins"></span>
+    <button id="close-lobby-menu" type="button" aria-label="Back to field">×</button></div>
    </header>
    <nav class="lobby-nav" aria-label="Training lobby">
     <button type="button" data-lobby-tab="play" aria-pressed="true">Play</button>
@@ -53,7 +55,7 @@
     <p class="lobby-help">Your safe crossings unlock more chests. Open each one once.</p>
     <div id="chest-list" class="chest-list"></div>
    </div>
-  </section>
+  </dialog>
   <section id="prompt" class="panel prompt" hidden aria-labelledby="prompt-title">
    <p id="prompt-label" class="eyebrow"></p>
    <h2 id="prompt-title"></h2>
@@ -74,6 +76,7 @@
    <div id="role" class="role"><strong id="role-title">Runner</strong><span id="role-note">Cross to the far safe zone.</span></div>
    <div id="stick" class="stick" aria-label="Movement joystick"><i></i></div>
    <div class="actions">
+    <button id="lobby-use" type="button" class="move-action lobby-use" hidden><kbd>E</kbd> <span></span></button>
     <span id="ability-state" class="ability-state" hidden></span>
     <button id="ability" type="button" class="move-action ability-action" hidden><kbd>E</kbd> <span>Ability</span></button>
     <div class="movement"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd><small>Move</small></div>
@@ -97,6 +100,6 @@
   <p id="error" class="panel error" hidden>Breakaway Tag needs a browser with 3D graphics enabled.</p>
  </main>
  <script type="module" src="../../bridge.js"></script>
- <script type="module" src="./game.js?v=taglobby1"></script>
+ <script type="module" src="./game.js?v=fieldlobby1"></script>
 </body>
 </html>

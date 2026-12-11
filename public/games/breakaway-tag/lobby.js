@@ -6,7 +6,7 @@ export function initLobby(root){
  const tabs=[...root.querySelectorAll('[data-lobby-tab]')],panes=[...root.querySelectorAll('[data-lobby-pane]')];
  const shop=root.querySelector('#ability-shop'),chests=root.querySelector('#chest-list');
  const status=root.querySelector('#lobby-status'),start=root.querySelector('#start'),remove=root.querySelector('#unequip-ability');
- let wallet=readWallet(),busy=false;
+ let wallet=readWallet(),busy=false,chestStates={};
 
  function render(){
   const equipped=equippedAbility(wallet),crossings=totalCrossings(wallet);
@@ -27,8 +27,9 @@ export function initLobby(root){
     </button>
    </article>`;
   }).join('');
+  chestStates=Object.fromEntries(CHESTS.map(chest=>[chest.id,openedChest(wallet,chest.id)]));
   chests.innerHTML=CHESTS.map(chest=>{
-   const claimed=openedChest(wallet,chest.id),ready=crossings>=chest.crossings;
+   const claimed=chestStates[chest.id],ready=crossings>=chest.crossings;
    const progress=Math.min(crossings,chest.crossings);
    const hasReward=ABILITIES.some(a=>a.tier===chest.tier&&!ownsAbility(wallet,a.id));
    const contents=hasReward?'Contains a '+chest.tier.toLowerCase()+' ability you don’t own yet.':
@@ -76,5 +77,5 @@ export function initLobby(root){
  remove.onclick=()=>void update(w=>equipAbility(w,null),()=>'Ability unequipped.');
  subscribeWallet(next=>{wallet=next;render();});
  show();
- return {show,equipped:()=>equippedAbility(readWallet()),get busy(){return busy;}};
+ return {show,equipped:()=>equippedAbility(readWallet()),get busy(){return busy;},get chestStates(){return chestStates;}};
 }

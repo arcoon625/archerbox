@@ -157,3 +157,16 @@ kbd{display:inline-block;border:1px solid #c5e0eb54;border-radius:4px;padding:2p
  .ability-state{position:absolute;right:4px;bottom:100%;max-width:none;padding:5px 8px;margin-bottom:5px;background:#142a41;border:1px solid var(--line);border-radius:6px}
  .ability-action{white-space:normal;max-width:98px}
 }
+
+dialog.setup{margin:0;color:var(--ink)}
+dialog.setup::backdrop{background:#0c17285c}
+.lobby-heading-tools{display:flex;gap:7px;align-items:center;justify-content:flex-end}
+#close-lobby-menu{min-height:29px;padding:0 8px;font-size:1.1rem;line-height:1}
+.lobby-use{background:#c4f37d;color:#1a2e24;border-color:#def6b6}
+.lobby-use kbd{background:#213c2920;border-color:#31503155}
+@media(max-width:420px){
+ .lobby-heading-tools{flex-wrap:wrap}
+ .lobby-heading h2{font-size:1.6rem}
+ .lobby-use{white-space:normal;max-width:115px}
+ .toolbar button{padding:6px 8px}
+}

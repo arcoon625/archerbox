@@ -259,3 +259,27 @@ test('all 15 abilities use ascending prices and the shared wallet persists unloc
  const both=await Promise.all([0,1].map(()=>transactWallet(w=>openChest(w,'bronze',()=>.5),options)));
  assert.equal(both.filter(r=>r.ok).length,1,'two chest opens cannot award two abilities');
 });
+
+test('the practice field uses match movement and each booth can be reached on foot',async()=>{
+ const {createTrainingField,stationNear,STATIONS,walkTrainingField}=await import('../public/games/breakaway-tag/lobby-field.js');
+ const field=createTrainingField(),player=field.actors[0];
+ assert.equal(field.actors.length,1);
+ assert.equal(stationNear(player),null);
+ const walk=(input,frames)=>{for(let i=0;i<frames;i++)walkTrainingField(field,input,1/90);};
+ walk({z:-1},142);
+ assert.equal(stationNear(player).id,'play');
+ walk({z:-1},400);
+ assert.equal(player.z,FIELD.end);
+ assert.equal(stationNear(player),null);
+ for(const [id,x] of [['shop',-1],['chests',1]]){
+  Object.assign(player,{x:0,z:-20});
+  walk({x,z:-1,juke:true},92);
+  assert.equal(stationNear(player)?.id,id);
+  assert(player.juke>0);
+  const station=STATIONS.find(s=>s.id===id);
+  Object.assign(player,{x:station.x,z:station.z-2});
+  walk({z:-1},100);
+  assert(player.z<station.z-1,'the stand has a solid counter');
+  assert.equal(stationNear(player)?.id,id);
+ }
+});
