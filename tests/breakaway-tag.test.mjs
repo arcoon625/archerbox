@@ -165,11 +165,11 @@ test('runner abilities activate once per crossing and their effects expire',()=>
  Object.assign(ghost.actors[0],{x:0,z:0});
  const tagger=ghost.actors[1];Object.assign(tagger,{x:0,z:.55});
  runStep(ghost,{ability:true});
- assert(ghost.effects.ghost>3.9);
+ assert(ghost.actors[0].effects.ghost>3.9);
  assert(!canUseAbility(ghost));
  assert.equal(tagger.z,.55,'taggers lose track of an invisible runner');
  assert(!ghost.actors[0].tagger);
- ghost.effects.ghost=.001;
+ ghost.actors[0].effects.ghost=.001;
  runStep(ghost,{ability:true});
  assert(ghost.actors[0].tagger,'the tagger can see the runner after the ability wears off');
 
@@ -188,7 +188,7 @@ test('runner abilities activate once per crossing and their effects expire',()=>
  Object.assign(phase.actors[0],{x:0,z:0});
  Object.assign(phase.actors[1],{x:0,z:.6,reach:.18});
  runStep(phase,{ability:true});
- assert(phase.effects.phase>2);
+ assert(phase.actors[0].effects.phase>2);
  assert(!phase.actors[0].tagger);
  assert.equal(runnerGame('overtime').timer,17);
  assert.equal(runnerGame('spin-shoes').actors[0].spinDuration,.32);
@@ -200,10 +200,10 @@ test('one and two shields block separate tags before a runner is converted',()=>
   for(let count=charges;count>0;count--){
    Object.assign(tagger,{x:0,z:.6,tagCooldown:0,reach:0});
    runStep(g);
-   assert(!player.tagger);assert.equal(g.effects.shield,count-1);
-   assert.equal(tagger.tags,0);assert(g.effects.guard>0);
-   runStep(g);assert.equal(g.effects.shield,count-1,'contact during the grace window is ignored');
-   g.effects.guard=0;
+   assert(!player.tagger);assert.equal(g.actors[0].effects.shield,count-1);
+   assert.equal(tagger.tags,0);assert(g.actors[0].effects.guard>0);
+   runStep(g);assert.equal(g.actors[0].effects.shield,count-1,'contact during the grace window is ignored');
+   g.actors[0].effects.guard=0;
   }
   tagger.tagCooldown=0;
   runStep(g);assert(player.tagger);
@@ -282,4 +282,99 @@ test('the practice field uses match movement and each booth can be reached on fo
   assert(player.z<station.z-1,'the stand has a solid counter');
   assert.equal(stationNear(player)?.id,id);
  }
+});
+
+test('a friend room shares the lobby and match rules while preserving separate controls and gear',async()=>{
+ const {makeRoom,tickRoom,publicRoom}=await import('../server/matches.js');
+ const {applyRoomCommand}=await import('../server/room-commands.js');
+ const now=Date.now(),id=crypto.randomUUID();
+ const players=[{id:'host',name:'One'},{id:'guest',name:'Two'}];
+ const clients=players.map(()=>crypto.randomUUID());
+ const room=makeRoom(id,...players,0,now,'breakaway-tag');
+ let sequence=0;
+ function post(seat,body,time=now){
+  return applyRoomCommand(room,players[seat].id,{clientId:clients[seat],seq:++sequence,eventSeq:sequence,...body},time);
+ }
+ assert.equal(room.status,'waiting');
+ assert.deepEqual(room.match.actors.map(p=>p.name),['One','Two']);
+ const initial=room.match.actors.map(p=>({x:p.x,z:p.z}));
+ post(0,{action:'input',input:{z:-1}});
+ post(1,{action:'input',input:{x:1,juke:true}});
+ tickRoom(room,now+120);
+ assert(room.match.actors[0].z>initial[0].z);
+ assert(room.match.actors[1].x<initial[1].x);
+ assert(room.match.actors[1].juke>0);
+ assert.equal(publicRoom(room,'guest',clients[1]).match.actors[0].z,room.match.actors[0].z);
+ post(0,{action:'ready',config:{lead:2,ability:'tag-shield'}},now+130);
+ assert.equal(room.status,'waiting');
+ post(1,{action:'ready',config:{lead:0,ability:'invisibility'}},now+140);
+ assert.equal(room.status,'countdown');
+ assert.equal(room.match.lead,2,'only the host sets the lead');
+ assert.equal(room.match.actors.length,19);
+ assert.equal(room.match.actors.filter(a=>!a.human).length,17);
+ assert.equal(room.match.actors.filter(a=>a.tagger).length,2);
+ assert(!room.match.actors[0].tagger&&!room.match.actors[1].tagger);
+ assert.equal(room.match.actors[0].abilityId,'tag-shield');
+ assert.equal(room.match.actors[1].abilityId,'invisibility');
+ tickRoom(room,room.startAt+5);
+ post(1,{action:'event',event:'call',args:{runner:1}},room.startAt+6);
+ assert.equal(room.match.phase,'pick','a runner cannot call another player');
+ for(let i=1;i<=6;i++)tickRoom(room,room.startAt+i*180);
+ assert.equal(room.match.called,0);
+ post(1,{action:'event',event:'choose',args:{choice:'hero'}},room.startAt+1090);
+ assert.equal(room.match.phase,'choose','only the called runner can choose');
+ post(0,{action:'event',event:'choose',args:{choice:'chicken'}},room.startAt+1100);
+ for(let i=1;i<=10;i++)tickRoom(room,room.startAt+1100+i*180);
+ assert.equal(room.match.phase,'crossing');
+ const start=room.startAt+2910,[host,guest,cpu]=room.match.actors;
+ post(0,{action:'input',input:{x:1}},start);
+ post(1,{action:'input',input:{x:-1}},start);
+ const x0=host.x,x1=guest.x;
+ tickRoom(room,start+90);
+ assert(host.x<x0&&guest.x>x1);
+ assert.equal(host.effects.shield,1);
+ post(1,{action:'event',event:'ability'},start+95);
+ tickRoom(room,start+150);
+ assert(guest.effects.ghost>0);
+ assert.equal(host.effects.ghost,0);
+ assert(!publicRoom(room,'host',clients[0]).match.actors[1].occluded,'a teammate can still see their friend');
+ host.tagger=true;host.status='tagger';
+ const hidden=publicRoom(room,'host',clients[0]).match.actors[1];
+ assert(hidden.occluded&&hidden.x===0&&hidden.z===0,'an opponent cannot see an invisible runner’s position');
+ const serialized=JSON.parse(JSON.stringify(room));
+ serialized.match.phase='break';serialized.match.timer=.01;
+ tickRoom(serialized,start+170);
+ assert.equal(serialized.match.round,2,'a shared match keeps going after restoring its checkpoint');
+ assert(cpu.tagger);
+});
+
+test('either friend can be the lead tagger, call a runner and tag from touch range',async()=>{
+ const {makeRoom,tickRoom}=await import('../server/matches.js');
+ const {applyRoomCommand}=await import('../server/room-commands.js');
+ const now=Date.now(),r=makeRoom(crypto.randomUUID(),{id:'a',name:'One'},{id:'b',name:'Two'},0,now,'breakaway-tag');
+ const [a,b]=[crypto.randomUUID(),crypto.randomUUID()];
+ const post=(user,clientId,body,t=now)=>applyRoomCommand(r,user,{clientId,...body},t);
+ post('a',a,{action:'ready',config:{lead:1}});
+ post('b',b,{action:'ready',config:{}});
+ const time=r.startAt;
+ tickRoom(r,time);
+ post('b',b,{action:'event',event:'call',eventSeq:1,args:{runner:0}},time);
+ post('a',a,{action:'event',event:'choose',eventSeq:1,args:{choice:'chicken'}},time);
+ for(let i=1;i<=10;i++)tickRoom(r,time+i*180);
+ assert.equal(r.match.phase,'crossing');
+ const [runner,guest,...bots]=r.match.actors;
+ for(const bot of bots.filter(p=>p.tagger))bot.stun=2;
+ Object.assign(guest,{x:0,z:0});
+ Object.assign(runner,{x:2.4,z:0});
+ post('b',b,{action:'event',event:'tag',eventSeq:2},time+1810);
+ tickRoom(r,time+1850);
+ assert(!runner.tagger);
+ Object.assign(runner,{x:.65,z:0});
+ guest.reach=guest.tagCooldown=0;
+ post('a',a,{action:'event',event:'tag',eventSeq:2},time+1870);
+ tickRoom(r,time+1910);
+ assert(!runner.tagger,'a runner cannot tag themselves into the other team');
+ post('b',b,{action:'event',event:'tag',eventSeq:3},time+1915);
+ tickRoom(r,time+1960);
+ assert(runner.tagger);assert.equal(guest.tags,1);
 });

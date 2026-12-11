@@ -1,4 +1,4 @@
-import {FRIEND_GAMES,friendGame} from './multiplayer/catalog.js?v=fruitcrew1';
+import {FRIEND_GAMES,friendGame} from './multiplayer/catalog.js?v=tagfriends1';
 import {CATEGORIES,itemById,readSavedLook,STORAGE_KEY} from './avatar/catalog.js?v=emotes1';
 import {initFriendChat} from './friend-chat.js?v=chat1';
 const $=id=>document.getElementById(id),escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

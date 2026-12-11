@@ -10,9 +10,10 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const runners=g=>g.actors.filter(p=>!p.tagger);
 const taggers=g=>g.actors.filter(p=>p.tagger);
 const activeRunners=g=>runners(g).filter(p=>p.status==='running');
-const hidden=(g,p)=>p.id===0&&g.effects.ghost>0;
+const hidden=p=>p.effects?.ghost>0;
 const dodging=p=>p.juke>p.spinDuration*.37;
-const shielded=(g,p)=>p.id===0&&(g.effects.phase>0||g.effects.guard>0);
+const shielded=p=>p.effects&&(p.effects.phase>0||p.effects.guard>0);
+export const playerAbility=player=>abilityById(player.abilityId);
 const freshEffects=()=>({used:false,boost:0,ghost:0,phase:0,shield:0,guard:0});
 
 function resetMotion(p){
@@ -38,30 +39,32 @@ function lineup(g){
   p.yaw=g.direction===1?Math.PI:0;
   p.status='tagger';
  });
- for(const p of g.actors)resetMotion(p);
+ for(const p of g.actors){resetMotion(p);p.notice='';}
 }
 
-export function createGame(lead=1,random=Math.random,abilityId=null){
- const ability=abilityById(abilityId);
+export function createGame(lead=1,random=Math.random,abilityId=null,humanNames=['You'],loadouts=[abilityId]){
  if(!Number.isInteger(lead)||!NAMES[lead])lead=1;
- const second=lead===2?1:2;
+ const humanCount=humanNames.length;
+ const second=lead===Math.max(2,humanCount)?(humanCount===1?1:humanCount+1):Math.max(2,humanCount);
  const g={
-  actors:NAMES.map((name,id)=>({
-   id,name,tagger:id===lead||id===second,tags:0,crossings:0,
-   speed:6.8+random()*1.1,boldness:random(),stride:0,spinDuration:id===0?ability?.spinDuration||SPIN_DURATION:SPIN_DURATION
-  })),
-  random,lead,ability,effects:freshEffects(),round:1,direction:1,phase:'pick',timer:.85,
-  called:null,choice:null,winner:null,status:'',firstCall:true
+  actors:NAMES.map((name,id)=>{
+   const human=id<humanCount,ability=human?abilityById(loadouts[id]):null;
+   return {id,name:human?humanNames[id]:name,human,tagger:id===lead||id===second,tags:0,crossings:0,
+    abilityId:ability?.id??null,effects:human?freshEffects():null,
+    speed:6.8+random()*1.1,boldness:random(),stride:0,spinDuration:ability?.spinDuration||SPIN_DURATION};
+  }),
+  random,lead,multiplayer:humanCount>1,round:1,direction:1,phase:'pick',
+  timer:humanCount>1&&lead<humanCount?10:.85,called:null,choice:null,winner:null,status:'',firstCall:true
  };
  lineup(g);
  return g;
 }
 
 export function callRunner(g,id){
- if(g.phase!=='pick'||!g.actors[id]||g.actors[id].tagger)return false;
+ if(g.phase!=='pick'||!Number.isInteger(id)||!g.actors[id]||g.actors[id].tagger)return false;
  g.called=id;
  g.phase='choose';
- g.timer=1.25;
+ g.timer=g.multiplayer&&g.actors[id].human?10:1.25;
  g.firstCall=false;
  return true;
 }
@@ -83,11 +86,12 @@ function startStage(g,stage){
  for(const p of runners(g)){
   if(p.status==='waiting'&&(stage==='group'||p.id===g.called))p.status='running';
  }
- g.effects=freshEffects();
- const player=g.actors[0];
- if(player.status==='running'){
-  g.effects.shield=g.ability?.shield||0;
-  player.z+=g.direction*(g.ability?.headStart||0);
+ for(const p of g.actors.filter(p=>p.human)){
+  p.effects=freshEffects();
+  if(p.status!=='running')continue;
+  const ability=playerAbility(p);
+  p.effects.shield=ability?.shield||0;
+  p.z+=g.direction*(ability?.headStart||0);
  }
 }
 
@@ -116,23 +120,24 @@ function finishStage(g){
 }
 
 function tickSetup(g,dt){
- if((g.phase==='pick'&&g.lead===0)||(g.phase==='choose'&&g.called===0))return;
+ if(!g.multiplayer&&(g.phase==='pick'&&g.actors[g.lead].human||g.phase==='choose'&&g.actors[g.called].human))return;
  g.timer=Math.max(0,g.timer-dt);
  if(g.timer>0)return;
  if(g.phase==='pick'){
   const choices=runners(g);
-  const player=choices.find(p=>p.id===0);
+  const player=choices.find(p=>p.human);
   callRunner(g,g.firstCall&&player?player.id:choices[Math.floor(g.random()*choices.length)].id);
  }else if(g.phase==='choose'){
-  chooseCrossing(g,g.random()<.34?'hero':'chicken');
+  chooseCrossing(g,!g.actors[g.called].human&&g.random()<.34?'hero':'chicken');
  }else if(g.phase==='countdown'){
   g.phase='crossing';
-  g.timer=(g.stage==='hero'?13:19)+(g.actors[0].status==='running'?(g.ability?.clock||0):0);
+  const bonus=Math.max(0,...activeRunners(g).filter(p=>p.human).map(p=>playerAbility(p)?.clock||0));
+  g.timer=(g.stage==='hero'?13:19)+bonus;
  }else if(g.phase==='break'){
   g.round++;
   g.direction*=-1;
   g.phase='pick';
-  g.timer=.85;
+  g.timer=g.multiplayer&&g.actors[g.lead].human?10:.85;
   g.called=null;
   g.choice=null;
   g.status='';
@@ -156,18 +161,18 @@ export function move(p,x,z,speed,dt){
 
 export function juke(p){
  if(p.tagger||p.status!=='running'||p.jukeCooldown>0)return false;
- if(p.id===0&&p.juke>0){
+ if(p.human&&p.juke>0){
   p.jukeQueued=true;
  }else{
   p.juke=p.spinDuration;
   p.jukeQueued=false;
-  if(p.id!==0)p.jukeCooldown=BOT_JUKE_COOLDOWN;
+  if(!p.human)p.jukeCooldown=BOT_JUKE_COOLDOWN;
  }
  return true;
 }
 
-export function createPracticeRunner(x,z){
- const player={id:0,x,z,yaw:0,status:'running',tagger:false,stride:0,spinDuration:SPIN_DURATION};
+export function createPracticeRunner(x,z,id=0,name='You'){
+ const player={id,name,human:true,x,z,yaw:0,status:'running',tagger:false,stride:0,spinDuration:SPIN_DURATION};
  resetMotion(player);
  return player;
 }
@@ -182,18 +187,17 @@ export function runnerSpeed(p,boost=1,late=1){
  return 8.2*Math.max(boost,late,p.juke>0?1.24:1);
 }
 
-export function canUseAbility(g){
- const player=g.actors[0];
- return g.phase==='crossing'&&player.status==='running'&&!g.effects.used&&!!g.ability?.active;
+export function canUseAbility(g,player=g.actors[0]){
+ return g.phase==='crossing'&&player.status==='running'&&!player.effects?.used&&!!playerAbility(player)?.active;
 }
 
-function useAbility(g,horizontal){
- if(!canUseAbility(g))return;
- const player=g.actors[0],effect=g.ability.active;
+function useAbility(g,player,horizontal){
+ if(!canUseAbility(g,player))return;
+ const ability=playerAbility(player),effect=ability.active,effects=player.effects;
  if(effect.freeze){
   const nearby=taggers(g).filter(p=>distance(p,player)<=effect.range)
    .sort((a,b)=>distance(a,player)-distance(b,player));
-  if(!nearby.length){g.status='Get closer to a tagger to freeze them.';return;}
+  if(!nearby.length){player.notice='Get closer to a tagger to freeze them.';return;}
   const frozen=effect.range===Infinity?nearby:nearby.slice(0,1);
   for(const p of frozen){p.stun=Math.max(p.stun,effect.freeze);p.freeze=effect.freeze;p.reach=0;p.moving=0;}
  }
@@ -201,11 +205,11 @@ function useAbility(g,horizontal){
   const side=Math.sign(horizontal)||(player.x>0?-1:1);
   player.x=clamp(player.x+side*effect.dash,-FIELD.halfWidth,FIELD.halfWidth);
  }
- if(effect.boost)g.effects.boost=effect.seconds;
- if(effect.ghost)g.effects.ghost=effect.ghost;
- if(effect.phase)g.effects.phase=effect.phase;
- g.effects.used=true;
- g.status=g.ability.name+' activated!';
+ if(effect.boost)effects.boost=effect.seconds;
+ if(effect.ghost)effects.ghost=effect.ghost;
+ if(effect.phase)effects.phase=effect.phase;
+ effects.used=true;
+ player.notice=ability.name+' activated!';
 }
 
 function reach(p){
@@ -214,7 +218,7 @@ function reach(p){
  p.tagCooldown=TAG_COOLDOWN;
 }
 
-function convert(g,p,by){
+function convert(p,by){
  p.tagger=true;
  p.status='tagger';
  p.reach=0;
@@ -224,28 +228,31 @@ function convert(g,p,by){
  p.moving=0;
  if(by){
   by.tags++;
-  if(by.id===0&&g.ability?.tagBoost)g.effects.boost=g.ability.tagBoostSeconds;
+  const ability=playerAbility(by);
+  if(by.effects&&ability?.tagBoost)by.effects.boost=ability.tagBoostSeconds;
+  if(by.human)by.notice='You tagged '+p.name+'! They’re on your team now.';
  }
- if(p.id===0)g.effects=freshEffects();
- if(p.id===0)g.status=by?by.name+' tagged you! Chase the runners and tap T.'
-  :'Time ran out. You joined the taggers. Tap T near a runner.';
- else if(by?.id===0)g.status='You tagged '+p.name+'! They’re on your team now.';
+ if(p.human){
+  p.effects=freshEffects();
+  p.notice=by?by.name+' tagged you! Chase the runners and tap T.'
+   :'Time ran out. You joined the taggers. Tap T near a runner.';
+ }
 }
 
-function tagNearby(g,by,running){
- const reach=1.55+(by.id===0?(g.ability?.reach||0):0);
- const target=running.filter(p=>p.status==='running'&&!dodging(p)&&!hidden(g,p)&&!shielded(g,p)
-  &&Math.abs(p.z)<FIELD.line&&distance(p,by)<=reach)
+function tagNearby(by,running){
+ const range=1.55+(playerAbility(by)?.reach||0);
+ const target=running.filter(p=>p.status==='running'&&!dodging(p)&&!hidden(p)&&!shielded(p)
+  &&Math.abs(p.z)<FIELD.line&&distance(p,by)<=range)
   .sort((a,b)=>distance(a,by)-distance(b,by))[0];
  if(!target)return;
  by.reach=0;
- if(target.id===0&&g.effects.shield>0){
-  g.effects.shield--;
-  g.effects.guard=.55;
-  g.status='Shield blocked '+by.name+'’s tag!';
+ if(target.effects?.shield>0){
+  target.effects.shield--;
+  target.effects.guard=.55;
+  target.notice='Shield blocked '+by.name+'’s tag!';
   return;
  }
- convert(g,target,by);
+ convert(target,by);
 }
 
 function botRunner(g,p,chasers,dt){
@@ -269,7 +276,7 @@ function botRunner(g,p,chasers,dt){
 function chase(g,p,running,targets,dt){
  let chosen=null,best=Infinity;
  for(const runner of running){
-  if(runner.status!=='running'||hidden(g,runner))continue;
+  if(runner.status!=='running'||hidden(runner))continue;
   const cost=distance(p,runner)+(targets.get(runner.id)||0)*4.2;
   if(cost<best){chosen=runner;best=cost;}
  }
@@ -279,47 +286,54 @@ function chase(g,p,running,targets,dt){
  const lead=distance(p,chosen)>3.2?Math.min(2.2,(FIELD.line-Math.abs(chosen.z))*.45):0;
  const dz=chosen.z-p.z+g.direction*Math.max(0,lead);
  move(p,dx,dz,p.speed*.99,dt);
- if(distance(p,chosen)<=1.5&&!dodging(chosen)&&!shielded(g,chosen)&&Math.abs(chosen.z)<FIELD.line)reach(p);
+ if(distance(p,chosen)<=1.5&&!dodging(chosen)&&!shielded(chosen)&&Math.abs(chosen.z)<FIELD.line)reach(p);
 }
 
 export function tick(g,input,dt){
  if(g.phase==='finished')return;
  if(g.phase!=='crossing'){tickSetup(g,dt);return;}
- const player=g.actors[0];
  const running=activeRunners(g),chasers=taggers(g);
- const horizontal=-(input.x||0)*g.direction,forward=-(input.z||0)*g.direction;
+ const inputs=typeof input==='function'?input:()=>input;
  for(const p of g.actors)advanceMotion(p,dt);
- for(const key of ['boost','ghost','phase','guard'])g.effects[key]=Math.max(0,g.effects[key]-dt);
- nextJuke(player,input.juke);
- if(input.ability)useAbility(g,horizontal);
- if(input.tag)reach(player);
+ const humanMoves=new Map();
+ for(const p of g.actors.filter(p=>p.human)){
+  const moveInput=inputs(p.id,p)||{};
+  const x=-(moveInput.x||0)*g.direction,z=-(moveInput.z||0)*g.direction;
+  humanMoves.set(p.id,{x,z});
+  for(const key of ['boost','ghost','phase','guard'])p.effects[key]=Math.max(0,p.effects[key]-dt);
+  nextJuke(p,moveInput.juke);
+  if(moveInput.ability)useAbility(g,p,x);
+  if(moveInput.tag)reach(p);
+ }
  for(const p of running){
-  if(p.id===0){
-   const boost=g.effects.boost>0?g.ability.active.boost:1;
-   const late=g.timer<=5?g.ability?.lateBoost||1:1;
-   move(p,horizontal,forward,runnerSpeed(p,boost,late),dt);
-  }
-  else botRunner(g,p,chasers,dt);
+  if(p.human){
+   const {x,z}=humanMoves.get(p.id),ability=playerAbility(p);
+   const boost=p.effects.boost>0?ability.active.boost:1;
+   const late=g.timer<=5?ability?.lateBoost||1:1;
+   move(p,x,z,runnerSpeed(p,boost,late),dt);
+  }else botRunner(g,p,chasers,dt);
   if(p.z*g.direction>=FIELD.line){
    p.status='safe';
    p.moving=0;
    p.z=g.direction*(FIELD.line+1.3);
    p.crossings++;
-   if(p.id===0){
+   if(p.human){
     p.juke=0;p.jukeQueued=false;
-    g.effects=freshEffects();
-    g.status='Safe! Wait here for the next crossing.';
+    p.effects=freshEffects();
+    p.notice='Safe! Wait here for the next crossing.';
    }
   }
  }
  const targets=new Map();
  for(const p of chasers){
   if(p.stun>0)continue;
-  if(p.id===0)move(p,horizontal,forward,8.7*(g.effects.boost>0?g.ability.tagBoost:1),dt);
-  else chase(g,p,running,targets,dt);
-  if(p.reach>0)tagNearby(g,p,running);
+  if(p.human){
+   const {x,z}=humanMoves.get(p.id);
+   move(p,x,z,8.7*(p.effects.boost>0?playerAbility(p).tagBoost:1),dt);
+  }else chase(g,p,running,targets,dt);
+  if(p.reach>0)tagNearby(p,running);
  }
  g.timer=Math.max(0,g.timer-dt);
- if(g.timer===0&&g.stage==='group')for(const p of activeRunners(g))convert(g,p,null);
+ if(g.timer===0&&g.stage==='group')for(const p of activeRunners(g))convert(p,null);
  if(g.timer===0||!activeRunners(g).length)finishStage(g);
 }

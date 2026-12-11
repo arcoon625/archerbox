@@ -1,3 +1,4 @@
+import {breakawayCrossings} from './breakaway-match.js';
 import {xpEvent,pullDay,arcadeEvents} from './arcade-events.js';
 import {playerLevels} from './player-levels.js';
 import {fullGolfRound} from './golf-match.js';
@@ -51,6 +52,7 @@ async function checkRoom(db,id,game,run,progress,getRoomScore){
   const live=await getRoomScore(id,run.slice(5));
   if(live.game!==game)fail('That match is for another game.');
   if(game==='mini-golf'&&(!live.fullGolfRound||progress!==1))fail('Finish all six holes together first.');
+  if(game==='breakaway-tag'&&progress>live.crossings)fail('Those crossings are not in this match yet.');
   if(game==='neon-clash'&&progress>live.kills)fail('Those kills are not in this match yet.');
   return;
  }
@@ -58,6 +60,7 @@ async function checkRoom(db,id,game,run,progress,getRoomScore){
  if(!row||(row.host!==id&&row.guest!==id))fail('That match does not belong to you.',403);
  const room=JSON.parse(row.data);if((room.game||'turbo-kart-racing')!==game)fail('That match is for another game.');
  if(game==='mini-golf'&&(!fullGolfRound(room)||progress!==1))fail('Finish all six holes together first.');
+ if(game==='breakaway-tag'&&progress>breakawayCrossings(room,room.players.findIndex(p=>p.id===id)))fail('Those crossings are not in this match yet.');
  if(game==='neon-clash'){
   const seat=room.players.findIndex(p=>p.id===id),actor=room.match?.actors?.find(a=>a.seat===seat&&a.human);
   if(!actor||progress>actor.kills)fail('Those kills are not in this match yet.');

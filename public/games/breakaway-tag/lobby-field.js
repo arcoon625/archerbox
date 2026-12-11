@@ -1,4 +1,4 @@
-import {advanceMotion,createPracticeRunner,move,nextJuke,runnerSpeed} from './rules.js?v=fieldlobby1';
+import {advanceMotion,createPracticeRunner,move,nextJuke,runnerSpeed} from './rules.js?v=tagfriends1';
 
 export const STATIONS=[
  {id:'shop',title:'Ability Shop',action:'Browse abilities',x:7.5,z:-11.5,reach:3.5},
@@ -14,13 +14,14 @@ const obstacles=[
 ];
 const hits=(x,z)=>obstacles.some(o=>Math.abs(o.x-x)<o.width/2+.29&&Math.abs(o.z-z)<o.depth/2+.29);
 
-export function createTrainingField(){
- return {actors:[createPracticeRunner(0,-20)],direction:1,phase:'training',called:null,lead:null,effects:{}};
+export function createTrainingField(names=['You']){
+ const actors=names.map((name,id)=>createPracticeRunner((id-(names.length-1)/2)*2.1,-20,id,name));
+ return {actors,direction:1,phase:'training',called:null,lead:null};
 }
 
-export function walkTrainingField(field,input,dt){
+export function walkTrainingField(field,input,dt,seat=0){
  if(dt<=0)return;
- const [p]=field.actors;
+ const p=field.actors[seat];
  advanceMotion(p,dt);
  nextJuke(p,input.juke);
  const {x,z,stride}=p;

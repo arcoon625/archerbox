@@ -170,3 +170,24 @@ dialog.setup::backdrop{background:#0c17285c}
  .lobby-use{white-space:normal;max-width:115px}
  .toolbar button{padding:6px 8px}
 }
+
+.friend-room{position:absolute;z-index:2;left:16px;top:61px;max-width:min(330px,calc(100% - 28px));padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#122437f2;font-size:.72rem}
+.friend-room b,.friend-room span{display:block}
+.friend-room b{color:var(--lime);font-size:.64rem}
+.friend-room button{min-height:30px;margin:5px 5px 0 0;padding:4px 7px;font-size:.7rem}
+.friend-room.compact{top:auto;bottom:84px}
+.friend-room.compact b,.friend-room.compact button{display:none}
+.field-name{position:absolute;transform:translate(-50%,-50%);pointer-events:none;padding:3px 6px;border-radius:6px;background:#10283ce8;color:#f1f9ff;font-size:.72rem;font-weight:800;white-space:nowrap}
+@media(max-width:730px){
+ .friend-room{top:51px;left:10px}
+ .friend-room.compact{bottom:142px}
+}
+@media(max-width:475px){
+ .toolbar #invite-friend{padding:5px 6px;font-size:.68rem}
+ .toolbar{gap:3px}
+}
+@media(max-width:365px){
+ .brand>span{display:none}
+ .brand h1{font-size:1rem}
+ .toolbar button{min-height:32px}
+}

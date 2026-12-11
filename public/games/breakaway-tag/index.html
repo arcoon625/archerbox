@@ -5,7 +5,7 @@
  <meta name="viewport" content="width=device-width,initial-scale=1">
  <meta name="theme-color" content="#101b2c">
  <title>Breakaway Tag · Archerbox</title>
- <link rel="stylesheet" href="./style.css?v=fieldlobby1">
+ <link rel="stylesheet" href="./style.css?v=tagfriends1">
 </head>
 <body>
  <main>
@@ -19,11 +19,14 @@
     <div class="taggers"><strong id="taggers">2</strong><span>Taggers</span></div>
    </div>
    <div class="toolbar">
+    <button id="invite-friend" type="button" hidden>Invite friend</button>
     <button id="lobby-menu" type="button" aria-haspopup="dialog" aria-controls="setup">Lobby menu</button>
     <button id="view" type="button" aria-pressed="false" hidden>Wide view</button>
     <button id="pause" type="button" hidden>Pause</button>
    </div>
   </header>
+  <aside id="tag-friend-room" class="friend-room" hidden></aside>
+  <span id="tag-friend-name" class="field-name" hidden></span>
   <dialog id="setup" class="panel setup" aria-labelledby="setup-title">
    <header class="lobby-heading">
     <div><p class="eyebrow">Breakaway Tag</p><h2 id="setup-title">Training <em>Lobby</em></h2></div>
@@ -46,6 +49,7 @@
     <label for="lead">Choose the lead tagger</label>
     <select id="lead"></select>
     <button id="start" type="button" class="primary">Start match <span>↗</span></button>
+    <button id="friend-ready" type="button" class="primary" hidden>Ready to play with friend</button>
    </div>
    <div data-lobby-pane="shop" hidden>
     <p class="lobby-help">Buy abilities with Archcoins and equip one before a match. Active abilities can be used once per crossing.</p>
@@ -100,6 +104,6 @@
   <p id="error" class="panel error" hidden>Breakaway Tag needs a browser with 3D graphics enabled.</p>
  </main>
  <script type="module" src="../../bridge.js"></script>
- <script type="module" src="./game.js?v=fieldlobby1"></script>
+ <script type="module" src="./game.js?v=tagfriends1"></script>
 </body>
 </html>

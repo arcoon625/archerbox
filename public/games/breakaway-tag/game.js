@@ -1,7 +1,8 @@
-import {NAMES,TAG_COOLDOWN,canUseAbility,createGame,callRunner,chooseCrossing,tick} from './rules.js?v=fieldlobby1';
-import {initLobby} from './lobby.js?v=fieldlobby1';
-import {createTrainingField,stationNear,walkTrainingField} from './lobby-field.js?v=fieldlobby1';
-import {makeArena} from './arena.js?v=fieldlobby1';
+import {NAMES,TAG_COOLDOWN,canUseAbility,playerAbility,createGame,callRunner,chooseCrossing,tick} from './rules.js?v=tagfriends1';
+import {connectMatch} from '../../multiplayer/client.js?v=tagfriends1';
+import {initLobby} from './lobby.js?v=tagfriends1';
+import {createTrainingField,stationNear,walkTrainingField} from './lobby-field.js?v=tagfriends1';
+import {makeArena} from './arena.js?v=tagfriends1';
 import {bindJoystick} from '../bearwatch/touch-controls.js?v=forest1';
 import {createCoinRun} from '../../economy/wallet.js?v=taglobby1';
 
@@ -15,10 +16,15 @@ let training=createTrainingField();
 let game=createGame(),started=false,paused=false,wide=false,touch={x:0,z:0};
 let pendingJuke=false,pendingTag=false,pendingAbility=false,touchJuke=false,shownPhase='',shownRound=0;
 let previous=performance.now(),carry=0;
-let arena;
+let arena,net=null,seat=0,roomClosed=false,lobbyNames='';
+const roomPanel=$('tag-friend-room');
+const matchPlayer=()=>game.actors[seat]||game.actors[0];
+const trainingPlayer=()=>training.actors[seat]||training.actors[0];
 
-const canMove=()=>started&&!paused&&game.phase==='crossing'&&(game.actors[0].tagger||game.actors[0].status==='running');
-const canExplore=()=>!!arena&&!started&&!lobbyMenu.open;
+const ownsControls=()=>!net||net.controlling;
+const canMove=()=>started&&!paused&&!roomClosed&&ownsControls()&&game.phase==='crossing'
+ &&(matchPlayer().tagger||matchPlayer().status==='running');
+const canExplore=()=>!!arena&&!started&&!lobbyMenu.open&&!roomClosed&&ownsControls();
 const canWalk=()=>canMove()||canExplore();
 const joystick=bindJoystick($('stick'),{enabled:canWalk,onMove:(x,z)=>{touch={x,z};}});
 function resetInput(){
@@ -35,7 +41,7 @@ $('lead').value='1';
 function openLobby(tab='play'){
  if(started||!arena)return;
  resetInput();
- const player=training.actors[0];
+ const player=trainingPlayer();
  player.moving=player.juke=0;
  player.jukeQueued=false;
  if(!lobbyMenu.open)lobbyMenu.showModal();
@@ -47,7 +53,7 @@ function openLobby(tab='play'){
 
 function visitStation(){
  if(!canExplore())return;
- const station=stationNear(training.actors[0]);
+ const station=stationNear(trainingPlayer());
  if(station)openLobby(station.id);
 }
 
@@ -81,21 +87,21 @@ function setup(){
  world.focus();
 }
 function pause(value){
- if(!started||game.phase==='finished')return;
+ if(net||!started||game.phase==='finished')return;
  paused=value;
  resetInput();
  renderHud();
  if(paused)$('resume').focus();
- else if(game.phase==='pick'&&game.lead===0)$('picked').focus();
- else if(game.phase==='choose'&&game.called===0)$('hero').focus();
+ else if(game.phase==='pick'&&game.lead===seat)$('picked').focus();
+ else if(game.phase==='choose'&&game.called===seat)$('hero').focus();
  else world.focus();
 }
 
 function renderPrompt(){
  const {phase,lead,called,actors}=game;
- const choosing=phase==='choose'&&called===0;
- const picking=phase==='pick'&&lead===0;
- $('prompt').hidden=paused||!started||!choosing&&!picking;
+ const choosing=phase==='choose'&&called===seat;
+ const picking=phase==='pick'&&lead===seat;
+ $('prompt').hidden=paused||!started||roomClosed||!ownsControls()||net?.room?.status==='countdown'||!choosing&&!picking;
  if($('prompt').hidden)return;
  $('pick').hidden=!picking;
  $('choice').hidden=!choosing;
@@ -119,6 +125,12 @@ function renderCallout(){
  const {phase,actors,lead,called,stage,timer,choice}=game;
  const title=$('callout-title'),note=$('callout-note');
  $('callout').hidden=paused||!started||!$('prompt').hidden||!['pick','choose','countdown','crossing','break'].includes(phase);
+ if(roomClosed){$('callout').hidden=true;return;}
+ if(net?.room?.status==='countdown'){
+  title.textContent='Match starts in '+Math.max(1,Math.ceil((net.room.startAt-net.room.now)/1000));
+  note.textContent='Both players are ready.';
+  return;
+ }
  if($('callout').hidden)return;
  if(phase==='pick'){
   title.textContent=actors[lead].name+' is calling a runner';
@@ -128,10 +140,10 @@ function renderCallout(){
   note.textContent='Hero runs first. Chicken brings the whole group.';
  }else if(phase==='countdown'){
   title.textContent=(stage==='hero'?'Hero run':choice==='hero'?'Group run':'Chicken · Group run')+' in '+Math.ceil(timer);
-  note.textContent=stage==='hero'?(called===0?'The field is yours. Get ready!':actors[called].name+' crosses first.'):'Head for the far safe zone.';
+  note.textContent=stage==='hero'?(called===seat?'The field is yours. Get ready!':actors[called].name+' crosses first.'):'Head for the far safe zone.';
  }else if(phase==='crossing'){
-  title.textContent=stage==='hero'?(called===0?'Your Hero run':actors[called].name+' is running solo'):'Group crossing';
-  note.textContent=stage==='hero'&&called!==0&&!actors[0].tagger?'The rest of the runners go next.':actors[0].tagger?'Get close to tag a runner.':'Reach the far SAFE zone.';
+  title.textContent=stage==='hero'?(called===seat?'Your Hero run':actors[called].name+' is running solo'):'Group crossing';
+  note.textContent=stage==='hero'&&called!==seat&&!matchPlayer().tagger?'The rest of the runners go next.':matchPlayer().tagger?'Get close to tag a runner.':'Reach the far SAFE zone.';
  }else{
   title.textContent='Switch sides';
   note.textContent='Next crossing starts in '+Math.ceil(timer)+'.';
@@ -139,7 +151,7 @@ function renderCallout(){
 }
 
 function renderStation(roaming){
- const station=roaming?stationNear(training.actors[0]):null;
+ const station=roaming?stationNear(trainingPlayer()):null;
  const id=station?.id||'';
  if(lobbyUse.dataset.station===id)return;
  lobbyUse.dataset.station=id;
@@ -149,8 +161,8 @@ function renderStation(roaming){
 }
 
 function renderControls(player){
- const roaming=canExplore(),running=canMove(),tagger=player.tagger,leading=game.lead===0;
- $('controls').hidden=!roaming&&(!started||paused||game.phase==='finished');
+ const roaming=canExplore(),running=canMove(),tagger=player.tagger,leading=game.lead===seat;
+ $('controls').hidden=roomClosed||!roaming&&(!started||paused||game.phase==='finished');
  $('stick').hidden=!roaming&&!running;
  renderStation(roaming);
  if(roaming){
@@ -164,15 +176,15 @@ function renderControls(player){
  $('role').dataset.tagging=tagger;
  $('role-title').textContent=leading?'Lead tagger':tagger?'Tagger':player.status==='safe'?'Runner · Safe':'Runner';
  $('role-note').textContent=tagger?'Get close, then tap T.':player.status==='safe'?'Wait in the safe zone.':
-  game.stage==='hero'&&game.called!==0?'Your turn follows the Hero run.':'Cross the field. Hold J to chain jukes.';
+  game.stage==='hero'&&game.called!==seat?'Your turn follows the Hero run.':'Cross the field. Hold J to chain jukes.';
  $('juke').hidden=tagger;
  $('tag').hidden=!tagger;
  $('juke').disabled=!running;
  $('tag').disabled=!running||player.tagCooldown>0||player.stun>0;
- const loadout=game.ability,effects=game.effects,forRole=loadout?.role===(tagger?'tagger':'runner');
+ const loadout=playerAbility(player),effects=player.effects,forRole=loadout?.role===(tagger?'tagger':'runner');
  const abilityButton=$('ability'),abilityState=$('ability-state');
  abilityButton.hidden=!forRole||!loadout.active;
- abilityButton.disabled=!canUseAbility(game);
+ abilityButton.disabled=!running||!canUseAbility(game,player);
  if(!abilityButton.hidden)abilityButton.querySelector('span').textContent=effects.used?'Used':loadout.name;
  const time=Math.max(effects.ghost,effects.boost,effects.phase);
  abilityState.hidden=!forRole||(!loadout.shield&&!time);
@@ -182,11 +194,12 @@ function renderControls(player){
 }
 
 function renderHud(){
- const {phase,actors,round,timer,winner,status}=game;
- const player=actors[0],done=started&&phase==='finished';
- $('lobby-menu').hidden=started;
+ const {phase,actors,round,timer,winner}=game;
+ const player=matchPlayer(),status=player.notice||game.status,done=started&&phase==='finished';
+ $('lobby-menu').hidden=started||roomClosed;
+ $('invite-friend').hidden=started||!!net;
  $('score').hidden=!started;
- $('pause').hidden=!started||done;
+ $('pause').hidden=!started||done||!!net;
  $('view').hidden=done||lobbyMenu.open;
  $('paused').hidden=!paused;
  $('end').hidden=!done;
@@ -201,13 +214,14 @@ function renderHud(){
  if($('notice').textContent!==status)$('notice').textContent=status;
  if(phase!==shownPhase&&['countdown','crossing'].includes(phase))world.focus();
  if(done&&shownPhase!=='finished'){
-  $('end-title').textContent=winner===0?'You’re the last runner!':winner===null?'Taggers win!':actors[winner].name+' wins!';
-  $('end-note').textContent=winner===0?'You made it across with the taggers on your heels.':winner===null?'Every runner ended up on the tagging team.':actors[winner].name+' was the last runner to cross safely.';
+  $('end-title').textContent=winner===seat?'You’re the last runner!':winner===null?'Taggers win!':actors[winner].name+' wins!';
+  $('end-note').textContent=winner===seat?'You made it across with the taggers on your heels.':winner===null?'Every runner ended up on the tagging team.':actors[winner].name+' was the last runner to cross safely.';
   $('my-crossings').textContent=player.crossings;
   $('my-tags').textContent=player.tags;
+   if(net){$('replay').textContent='Back to Archerbox';$('change-lead').hidden=true;}
   $('replay').focus();
  }
- shownPhase=phase;
+ shownPhase=net?.room?.status==='countdown'?'countdown':phase;
  shownRound=round;
 }
 
@@ -219,6 +233,12 @@ const movement=()=>{
   juke:pendingJuke||keys.has('KeyJ')||touchJuke,tag:pendingTag,ability:pendingAbility
  };
 };
+function action(kind){
+ if(net&&started){net.event(kind);return;}
+ if(kind==='juke')pendingJuke=true;
+ if(kind==='tag')pendingTag=true;
+ if(kind==='ability')pendingAbility=true;
+}
 const movementKeys=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'];
 window.addEventListener('keydown',event=>{
  if(event.code==='Escape'&&(started||lobbyMenu.open)){
@@ -233,12 +253,12 @@ window.addEventListener('keydown',event=>{
  }else if(event.code==='KeyJ'){
   event.preventDefault();
   keys.add('KeyJ');
-  if(!event.repeat)pendingJuke=true;
+  if(!event.repeat)action('juke');
  }else if(!event.repeat){
-  if(event.code==='KeyT')pendingTag=true;
+  if(event.code==='KeyT')action('tag');
   if(event.code==='KeyE'){
    if(canExplore())visitStation();
-   else pendingAbility=true;
+   else action('ability');
   }
  }
 });
@@ -249,24 +269,34 @@ $('lobby-menu').onclick=()=>openLobby();
 $('close-lobby-menu').onclick=closeLobby;
 lobbyMenu.addEventListener('cancel',event=>{event.preventDefault();closeLobby();});
 lobbyUse.onclick=visitStation;
-$('start').onclick=$('replay').onclick=play;
+$('invite-friend').onclick=()=>window.parent===window?location.assign('../../#friends/breakaway-tag'):
+ window.parent.postMessage({type:'archerbox:tag-friends'},location.origin);
+$('start').onclick=play;
+$('replay').onclick=()=>net?net.leave():play();
 $('change-lead').onclick=$('restart').onclick=setup;
-$('call').onclick=()=>{if(callRunner(game,Number($('picked').value)))renderHud();};
-for(const choice of ['hero','chicken'])$(choice).onclick=()=>{if(chooseCrossing(game,choice))renderHud();};
+$('call').onclick=()=>{
+ const runner=Number($('picked').value);
+ if(net)net.event('call',{runner});
+ else if(callRunner(game,runner))renderHud();
+};
+for(const choice of ['hero','chicken'])$(choice).onclick=()=>{
+ if(net)net.event('choose',{choice});
+ else if(chooseCrossing(game,choice))renderHud();
+};
 const jukeButton=$('juke');
 jukeButton.addEventListener('pointerdown',event=>{
  if(!canWalk()||event.button!==0)return;
  event.preventDefault();
  jukeButton.setPointerCapture(event.pointerId);
- touchJuke=pendingJuke=true;
+ touchJuke=true;action('juke');
  world.focus();
 });
 for(const type of ['pointerup','pointercancel','lostpointercapture']){
  jukeButton.addEventListener(type,()=>touchJuke=false);
 }
-jukeButton.onclick=event=>{if(event.detail===0&&canWalk())pendingJuke=true;world.focus();};
-$('ability').onclick=()=>{if(canUseAbility(game))pendingAbility=true;world.focus();};
-$('tag').onclick=()=>{if(canMove())pendingTag=true;world.focus();};
+jukeButton.onclick=event=>{if(event.detail===0&&canWalk())action('juke');world.focus();};
+$('ability').onclick=()=>{if(canMove()&&canUseAbility(game,matchPlayer()))action('ability');world.focus();};
+$('tag').onclick=()=>{if(canMove())action('tag');world.focus();};
 $('view').onclick=()=>{
  wide=!wide;
  $('view').setAttribute('aria-pressed',wide);
@@ -281,7 +311,8 @@ function frame(now){
  const dt=Math.min(.1,(now-previous)/1000);
  previous=now;
  if(document.hidden)return;
- if(started&&!paused){
+ net?.frame(now);
+ if(!net&&started&&!paused){
   const player=game.actors[0],crossings=player.crossings;
   carry+=dt;
   while(carry>=step){
@@ -292,7 +323,7 @@ function frame(now){
   if(player.crossings>crossings)coinRun.counter('cross',player.crossings);
   renderHud();
  }
- if(canExplore()){
+ if(!net&&canExplore()){
   carry+=dt;
   while(carry>=step){
    carry-=step;
@@ -301,10 +332,11 @@ function frame(now){
   }
   renderStation(true);
  }
- arena.render(started?game:training,now/1000,wide,lobby.chestStates);
+ arena.render(started?game:training,now/1000,wide,lobby.chestStates,seat);
 }
 try{
- arena=makeArena(world);
+ arena=makeArena(world,$('tag-friend-name'));
+ connectFriends();
  new ResizeObserver(()=>arena.resize()).observe(world);
  renderHud();
  world.focus();
@@ -313,4 +345,52 @@ try{
  console.error(error);
  $('error').hidden=false;
  $('start').disabled=true;
+}
+
+function connectFriends(){
+ net=connectMatch({
+  game:'breakaway-tag',startButton:'friend-ready',mount:roomPanel,
+  ready:()=>({lead:Number($('lead').value),ability:lobby.equipped()?.id}),
+  input:()=>{
+   if(!canWalk())return {};
+   const input=movement();
+   pendingJuke=false;
+   return {x:input.x,z:input.z,juke:input.juke};
+  },
+  onWaiting:data=>{
+   if(!data.match)return;
+   seat=data.seat;training=data.match;
+   const names=data.players.map(p=>p.name),signature=JSON.stringify([seat,...names]);
+   if(lobbyNames!==signature){
+    lobbyNames=signature;
+    setOptions($('lead'),NAMES.map((name,id)=>({id,name:id===seat?'You (start as a tagger)':names[id]||name})));
+    $('lead').value='2';
+   }
+   $('lead').disabled=seat!==0||!!data.players[seat]?.ready;
+   if(seat!==0)$('lead').value=String(data.players[0]?.config?.lead??2);
+   renderHud();
+  },
+  onRoom:data=>{
+   if(!data.match)return;
+   seat=data.seat;game=data.match;
+   const wasStarted=started;
+   started=true;
+   if(!wasStarted){
+    if(lobbyMenu.open)lobbyMenu.close();
+    shownPhase='';resetInput();coinRun.begin();world.focus();
+   }
+   const player=matchPlayer();
+   if(player.human&&player.crossings)coinRun.counter('cross',player.crossings);
+   renderHud();
+  },
+  onClosed:()=>{
+   resetInput();roomClosed=true;
+   if(lobbyMenu.open)lobbyMenu.close();
+   renderHud();
+  }
+ });
+ if(net){
+  $('start').hidden=true;$('friend-ready').hidden=false;
+  roomPanel.hidden=false;
+ }
 }

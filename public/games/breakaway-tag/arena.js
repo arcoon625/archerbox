@@ -1,6 +1,6 @@
 import * as T from '../../vendor/three.module.js';
-import {STATIONS} from './lobby-field.js?v=fieldlobby1';
-import {FIELD} from './rules.js?v=fieldlobby1';
+import {STATIONS} from './lobby-field.js?v=tagfriends1';
+import {FIELD} from './rules.js?v=tagfriends1';
 
 const material=(color,roughness=.82)=>new T.MeshStandardMaterial({color,roughness});
 const paint=color=>new T.MeshBasicMaterial({color});
@@ -244,13 +244,14 @@ function makeActor(parent,id){
  const shadow=cylinder(root,new T.MeshBasicMaterial({color:0x152c2d,transparent:true,opacity:.3,depthWrite:false}),0,.019,0,.55,.01,.36);
  const marker=new T.Mesh(markerGeometry,paint(0xdfff7d));
  marker.rotation.z=Math.PI;root.add(marker);
- const aura=id===0?ball(root,new T.MeshBasicMaterial({color:0xb7e8ff,transparent:true,opacity:.19,depthWrite:false}),0,1,0,.67,1.09,.67):null;
+ const aura=id<=1?ball(root,new T.MeshBasicMaterial({color:0xb7e8ff,transparent:true,opacity:.19,depthWrite:false}),0,1,0,.67,1.09,.67):null;
  if(aura)aura.visible=false;
  return {root,body,shirt,arms,legs,ground,marker,shadow,aura};
 }
 
-function pose(model,p,time,called,lead,effects){
+function pose(model,p,time,called,lead,own){
  const {body,shirt,arms,legs,ground,marker,shadow,aura}=model;
+ const effects=p.effects||{};
  const ghost=!!(aura&&effects.ghost>0);
  body.visible=!ghost;shadow.visible=!ghost;
  if(aura){
@@ -260,7 +261,7 @@ function pose(model,p,time,called,lead,effects){
   aura.material.opacity=ghost?.17:.23+Math.sin(time*4)*.035;
   aura.scale.set(ghost?.36:.68,ghost?.94:1.08,ghost?.32:.67);
  }
- const m=p.freeze>0?frozen:p.tagger?reds[p.id%reds.length]:p.id===0?lime:blues[p.id%blues.length];
+ const m=p.freeze>0?frozen:p.tagger?reds[p.id%reds.length]:own?lime:blues[p.id%blues.length];
  shirt.material=m;
  const swing=Math.sin(p.stride*2.5)*Math.min(.85,p.moving*.11);
  body.position.set(p.x,.01+Math.abs(swing)*.085,p.z);
@@ -272,17 +273,17 @@ function pose(model,p,time,called,lead,effects){
   pivot.rotation.z=(i===0?-1:1)*(p.juke>0?.73:.15);
   legs[i].rotation.x=(i===0?1:-1)*swing;
  });
- const highlighted=p.id===0||p.id===called||p.id===lead||p.juke>0||p.reach>0;
+ const highlighted=own||p.id===called||p.id===lead||p.juke>0||p.reach>0;
  ground.visible=highlighted;
  ground.position.set(p.x,.038,p.z);
- ground.material.color.set(p.reach>0?0xffac70:p.id===0||p.juke>0?0xd9ff80:p.tagger?0xff8d67:0x92eaff);
+ ground.material.color.set(p.reach>0?0xffac70:own||p.juke>0?0xd9ff80:p.tagger?0xff8d67:0x92eaff);
  ground.scale.setScalar(p.reach>0?1.7:p.juke>0?1.25:1);
  shadow.position.x=p.x;shadow.position.z=p.z;
- marker.visible=p.id===0||p.id===called;
+ marker.visible=own||p.id===called;
  marker.position.set(p.x,2.45+Math.sin(time*4)*.105,p.z);
 }
 
-export function makeArena(canvas){
+export function makeArena(canvas,friendLabel){
  const scene=new T.Scene();
  scene.background=new T.Color(0x7c9aa9);
  scene.fog=new T.FogExp2(0x7c9aa9,.011);
@@ -302,6 +303,7 @@ export function makeArena(canvas){
  const lobby=makeLobbyProps(root);
  const models=Array.from({length:19},(_,id)=>makeActor(root,id));
  const cameraGoal=new T.Vector3(),lookGoal=new T.Vector3(),look=new T.Vector3(0,0,0);
+ const labelPosition=new T.Vector3();
  let initialized=false,lastLobby=null;
  function resize(){
   const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
@@ -309,17 +311,20 @@ export function makeArena(canvas){
   camera.aspect=w/h;
   camera.updateProjectionMatrix();
  }
- function render(g,time,overview,chestStates={}){
+ function render(g,time,overview,chestStates={},seat=0){
   const inLobby=g.phase==='training';
   if(lastLobby!==inLobby){
    lastLobby=inLobby;initialized=false;
    lobby.root.visible=inLobby;
-   for(const [i,model] of models.entries())model.root.visible=!inLobby||i===0;
   }
   if(inLobby)lobby.animate(chestStates);
-  const player=g.actors[0],direction=g.direction,z=player.z;
+  const player=g.actors[seat]||g.actors[0],direction=g.direction,z=player.z;
   const selected=g.phase==='crossing'||g.phase==='countdown'?g.stage==='hero'?g.called:null:g.called;
-  for(const p of g.actors)pose(models[p.id],p,time,selected,g.lead,g.effects);
+  for(const [id,model] of models.entries()){
+   const p=g.actors[id];
+   model.root.visible=!!p&&!p.occluded;
+   if(model.root.visible)pose(model,p,time,selected,g.lead,id===seat);
+  }
   zones[0].color.set(direction<0?0x27857e:0x244865);
   zones[1].color.set(direction>0?0x27857e:0x244865);
   const narrow=camera.aspect<1;
@@ -333,6 +338,20 @@ export function makeArena(canvas){
   if(!initialized){camera.position.copy(cameraGoal);look.copy(lookGoal);initialized=true;}
   else{camera.position.lerp(cameraGoal,.09);look.lerp(lookGoal,.11);}
   camera.lookAt(look);
+  if(friendLabel){
+   const friend=g.actors.find(p=>p.human&&p.id!==seat&&!p.occluded);
+   friendLabel.hidden=!friend;
+   if(friend){
+    camera.updateMatrixWorld();
+    labelPosition.set(friend.x,2.67,friend.z).project(camera);
+    friendLabel.hidden=Math.abs(labelPosition.x)>1||Math.abs(labelPosition.y)>1||Math.abs(labelPosition.z)>1;
+    if(!friendLabel.hidden){
+     if(friendLabel.textContent!==friend.name)friendLabel.textContent=friend.name;
+     friendLabel.style.left=(.5+.5*labelPosition.x)*canvas.clientWidth+'px';
+     friendLabel.style.top=(.5-.5*labelPosition.y)*canvas.clientHeight+'px';
+    }
+   }
+  }
   renderer.render(scene,camera);
  }
  resize();

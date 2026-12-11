@@ -1,3 +1,4 @@
+import {breakawayCrossings} from '../server/breakaway-match.js';
 import {tickRoom,publicRoom,encodeRoom,isCoopAdventure} from '../server/matches.js';
 import {applyRoomCommand} from '../server/room-commands.js';
 import {recordFantasyResult} from '../server/fantasy.js';
@@ -91,7 +92,7 @@ export class MatchRoom {
    if(!this.room.players.some(p=>p.id===user))return json({error:'This match belongs to other players.'},403);
    if(url.pathname.endsWith('/score')&&request.method==='GET'){
     const seat=this.room.players.findIndex(p=>p.id===user);
-    return json({game:this.room.game||'turbo-kart-racing',...(this.room.game==='mini-golf'?{fullGolfRound:fullGolfRound(this.room)}:{}),kills:this.room.match?.actors?.find(a=>a.seat===seat&&a.human)?.kills||0});
+    return json({game:this.room.game||'turbo-kart-racing',...(this.room.game==='mini-golf'?{fullGolfRound:fullGolfRound(this.room)}:{}),...(this.room.game==='breakaway-tag'?{crossings:breakawayCrossings(this.room,seat)}:{}),kills:this.room.match?.actors?.find(a=>a.seat===seat&&a.human)?.kills||0});
    }
    if(request.headers.get('Upgrade')?.toLowerCase()==='websocket'){
     if(request.headers.get('Origin')!==url.origin)return json({error:'Open this match from Archerbox.'},403);
