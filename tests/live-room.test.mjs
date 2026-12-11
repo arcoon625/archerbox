@@ -58,3 +58,36 @@ test('live broadcasts avoid resending large unchanged roster data',()=>{
  assert(sent[1].match.actors,'positions and visibility must always be fresh');
  assert(JSON.stringify(sent[1]).length<JSON.stringify(sent[0]).length/2,'steady football updates are less than half the original payload');
 });
+
+test('emotes reach a friend without moving a player or revealing private hiding coordinates',()=>{
+ const now=Date.now()-50,host={id:'a',name:'One'},guest={id:'b',name:'Two'};
+ for(const game of ['turbo-kart-racing','hide-and-seek','bearwatch']){
+  const room=makeRoom(crypto.randomUUID(),host,guest,0,now,game);
+  const a=crypto.randomUUID(),b=crypto.randomUUID(),otherTab=crypto.randomUUID();
+  applyRoomCommand(room,'a',{action:'ready',clientId:a,config:{role:'hider'}},now);
+  applyRoomCommand(room,'b',{action:'ready',clientId:b,config:{}},now);
+  if(game==='hide-and-seek'){
+   room.status='playing';
+   room.match.actors[0].hidden=0;
+   room.match.actors[0].x=123;
+  }
+  const play=(id,requestId,at=now,clientId=a)=>applyRoomCommand(room,'a',{
+   action:'emote',clientId,id,requestId,input:{x:1},seq:100
+  },at);
+  play('take-l',1,now,otherTab);assert.equal(room.players[0].emote,undefined);
+  play('unknown',1);assert.equal(room.players[0].emote,undefined);
+  play('take-l',1);
+  assert.equal(room.players[0].input.x,undefined);
+  assert.deepEqual(publicRoom(room,'b',b).emotes,[{id:'take-l',seat:0,startedAt:now}]);
+  play('wave',2,now+200);play('wave',1,now+1500);
+  assert.equal(room.players[0].emote.id,'take-l','quick spam and older commands cannot restart a pose');
+  if(game==='hide-and-seek'){
+   const hidden=publicRoom(room,'b',b).match.actors[1];
+   assert.equal(hidden.hidden,-1);assert.equal(hidden.x,0);
+  }
+  room.players[0].emote.startedAt=now-5000;
+  assert.deepEqual(publicRoom(room,'b',b).emotes,[]);
+  play('wave',3);assert.equal(publicRoom(room,'b',b).emotes[0].id,'wave');
+  room.status='finished';assert.deepEqual(publicRoom(room,'b',b).emotes,[]);
+ }
+});

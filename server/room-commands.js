@@ -1,3 +1,4 @@
+import {playRoomEmote} from './match-emotes.js';
 import {readyPlayer,safeInput,event,FOREST_PRESENCE_MS,isCoopAdventure} from './matches.js';
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status})};
 export function applyRoomCommand(room,user,body,now){
@@ -6,9 +7,9 @@ export function applyRoomCommand(room,user,body,now){
  if(!body||typeof body!=='object'||Array.isArray(body))fail('Invalid match message.');
  const connection=typeof body.clientId==='string'&&/^[a-f0-9-]{36}$/.test(body.clientId)?body.clientId:null;
  if(body.action!=='leave'&&!connection)fail('Reconnect to the match.');
- if(!['input','ready','claim','event','recover','leave'].includes(body.action))fail('Unknown match action.');
+ if(!['input','ready','claim','event','recover','emote','leave'].includes(body.action))fail('Unknown match action.');
  const reconnecting=isCoopAdventure(room.game)&&room.status==='playing'&&body.action==='input'&&now-player.seen>=FOREST_PRESENCE_MS;
- if(!player.connection||reconnecting||body.action==='claim'||(body.action==='ready'&&room.status==='waiting')){player.connection=connection;player.seq=-1;}
+ if(!player.connection||reconnecting||body.action==='claim'||(body.action==='ready'&&room.status==='waiting')){player.connection=connection;player.seq=-1;player.emoteSeq=0;}
  const controlling=player.connection===connection;
  if(controlling)player.seen=now;
  if(body.action==='leave'){
@@ -21,6 +22,7 @@ export function applyRoomCommand(room,user,body,now){
   return connection;
  }
  if(!controlling)return connection;
+ if(body.action==='emote'){playRoomEmote(room,player,body,now);return connection;}
  if(room.game==='fruit-seas')player.away=false;
  if(Number.isSafeInteger(body.seq)&&body.seq>player.seq&&body.input){player.seq=body.seq;player.input=safeInput(body.input,room.game);}
  if(body.action==='ready')readyPlayer(room,user,room.game&&room.game!=='turbo-kart-racing'?body.config:body.kart,now);

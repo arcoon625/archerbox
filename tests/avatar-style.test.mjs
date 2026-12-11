@@ -45,11 +45,16 @@ for(const {id,duration} of EMOTES){
  assert(transforms().every(value=>value===0));
 }
 assert.equal(poses.size,15,'each emote has its own motion');
-assert(emotes.play('take-l',0)&&emotes.update(1));
-const sign=dancer.getObjectByName('Foam L sign');
-assert(sign?.visible);
+assert(emotes.play('take-l',0)&&emotes.update(.52));
+const gesture=dancer.getObjectByName('Forehead L hand');
+assert(gesture?.visible);
+const offset=gesture.getWorldPosition(new THREE.Vector3()).distanceTo(headRig.getWorldPosition(new THREE.Vector3()));
+assert(offset<.36,'the L gesture stays beside the forehead');
+assert(legs[1].rotation.x<legs[0].rotation.x,'right kick');
+assert(emotes.update(.98));
+assert(legs[0].rotation.x<legs[1].rotation.x,'left kick');
 assert(emotes.play('wave',1)&&emotes.update(1.5));
-assert(!sign.visible,'changing emotes clears the prop');
+assert(!gesture.visible,'changing emotes clears the hand pose');
 emotes.stop();
 assert(transforms().every(value=>value===0));
 assert(!emotes.play('unknown',0));

@@ -33,3 +33,17 @@ test('networks without WebSockets use the serialized HTTP fallback',async()=>{
  const transport=createMatchTransport({id:crypto.randomUUID(),clientId:crypto.randomUUID(),input:()=>({x:1}),onRoom:()=>received++,WebSocketClass:BlockedSocket,base:'https://arcade.test',fetcher:async()=>{calls++;return Response.json({status:'waiting',controlling:true});}});
  try{await sleep(50);assert(calls>=1);assert(received>=1);}finally{transport.stop();}
 });
+
+test('a friend animation starts once at the correct point through patched room updates',async()=>{
+ const {createRoomEmoteFeed}=await import('../public/multiplayer/room-emotes.js');
+ const received=[],feed=createRoomEmoteFeed(e=>received.push(e));
+ const players=[{seat:0,you:false,name:'Friend'},{seat:1,you:true,name:'You'}];
+ const event={id:'take-l',startedAt:1000,seat:0};
+ feed({players,emotes:[event,{...event,seat:1}],now:1700});
+ feed({players,emotes:[event],now:1750});
+ feed({players,emotes:[{...event,startedAt:900}],now:1800});
+ feed({players,emotes:[{...event,startedAt:2000}],now:7500});
+ assert.deepEqual(received.map(e=>[e.id,e.age,e.name]),[['take-l',700,'Friend']]);
+ feed({players,emotes:[{id:'wave',startedAt:8000,seat:0}],now:8250});
+ assert.deepEqual(received.map(e=>[e.id,e.age]),[['take-l',700],['wave',250]]);
+});

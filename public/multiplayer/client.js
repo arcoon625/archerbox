@@ -1,5 +1,5 @@
 import {createPlayback} from './playback.js';
-import {createMatchTransport} from './transport.js?v=restart1';
+import {createMatchTransport} from './transport.js?v=gameemotes1';
 import {friendGame} from './catalog.js?v=fruitcrew1';
 export const escapeText=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function connectMatch({game,onRoom,onWaiting,input=()=>({}),ready=()=>({}),startButton='start',mount=null,onClosed=()=>{}}){

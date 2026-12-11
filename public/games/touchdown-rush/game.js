@@ -9,7 +9,7 @@ import {playerTraits,traitStrengths,traitWeaknesses,TRAITS_CHECKED} from './trai
 import {athleteProfile} from './athlete-detail.js?v=athletes2';
 import {gameRoster} from './classic.js?v=traits1';
 import {injuryTraining,isUnavailable} from './injuries.js?v=injuries1';
-import {connectMatch} from '../../multiplayer/client.js?v=football27';
+import {connectMatch} from '../../multiplayer/client.js?v=gameemotes1';
 let net=null,remoteStarted=false;
 import * as THREE from '../../vendor/three.module.js';
 import {TEAM_SIZE,PASS_TARGETS,DIFFICULTIES,normalizeDifficulty,RUN_PLAYS,playForKey,createGame,step,action,snap,punt,chooseTry,beginPlaceKick,aimPlaceKick,strikePlaceKick,practicePlaceKicks,kickDistance,selectReceiver,switchDefender,direction,distance,passRead,passSlope,DEFENSIVE_PLAYS,CPU_DEFENSE_CALL_SECONDS,defenseForKey,chooseDefense,canHurdle,hurdle,hurdleHeight,hurdleProgress,hasPassingOption,canBreakTackle,canUseRunnerMove,runnerMove,runnerMoveProgress} from './rules.js?v=levels1';

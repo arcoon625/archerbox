@@ -1,58 +1,51 @@
 import * as THREE from '../vendor/three.module.js';
 
-export const EMOTES=[
- {id:'take-l',name:'Take the L',duration:3.2},
- {id:'wave',name:'Wave',duration:2.6},
- {id:'dance',name:'Dance',duration:3.5},
- {id:'double-flex',name:'Double Flex',duration:2.8},
- {id:'dab',name:'Dab',duration:2.0},
- {id:'robot',name:'Robot',duration:3.2},
- {id:'victory-jump',name:'Victory Jump',duration:2.8},
- {id:'bow',name:'Bow',duration:2.4},
- {id:'facepalm',name:'Facepalm',duration:2.8},
- {id:'slow-clap',name:'Slow Clap',duration:3.0},
- {id:'air-guitar',name:'Air Guitar',duration:3.5},
- {id:'spin',name:'Spin',duration:2.4},
- {id:'salute',name:'Salute',duration:2.5},
- {id:'cheer',name:'Cheer',duration:2.9},
- {id:'moonwalk',name:'Moonwalk',duration:3.4}
-];
-const byId=new Map(EMOTES.map(emote=>[emote.id,emote]));
+import {EMOTES,emoteById} from './emote-list.js?v=gameemotes1';
+export {EMOTES};
 const {PI,sin,cos,max,abs}=Math;
 const smooth=value=>value*value*(3-2*value);
-function signMesh(){
- const shape=new THREE.Shape();
- shape.moveTo(-.065,.02);shape.lineTo(.19,.02);shape.lineTo(.19,.125);
- shape.lineTo(.049,.125);shape.lineTo(.049,.357);shape.lineTo(-.065,.357);shape.closePath();
- const geometry=new THREE.ExtrudeGeometry(shape,{
-  depth:.027,bevelEnabled:true,bevelThickness:.011,bevelSize:.008,bevelSegments:2
- });
- const material=new THREE.MeshStandardMaterial({color:'#e4f77f',roughness:.42,metalness:.11});
- const sign=new THREE.Mesh(geometry,material);
- sign.name='Foam L sign';
- sign.castShadow=true;
- sign.visible=false;
- return sign;
+const down=new THREE.Vector3(0,-1,0);
+
+function foreheadHand(color){
+ const hand=new THREE.Group();
+ hand.name='Forehead L hand';
+ const skin=new THREE.MeshStandardMaterial({color,roughness:.77});
+ function finger(name,x,y,length,radius,rotation=0){
+  const piece=new THREE.Mesh(new THREE.CapsuleGeometry(radius,length,5,12),skin);
+  piece.name=name;piece.position.set(x,y,0);piece.rotation.z=rotation;
+  piece.castShadow=true;hand.add(piece);
+ }
+ finger('Palm',0,.035,.038,.042);
+ finger('Raised index finger',-.028,.132,.091,.018);
+ finger('Outward thumb',.052,.070,.072,.019,Math.PI/2);
+ for(let i=0;i<3;i++)finger('Curled finger',-.003+i*.023,.053,.025,.019);
+ hand.visible=false;
+ return hand;
 }
 
 export function createEmotePlayer(avatar){
  const {rig,arms,elbows,legs,headRig}=avatar.userData;
- const base=rig.position.clone(),turn=rig.rotation.y,hand=new THREE.Vector3();
+ const base=rig.position.clone(),turn=rig.rotation.y;
+ const reach=new THREE.Vector3(),out=new THREE.Vector3(),wrist=new THREE.Vector3(),bend=new THREE.Vector3();
+ const shoulderTurn=new THREE.Quaternion(),elbowTurn=new THREE.Quaternion();
+ const fist=avatar.userData.hands?.[1];
+ const lowerLength=avatar.userData.emoteForearmLength??.305;
  const limbs=[...arms,...elbows,...legs];
- let emote=null,start=0,sign=null,weight=0;
+ let emote=null,start=0,gesture=null,weight=0;
  function reset(){
   rig.position.copy(base);rig.rotation.set(0,turn,0);
   for(const limb of limbs)limb.rotation.set(0,0,0);
   headRig.rotation.set(0,0,0);
-  if(sign)sign.visible=false;
+  if(gesture){gesture.visible=false;if(fist)fist.visible=true;}
  }
  function stop(){
   if(!emote)return;
   emote=null;reset();
  }
  function play(id,now=performance.now()/1000){
-  if(!byId.has(id))return false;
-  emote=byId.get(id);start=now;
+  const next=emoteById(id);
+  if(!next)return false;
+  emote=next;start=now;
   return true;
  }
  // At rest the upper arms and forearms point down. Negative pitch raises the hands forward.
@@ -68,6 +61,30 @@ export function createEmotePlayer(avatar){
   legs[0].rotation.set(left*weight,0,-width*weight);
   legs[1].rotation.set(right*weight,0,width*weight);
  }
+ function holdForeheadL(){
+  const upper=arms[1],forearm=elbows[1],upperLength=-forearm.position.y;
+  // Bend the elbow outward while keeping the wrist next to the eyebrow.
+  wrist.set(.165,.031,.23).add(headRig.position);
+  reach.copy(wrist).sub(upper.position);
+  const distance=Math.min(reach.length(),upperLength+lowerLength-.012);
+  reach.normalize();
+  out.set(1,.25,0).addScaledVector(reach,-out.dot(reach)).normalize();
+  const along=(upperLength**2-lowerLength**2+distance**2)/(2*distance);
+  bend.copy(reach).multiplyScalar(along).addScaledVector(out,Math.sqrt(max(0,upperLength**2-along**2)));
+  shoulderTurn.setFromUnitVectors(down,out.copy(bend).normalize());
+  upper.quaternion.slerp(shoulderTurn,weight);
+  elbowTurn.copy(shoulderTurn).invert();
+  out.copy(reach).multiplyScalar(distance).sub(bend).normalize().applyQuaternion(elbowTurn);
+  elbowTurn.setFromUnitVectors(down,out);
+  forearm.quaternion.slerp(elbowTurn,weight);
+  if(weight<.84)return;
+  if(!gesture){gesture=foreheadHand(avatar.userData.look?.skin||avatar.userData.emoteSkin||'#e4b78c');rig.add(gesture);}
+  forearm.localToWorld(wrist.set(0,-lowerLength,.017));rig.worldToLocal(wrist);
+  gesture.position.copy(wrist);
+  gesture.rotation.set(-.06,0,-.10);
+  gesture.visible=true;
+  if(fist)fist.visible=false;
+ }
  function update(now){
   if(!emote)return false;
   const t=max(0,now-start),p=t/emote.duration;
@@ -76,17 +93,18 @@ export function createEmotePlayer(avatar){
   weight=smooth(Math.min(1,t/.27,(emote.duration-t)/.31));
   const beat=sin(t*8),bounce=beat*beat;
   switch(emote.id){
-   case 'take-l':
-    arm(1,-.8,1.69,-.42);arm(0,-.29-beat*.36,-.56,-.3);
-    body(beat*.19,.082*bounce,0,beat*.13,-beat*.075);
-    feet(-max(0,beat)*.65,-max(0,-beat)*.65,.12);
-    if(!sign){sign=signMesh();rig.add(sign);}
-    if(weight>.15){
-     elbows[1].localToWorld(hand.set(0,-.37,.045));rig.worldToLocal(hand);
-     sign.position.copy(hand);sign.rotation.z=.09+beat*.11;
-     sign.scale.setScalar(weight);sign.visible=true;
-    }
+   case 'take-l':{
+    const step=Math.max(0,t-.29)/.46;
+    const side=Math.floor(step)%2===0?1:-1;
+    const kick=Math.sin((step%1)*PI)**1.45;
+    arm(0,-.37+.44*side*kick,-.64,-.62);
+    body(-side*kick*.12,.095*kick,0,.12*side*kick,.095*side*kick,-.045);
+    feet(side<0?-kick*.77:.08*kick,side>0?-kick*.77:.08*kick,.08);
+    legs[side>0?1:0].rotation.z+=side*.54*kick*weight;
+    headRig.rotation.y=.13*side*kick*weight;
+    holdForeheadL();
     break;
+   }
    case 'wave':
     arm(1,-.4,1.23+beat*.21,-1.46);body(0,0,0,0,-.028);
     headRig.rotation.z=-.11*weight;

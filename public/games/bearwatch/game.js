@@ -1,8 +1,8 @@
-import {connectMatch} from '../../multiplayer/client.js?v=forestcoop1';
+import {connectMatch} from '../../multiplayer/client.js?v=gameemotes1';
 import * as T from '../../vendor/three.module.js';
 import {bindJoystick} from './touch-controls.js?v=forest1';
 import {SAVE_KEY,DAY_SECONDS,NIGHT_SECONDS,CHEST_DAYS,HIKE_UNLOCK,FIRE_MAX,SPECIES,CAMP_GOALS,BERRIES,bearDanger,nearestFood,harvestFood,nearestBerries,forage,cookFood,eatMeal,WEAPONS,CANS,SHOP,BASE,TREES,ROCKS,CHEST,CHEST_LOOT,MOUNTAINS,groundHeight,canHike,nearFire,nearestWood,nearestTree,collectWood,fuelFire,toggleAxe,chestCount,nearChest,rollChest,keepChestPrize,freshGame,restoreGame,restart,tick,interact,nearestCan,canShop,buyWeapon,equip,weapon,attack,clamp,distance,notice} from './rules.js?v=forestcoop1';
-import {makeWorld} from './scene.js?v=forestcoop1';
+import {makeWorld} from './scene.js?v=gameemotes1';
 import {forestCoinPrice,purchaseForestWeapon} from '../../economy/rules.js?v=rarecoins1';
 import {createCoinRun,readWallet,transactWallet,subscribeWallet} from '../../economy/wallet.js?v=rarecoins1';
 const coinRun=createCoinRun('bearwatch'),$=id=>document.getElementById(id);

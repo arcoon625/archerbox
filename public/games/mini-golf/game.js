@@ -1,6 +1,6 @@
 import * as T from '../../vendor/three.module.js';
 import {createCoinRun} from '../../economy/wallet.js?v=golf1';
-import {connectMatch} from '../../multiplayer/client.js?v=golf-friends1';
+import {connectMatch} from '../../multiplayer/client.js?v=gameemotes1';
 import {COURSES, HOLES, aimAt, clamp, createHole, golfRange, holeResult, putt, relativeScore, step} from './rules.js?v=golf-friends1';
 import {makeCourse} from './course.js?v=golf-friends1';
 

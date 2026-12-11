@@ -1,3 +1,4 @@
+import {animateGameEmote} from '../../multiplayer/game-emotes.js?v=gameemotes1';
 import * as T from '../../vendor/three.module.js';
 import {TREES,ROCKS,CANS,BERRIES,bearDanger,SHOP,CHEST,MOUNTAINS,groundHeight,chestCount,canHike,seeded,wallsUp} from './rules.js?v=forestcoop1';
 import {surface,needleTexture,organicPineGeometry,grassGeometry,makeAnimal,animateAnimal} from './nature.js?v=wildlife1';
@@ -81,27 +82,30 @@ export function makeMountain(m){
  geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();const result=new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true,roughness:1}));result.position.set(m.x,0,m.z);result.receiveShadow=result.castShadow=true;return result;
 }
 function rangerModel(parent){
- const body=new T.Group();
- parent.add(body);
+ const body=new T.Group(),rig=new T.Group(),headRig=new T.Group();
+ parent.add(body);body.add(rig);rig.rotation.y=Math.PI;
+ rig.add(headRig);headRig.position.set(0,1.58,.019);
  const jacket=mat(0x597a65),pack=mat(0x4c7469,.88,{emissive:0x14332e,emissiveIntensity:.38}),skin=mat(0xbd956d);
- ellipsoid(body,jacket,[.25,.36,.15],0,1.12,0);
- ellipsoid(body,skin,[.128,.165,.125],0,1.58,-.019);
- ellipsoid(body,dark,[.143,.085,.147],0,1.67,-.025);
- box(body,dark,.235,.025,.16,0,1.635,-.125);
- box(body,pack,.37,.42,.19,0,1.12,.19);
- const arms=[],legs=[];
+ ellipsoid(rig,jacket,[.25,.36,.15],0,1.12,0);
+ ellipsoid(headRig,skin,[.128,.165,.125],0,0,0);
+ ellipsoid(headRig,dark,[.143,.085,.147],0,.09,.006);
+ box(headRig,dark,.235,.025,.16,0,.055,.106);
+ box(rig,pack,.37,.42,.19,0,1.12,-.19);
+ const arms=[],elbows=[],hands=[],legs=[];
  for(const side of [-1,1]){
-  const arm=new T.Group(),leg=new T.Group();
-  arm.position.set(side*.25,1.34,0);leg.position.set(side*.115,.84,0);
-  body.add(arm,leg);arms.push(arm);legs.push(leg);
-  cylinder(arm,jacket,.075,.062,.4,0,-.19,0);
-  ellipsoid(arm,skin,[.064,.085,.066],0,-.417,0);
+  const arm=new T.Group(),elbow=new T.Group(),leg=new T.Group();
+  arm.position.set(side*.25,1.34,0);elbow.position.y=-.213;leg.position.set(side*.115,.84,0);
+  rig.add(arm,leg);arm.add(elbow);
+  cylinder(arm,jacket,.075,.07,.235,0,-.104,0);
+  cylinder(elbow,jacket,.071,.062,.19,0,-.08,0);
+  hands.push(ellipsoid(elbow,skin,[.064,.085,.066],0,-.204,0));
   cylinder(leg,dark,.098,.073,.63,0,-.30,0);
-  box(leg,dark,.155,.12,.27,0,-.695,-.045);
+  box(leg,dark,.155,.12,.27,0,-.695,.045);
+  arms.push(arm);elbows.push(elbow);legs.push(leg);
  }
+ body.userData={rig,headRig,arms,elbows,hands,legs,emoteSkin:'#bd956d',emoteForearmLength:.207};
  const tag=new T.Sprite(new T.SpriteMaterial({transparent:true}));
- tag.scale.set(1.55,.37,1);
- parent.add(tag);
+ tag.scale.set(1.55,.37,1);parent.add(tag);
  return {body,tag,arms,legs,name:''};
 }
 
@@ -193,7 +197,9 @@ export function makeWorld(scene,camera){
   body.position.set(friend.x,ground+(friend.alive?0:.18),friend.z);
   body.rotation.set(friend.alive?0:-Math.PI/2,friend.yaw,0,'YXZ');
   const stride=friend.alive?Math.sin(friend.walk*3)*Math.min(.48,(friend.moving||0)*.12):0;
-  for(let i=0;i<2;i++){arms[i].rotation.x=legs[1-i].rotation.x=i?stride:-stride;}
+  if(!animateGameEmote(body,'friend',body.visible&&friend.alive)){
+   for(let i=0;i<2;i++){arms[i].rotation.x=legs[1-i].rotation.x=i?stride:-stride;}
+  }
   tag.position.set(friend.x,ground+(friend.hidden>=0?1.48:friend.alive?2.04:.55),friend.z);
  }
  function update(g,time,{flashlight=true,menu=false,scare=null,reducedMotion=false}={}){

@@ -26,11 +26,34 @@ export function makeArena(index,tileMaterials){
  root.userData={tiles,boards};return root;
 }
 export function makeAvatar(color){
- const root=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,roughness:.48,metalness:.15}),dark=new THREE.MeshStandardMaterial({color:0x233446,roughness:.62}),white=new THREE.MeshStandardMaterial({color:0xf2f0e6,roughness:.45}),skin=new THREE.MeshStandardMaterial({color:0xf2cba7,roughness:.84});
- const add=(g,m,x,y,z,parent=root)=>{const mesh=new THREE.Mesh(g,m);mesh.position.set(x,y,z);mesh.castShadow=true;parent.add(mesh);return mesh};
- add(new THREE.BoxGeometry(.57,.62,.34),paint,0,.95,0);add(new THREE.BoxGeometry(.35,.26,.12),white,0,1.02,-.19);add(new THREE.BoxGeometry(.2,.03,.015),dark,0,1.03,-.26);
- const head=add(new THREE.SphereGeometry(.255,20,14),skin,0,1.53,0);head.scale.y=1.08;add(new THREE.SphereGeometry(.26,20,12,0,Math.PI*2,0,Math.PI*.48),white,0,1.56,0);const visor=add(new THREE.SphereGeometry(.26,20,10,Math.PI*1.22,Math.PI*.56,Math.PI*.35,Math.PI*.26),dark,0,1.53,0);
- const arms=[],legs=[];for(const side of [-1,1]){const arm=new THREE.Group();arm.position.set(side*.39,1.13,0);root.add(arm);add(new THREE.CapsuleGeometry(.09,.29,5,10),paint,0,-.14,0,arm);add(new THREE.SphereGeometry(.10,12,8),skin,0,-.39,0,arm);arms.push(arm);const leg=new THREE.Group();leg.position.set(side*.155,.65,0);root.add(leg);add(new THREE.CapsuleGeometry(.105,.25,5,10),dark,0,-.2,0,leg);add(new THREE.BoxGeometry(.23,.14,.36),white,0,-.54,-.065,leg);legs.push(leg)}
- const shadow=add(new THREE.CircleGeometry(.45,20),new THREE.MeshBasicMaterial({color:0x172033,transparent:true,opacity:.16,depthWrite:false}),0,.012,0);shadow.rotation.x=-Math.PI/2;root.userData={arms,legs,shadow};return root;
+ const root=new THREE.Group(),rig=new THREE.Group(),headRig=new THREE.Group();
+ root.add(rig);rig.rotation.y=Math.PI;rig.add(headRig);headRig.position.y=1.53;
+ const paint=new THREE.MeshStandardMaterial({color,roughness:.48,metalness:.15});
+ const dark=new THREE.MeshStandardMaterial({color:0x233446,roughness:.62});
+ const white=new THREE.MeshStandardMaterial({color:0xf2f0e6,roughness:.45});
+ const skin=new THREE.MeshStandardMaterial({color:0xf2cba7,roughness:.84});
+ const add=(g,m,x,y,z,parent=rig)=>{const mesh=new THREE.Mesh(g,m);mesh.position.set(x,y,z);mesh.castShadow=true;parent.add(mesh);return mesh};
+ add(new THREE.BoxGeometry(.57,.62,.34),paint,0,.95,0);
+ add(new THREE.BoxGeometry(.35,.26,.12),white,0,1.02,.19);
+ add(new THREE.BoxGeometry(.2,.03,.015),dark,0,1.03,.26);
+ add(new THREE.SphereGeometry(.255,20,14),skin,0,0,0,headRig).scale.y=1.08;
+ add(new THREE.SphereGeometry(.26,20,12,0,Math.PI*2,0,Math.PI*.48),white,0,.03,0,headRig);
+ add(new THREE.SphereGeometry(.26,20,10,Math.PI*1.22,Math.PI*.56,Math.PI*.35,Math.PI*.26),dark,0,0,0,headRig).rotation.y=Math.PI;
+ const arms=[],elbows=[],hands=[],legs=[];
+ for(const side of [-1,1]){
+  const arm=new THREE.Group(),elbow=new THREE.Group(),leg=new THREE.Group();
+  arm.position.set(side*.39,1.13,0);elbow.position.y=-.23;leg.position.set(side*.155,.65,0);
+  rig.add(arm,leg);arm.add(elbow);
+  add(new THREE.CapsuleGeometry(.09,.17,5,10),paint,0,-.087,0,arm);
+  add(new THREE.CapsuleGeometry(.083,.074,5,10),paint,0,-.061,0,elbow);
+  hands.push(add(new THREE.SphereGeometry(.10,12,8),skin,0,-.165,0,elbow));
+  add(new THREE.CapsuleGeometry(.105,.25,5,10),dark,0,-.2,0,leg);
+  add(new THREE.BoxGeometry(.23,.14,.36),white,0,-.54,.065,leg);
+  arms.push(arm);elbows.push(elbow);legs.push(leg);
+ }
+ const shadow=add(new THREE.CircleGeometry(.45,20),new THREE.MeshBasicMaterial({color:0x172033,transparent:true,opacity:.16,depthWrite:false}),0,.012,0,root);
+ shadow.rotation.x=-Math.PI/2;
+ root.userData={rig,headRig,arms,elbows,hands,legs,shadow,emoteSkin:'#f2cba7',emoteForearmLength:.2};
+ return root;
 }
 export function dispose(root){const gs=new Set(),ms=new Set(),ts=new Set();root.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of o.material?(Array.isArray(o.material)?o.material:[o.material]):[]){ms.add(m);if(m.map)ts.add(m.map)}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());ts.forEach(t=>t.dispose())}

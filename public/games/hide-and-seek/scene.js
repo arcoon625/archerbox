@@ -4,7 +4,38 @@ function box(root,w,h,d,x,y,z,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(
 function cylinder(root,r1,r2,h,x,y,z,mat,n=16){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,n),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;root.add(m);return m}
 function texture(kind){const c=document.createElement('canvas');c.width=c.height=256;const ctx=c.getContext('2d');ctx.fillStyle=kind==='wood'?'#95745e':kind==='grass'?'#89a770':'#c6c4b7';ctx.fillRect(0,0,256,256);let seed=121;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};for(let i=0;i<3500;i++){const v=rnd();ctx.fillStyle=`rgba(${kind==='grass'?'33,76,30':'35,28,22'},${v*.12})`;ctx.fillRect(rnd()*256,rnd()*256,kind==='wood'?30:2,kind==='wood'?1:2)}if(kind==='wood'){ctx.strokeStyle='#66513f';ctx.lineWidth=1;for(let y=0;y<256;y+=32){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(256,y);ctx.stroke();for(let x=(y%64?0:64);x<256;x+=128){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+32);ctx.stroke()}}}else if(kind==='tile'){ctx.strokeStyle='#a6a79e';for(let i=0;i<=256;i+=64){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,256);ctx.moveTo(0,i);ctx.lineTo(256,i);ctx.stroke()}}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(kind==='grass'?14:6,kind==='grass'?14:6);return t}
 function label(text,bg='#1b3837',fg='#fff0cf',w=3){const c=document.createElement('canvas');c.width=512;c.height=100;const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,512,100);x.fillStyle=fg;x.font='bold 38px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(text,256,50,480);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/5.12),new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide}));return m}
-export function makeAvatar(color='#efa451',seeker=false){const g=new THREE.Group(),cloth=material(color),dark=material('#263f46'),skin=material('#dbac86'),shoes=material('#25353d');box(g,.64,.7,.38,0,1.18,0,cloth);box(g,.5,.48,.44,0,1.82,0,skin);box(g,.53,.12,.47,0,2.1,0,seeker?material('#ed745b'):dark);box(g,.56,.055,.2,0,2.03,.28,dark);for(const x of [-.13,.13])box(g,.046,.045,.023,x,1.86,.23,dark);box(g,.11,.025,.025,0,1.72,.23,dark);const legs=[],arms=[];for(const sign of [-1,1]){const leg=new THREE.Group();leg.position.set(sign*.18,.82,0);g.add(leg);box(leg,.24,.65,.29,0,-.32,0,dark);box(leg,.26,.16,.43,0,-.69,.05,shoes);legs.push(leg);const arm=new THREE.Group();arm.position.set(sign*.45,1.45,0);g.add(arm);box(arm,.22,.48,.25,0,-.21,0,cloth);box(arm,.21,.22,.23,0,-.53,0,skin);arms.push(arm)}if(seeker){box(g,.43,.14,.018,0,1.28,.205,material('#fff1d8'));const badge=label('SEEK','#ed745b','#fff',.38);badge.position.set(0,1.29,.222);g.add(badge)}g.userData.animate=(time,moving)=>{legs.forEach((l,i)=>l.rotation.x=moving?Math.sin(time*10+i*Math.PI)*.58:0);arms.forEach((a,i)=>a.rotation.x=moving?-Math.sin(time*10+i*Math.PI)*.5:0);g.position.y=moving?Math.abs(Math.sin(time*10))*.035:0};return g}
+export function makeAvatar(color='#efa451',seeker=false){
+ const g=new THREE.Group(),rig=new THREE.Group(),headRig=new THREE.Group();
+ const cloth=material(color),dark=material('#263f46'),skin=material('#dbac86'),shoes=material('#25353d');
+ g.add(rig);rig.add(headRig);headRig.position.y=1.82;
+ box(rig,.64,.7,.38,0,1.18,0,cloth);
+ box(headRig,.5,.48,.44,0,0,0,skin);
+ box(headRig,.53,.12,.47,0,.28,0,seeker?material('#ed745b'):dark);
+ box(headRig,.56,.055,.2,0,.21,.28,dark);
+ for(const x of [-.13,.13])box(headRig,.046,.045,.023,x,.04,.23,dark);
+ box(headRig,.11,.025,.025,0,-.10,.23,dark);
+ const arms=[],elbows=[],hands=[],legs=[];
+ for(const sign of [-1,1]){
+  const leg=new THREE.Group(),arm=new THREE.Group(),elbow=new THREE.Group();
+  leg.position.set(sign*.18,.82,0);arm.position.set(sign*.45,1.45,0);elbow.position.y=-.295;
+  rig.add(leg,arm);arm.add(elbow);
+  box(leg,.24,.65,.29,0,-.32,0,dark);box(leg,.26,.16,.43,0,-.69,.05,shoes);
+  box(arm,.22,.36,.25,0,-.15,0,cloth);box(elbow,.205,.19,.23,0,-.102,0,cloth);
+  hands.push(box(elbow,.21,.22,.23,0,-.235,0,skin));
+  legs.push(leg);arms.push(arm);elbows.push(elbow);
+ }
+ if(seeker){
+  box(rig,.43,.14,.018,0,1.28,.205,material('#fff1d8'));
+  const badge=label('SEEK','#ed745b','#fff',.38);badge.position.set(0,1.29,.222);rig.add(badge);
+ }
+ g.userData={rig,headRig,arms,elbows,hands,legs,emoteSkin:'#dbac86',emoteForearmLength:.24,
+  animate(time,moving){
+   legs.forEach((l,i)=>l.rotation.x=moving?Math.sin(time*10+i*Math.PI)*.58:0);
+   arms.forEach((a,i)=>a.rotation.x=moving?-Math.sin(time*10+i*Math.PI)*.5:0);
+   g.position.y=moving?Math.abs(Math.sin(time*10))*.035:0;
+  }};
+ return g;
+}
 export function makeWorld(map){const root=new THREE.Group(),walls=[],spotModels=[];const grass=material('#d6dbc7');grass.map=texture('grass');box(root,120,.18,120,0,-.12,0,grass);const stone=material('#d0ccbd'),wood=material('#f7e6cb');wood.map=texture('wood');const tile=material('#e4e1cd');tile.map=texture('tile');if(map.id!=='park'){box(root,map.id==='school'?26:32,.13,28,map.id==='school'?-5:0,.02,0,map.id==='school'?tile:wood);box(root,4,.03,12,0,.02,17,stone)}else{box(root,5,.03,42,0,.02,0,stone);box(root,40,.03,3,0,.024,8,stone)}
  const mats={wood:material('#85694e'),edge:material('#e9ddbc'),metal:material('#516e79',.45,.45),green:material('#397a50'),white:material('#e9e5d9'),dark:material('#303c40'),blue:material('#719fb2'),red:material('#bb795d'),leaf:material('#458357'),seat:material('#729383')};
  for(const o of map.obstacles){if(o.kind==='hidespot')continue;const group=new THREE.Group();group.position.set(o.x,0,o.z);root.add(group);if(o.kind==='wall'){const mat=material(map.wall);const m=box(group,o.w,o.h,o.d,0,o.h/2,0,mat);walls.push({mesh:m,rect:o});box(group,o.w+.05,.14,o.d+.05,0,.13,0,mats.wood);box(group,o.w+.05,.13,o.d+.05,0,o.h,0,mats.edge);

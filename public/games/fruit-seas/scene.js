@@ -1,5 +1,6 @@
+import {animateGameEmote} from '../../multiplayer/game-emotes.js?v=gameemotes1';
 import * as T from '../../vendor/three.module.js';
-import {createPlayer} from './player.js?v=emotes1';
+import {createPlayer} from './player.js?v=gameemotes1';
 import {ISLANDS,PLACES,BUILDINGS,FRUITS,freshGame,target} from './rules.js?v=seas2';
 const mat=(color,roughness=.8,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
 const materials=new Map();const m=c=>{if(!materials.has(c))materials.set(c,mat(c));return materials.get(c);};
@@ -21,14 +22,23 @@ export function weapon(id='cutlass'){
 }
 function person(kind,index=0){
  const root=new T.Group(),skin=['#c58b62','#986345','#dfad85','#714c36'][index%4],shirt=({player:'#e9e0cb',bandit:'#8a4b45',smuggler:'#ab8857',marine:'#ecebe0',ember:'#aa4c34',storm:'#74618f'})[kind]||'#234752',pants=kind==='marine'?'#294c75':kind==='player'?'#253d4a':'#343a39';
- const torso=mesh(root,new T.CylinderGeometry(.30,.24,.72,12),shirt,0,1.36);torso.scale.z=.67;box(root,.13,.68,.43,kind==='marine'?'#466d96':kind==='ember'?'#573430':kind==='storm'?'#3a315d':'#344747',-.23,1.38);box(root,.13,.68,.43,kind==='marine'?'#466d96':kind==='ember'?'#573430':kind==='storm'?'#3a315d':'#344747',.23,1.38);box(root,.57,.09,.36,'#634a33',0,1.02);box(root,.13,.11,.04,mat('#cdb27b',.3,.6),0,1.02,.2);
- const head=sphere(root,.25,skin,0,2.02);head.scale.set(.9,1.1,.9);cyl(root,.10,.11,.18,skin,0,1.78);sphere(root,.07,skin,0,2.01,.23).scale.set(.5,.65,1);for(const side of [-1,1]){sphere(root,.04,'#f5edda',side*.09,2.08,.205).scale.z=.4;sphere(root,.022,'#28332f',side*.09,2.08,.223);sphere(root,.055,skin,side*.232,2.01);box(root,.10,.025,.035,'#44352a',side*.10,2.15,.22);}box(root,.13,.018,.025,'#754d3c',0,1.91,.23);
- if(kind==='pirate'){const brim=mesh(root,new T.SphereGeometry(.43,3,4), '#393a33',0,2.32);brim.scale.set(1,.28,1);sphere(root,.30,'#303c38',0,2.30);sphere(root,.20,'#614736',0,1.85,.07).scale.y=.65;box(root,.08,.05,.02,'#d9c38c',0,2.37,.29);}
- else if(kind==='marine'){cyl(root,.25,.25,.12,'#f4f1db',0,2.25);box(root,.45,.04,.36,'#35577a',0,2.2,.13);box(root,.13,.15,.03,'#c3a368',0,1.46,.23);}
- else if(kind==='ember'||kind==='storm'){const hood=sphere(root,.27,kind==='ember'?'#6d352d':'#49365d',0,2.22);hood.scale.y=.65;for(const side of [-1,1]){const gem=mesh(root,new T.OctahedronGeometry(.10),'#ffffff',side*.37,1.67);gem.material=mat(kind==='ember'?'#ffba62':'#d7b8f7',.25,.4);}box(root,.43,.64,.1,kind==='ember'?'#68342c':'#443653',0,1.2,-.20);}
- else {const cap=sphere(root,.255,kind==='player'?'#ca8950':'#773a37',0,2.22);cap.scale.set(1,.5,1);const tail=box(root,.12,.4,.05,kind==='player'?'#ca8950':'#773a37',.22,2.08,-.16);tail.rotation.z=-.4;}
- const legs=[],arms=[];for(const s of [-1,1]){const leg=group(root,s*.16,1.01);cyl(leg,.13,.11,.43,pants,0,-.22);const knee=group(leg,0,-.43);cyl(knee,.10,.085,.39,pants,0,-.18);box(knee,.24,.28,.36,'#3a3029',0,-.45,.06);legs.push(leg);const arm=group(root,s*.38,1.64);cyl(arm,.105,.09,.34,shirt,0,-.16);sphere(arm,.095,shirt,0,-.32);const forearm=group(arm,0,-.34);cyl(forearm,.085,.07,.27,skin,0,-.12);sphere(forearm,.08,skin,0,-.28);arm.rotation.z=s*-.1;arms.push(arm);}
+ const rig=kind==='player'?group(root):root;
+ const torso=mesh(rig,new T.CylinderGeometry(.30,.24,.72,12),shirt,0,1.36);torso.scale.z=.67;box(rig,.13,.68,.43,kind==='marine'?'#466d96':kind==='ember'?'#573430':kind==='storm'?'#3a315d':'#344747',-.23,1.38);box(rig,.13,.68,.43,kind==='marine'?'#466d96':kind==='ember'?'#573430':kind==='storm'?'#3a315d':'#344747',.23,1.38);box(rig,.57,.09,.36,'#634a33',0,1.02);box(rig,.13,.11,.04,mat('#cdb27b',.3,.6),0,1.02,.2);
+ const headPartsStart=rig.children.length;
+ const head=sphere(rig,.25,skin,0,2.02);head.scale.set(.9,1.1,.9);cyl(rig,.10,.11,.18,skin,0,1.78);sphere(rig,.07,skin,0,2.01,.23).scale.set(.5,.65,1);for(const side of [-1,1]){sphere(rig,.04,'#f5edda',side*.09,2.08,.205).scale.z=.4;sphere(rig,.022,'#28332f',side*.09,2.08,.223);sphere(rig,.055,skin,side*.232,2.01);box(rig,.10,.025,.035,'#44352a',side*.10,2.15,.22);}box(rig,.13,.018,.025,'#754d3c',0,1.91,.23);
+ if(kind==='pirate'){const brim=mesh(root,new T.SphereGeometry(.43,3,4), '#393a33',0,2.32);brim.scale.set(1,.28,1);sphere(rig,.30,'#303c38',0,2.30);sphere(rig,.20,'#614736',0,1.85,.07).scale.y=.65;box(rig,.08,.05,.02,'#d9c38c',0,2.37,.29);}
+ else if(kind==='marine'){cyl(rig,.25,.25,.12,'#f4f1db',0,2.25);box(rig,.45,.04,.36,'#35577a',0,2.2,.13);box(rig,.13,.15,.03,'#c3a368',0,1.46,.23);}
+ else if(kind==='ember'||kind==='storm'){const hood=sphere(rig,.27,kind==='ember'?'#6d352d':'#49365d',0,2.22);hood.scale.y=.65;for(const side of [-1,1]){const gem=mesh(root,new T.OctahedronGeometry(.10),'#ffffff',side*.37,1.67);gem.material=mat(kind==='ember'?'#ffba62':'#d7b8f7',.25,.4);}box(rig,.43,.64,.1,kind==='ember'?'#68342c':'#443653',0,1.2,-.20);}
+ else {const cap=sphere(rig,.255,kind==='player'?'#ca8950':'#773a37',0,2.22);cap.scale.set(1,.5,1);const tail=box(rig,.12,.4,.05,kind==='player'?'#ca8950':'#773a37',.22,2.08,-.16);tail.rotation.z=-.4;}
+ let headRig;
+ if(kind==='player'){
+  const face=rig.children.slice(headPartsStart).filter(part=>part.position.y>=1.85);
+  headRig=group(rig,0,2.02);
+  for(const part of face)headRig.attach(part);
+ }
+ const legs=[],arms=[],elbows=[],hands=[];for(const s of [-1,1]){const leg=group(rig,s*.16,1.01);cyl(leg,.13,.11,.43,pants,0,-.22);const knee=group(leg,0,-.43);cyl(knee,.10,.085,.39,pants,0,-.18);box(knee,.24,.28,.36,'#3a3029',0,-.45,.06);legs.push(leg);const arm=group(rig,s*.38,1.64);cyl(arm,.105,.09,.34,shirt,0,-.16);sphere(arm,.095,shirt,0,-.32);const forearm=group(arm,0,-.34);cyl(forearm,.085,.07,.27,skin,0,-.12);hands.push(sphere(forearm,.08,skin,0,-.28));elbows.push(forearm);arm.rotation.z=s*-.1;arms.push(arm);}
  const hold=group(arms[1],0,-.65,.05);hold.rotation.x=Math.PI*.55;const blade=weapon(kind==='marine'?'flintlock':'cutlass');hold.add(blade);if(kind==='marine')hold.rotation.x=Math.PI*.85;if(kind==='ember'||kind==='storm'){blade.visible=false;const orb=sphere(hold,.18,mat(kind==='ember'?'#ffb168':'#c7a4f1',.2,.3),0,.3);orb.material.emissive.set(kind==='ember'?'#ff601d':'#9772ef');orb.material.emissiveIntensity=.8;}
+ if(headRig)root.userData={rig,headRig,arms,elbows,hands,legs,emoteSkin:skin,emoteForearmLength:.31};
  return {root,legs,arms,hold,weapon:blade,weaponId:'cutlass'};
 }
 function palm(p,x,z,scale=1){const r=group(p,x,0,z);r.scale.setScalar(scale);for(let j=0;j<5;j++){const log=cyl(r,.16-j*.015,.2-j*.015,1,'#8a7550',j*j*.035,.5+j*.85,0,8);log.rotation.z=-j*.08;}for(let i=0;i<7;i++){const a=i*Math.PI*2/7,leaf=new T.Shape();leaf.moveTo(0,0);leaf.quadraticCurveTo(.8,1.8,0,3.7);leaf.quadraticCurveTo(-.65,1.5,0,0);const o=mesh(r,new T.ShapeGeometry(leaf),new T.MeshStandardMaterial({color:i%2?'#497e55':'#648c58',side:T.DoubleSide,roughness:.9}),.6,4.5,0);o.rotation.set(-Math.PI/2+.15,0,a);o.rotateX(.3);}sphere(r,.18,'#746241',.5,4.2,.1);}
@@ -106,12 +116,13 @@ export function createWorld(canvas){
   const trident=actor.fruit==='glacier'&&actor.cooldowns[1]>11&&actor.swing>0;
   changeWeapon(crewmate,trident?'trident':actor.weapon);
   if(!['cutlass','trident'].includes(crewmate.weaponId)){crewmate.arms[1].rotation.x=-1.05;crewmate.arms[1].rotation.z=-.08;}
+  animateGameEmote(crewmate.avatar||crewmate.baseModel,'friend',actor.swing<=0);
   friendTag.visible=true;friendTag.position.set(actor.x,3.65+actor.y,actor.z);
   friendRing.position.set(actor.x,.09,actor.z);
  }
  function render(g,{yaw=0,zoom=15,intro=false,dt=.016,powerTrident=false}={}){
  resize();avatarCheck+=dt;if(avatarCheck>.75){avatarCheck=0;player.refresh();}const time=g.time;sun.position.set(g.x-35,65,g.z+35);sun.target.position.set(g.x,0,g.z);water.material.color.set(g.freeze>0?'#467eaa':'#218c9f');const pos=seaGeo.attributes.position;for(let j=0;j<pos.count;j++)pos.setY(j,Math.sin(pos.getX(j)*.12+time*.7)*.09+Math.cos(pos.getZ(j)*.16-time*.6)*.07);pos.needsUpdate=true;
- const walked=Math.hypot(g.x-lastX,g.z-lastZ)>.003;lastX=g.x;lastZ=g.z;if(walked)walkPhase+=dt*10;player.root.position.set(g.x,.1+g.y,g.z);player.root.rotation.y=g.yaw;player.animate(time,walked);updateModel(player,walkPhase,walked,g.swing);changeWeapon(player,powerTrident?'trident':g.weapon);if(!['cutlass','trident'].includes(player.weaponId)){player.arms[1].rotation.x=-1.05-(g.swing>0?.1*Math.sin(g.swing/.32*Math.PI):0);player.arms[1].rotation.z=-.08;}playerRing.position.set(g.x,.08,g.z);
+ const walked=Math.hypot(g.x-lastX,g.z-lastZ)>.003;lastX=g.x;lastZ=g.z;if(walked)walkPhase+=dt*10;player.root.position.set(g.x,.1+g.y,g.z);player.root.rotation.y=g.yaw;player.animate(time,walked);updateModel(player,walkPhase,walked,g.swing);changeWeapon(player,powerTrident?'trident':g.weapon);if(!['cutlass','trident'].includes(player.weaponId)){player.arms[1].rotation.x=-1.05-(g.swing>0?.1*Math.sin(g.swing/.32*Math.PI):0);player.arms[1].rotation.z=-.08;}animateGameEmote(player.avatar||player.baseModel,'you',g.swing<=0);playerRing.position.set(g.x,.08,g.z);
  drawCrew(g,dt);
  const chosen=target(g),seen=g.actors?new Map(g.enemies.map(e=>[e.id,e])):null;
  for(let i=0;i<enemies.length;i++){

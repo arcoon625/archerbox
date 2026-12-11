@@ -1,0 +1,20 @@
+.playerBar #gameEmotesButton{background:#36523a;color:#ebf5dc;white-space:nowrap}
+#gameEmoteMenu{position:absolute;z-index:88;top:62px;right:12px;width:min(345px,calc(100vw - 24px));max-height:calc(100dvh - 74px);overflow:auto;padding:12px;border:1px solid #7d9b68;border-radius:12px;background:#1b2b23;color:#eef4e4;box-shadow:0 12px 35px #0b120b99}
+#gameEmoteMenu h2{font-size:15px;margin:0 0 9px}
+.gameEmoteButtons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.gameEmoteButtons button{min-height:35px;padding:5px 6px;border:1px solid #5a795c;border-radius:7px;background:#304637;color:#f2f6eb;font:inherit;font-size:11px;cursor:pointer}
+.gameEmoteButtons button:is(:hover,:focus-visible){background:#c4eb8d;color:#203421}
+#gameEmoteStack{position:absolute;z-index:65;right:12px;bottom:72px;display:flex;gap:7px;pointer-events:none}
+.gameEmoteCard{width:100px;padding:6px 6px 8px;text-align:center;border:1px solid #9bb476;border-radius:10px;background:#1c2e25ed;color:#f0f5e1;box-shadow:0 6px 18px #0a100755}
+.gameEmoteCard strong,.gameEmoteCard span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.gameEmoteCard span{font-weight:700;color:#d7efa8}
+.gameEmoteCard canvas{width:100%;height:auto;display:block}
+@media(max-width:520px){
+ .playerBar #gameEmotesButton{font-size:0;padding:6px 7px}
+ .playerBar #gameEmotesButton span{font-size:10px}
+ .playerBar>div{min-width:0}
+ .playerBar>div>b{max-width:100%}
+ #gameEmoteStack{top:134px;bottom:auto;right:8px}
+ .gameEmoteCard{width:74px}
+ .gameEmoteCard strong,.gameEmoteCard span{font-size:9px}
+}

@@ -1,4 +1,4 @@
-import {EMOTES,createEmotePlayer,mountEmoteButtons} from './emotes.js?v=emotes1';
+import {EMOTES,createEmotePlayer,mountEmoteButtons} from './emotes.js?v=gameemotes1';
 import {holidayOffer} from '../events/holidays.js?v=emotes1';
 import {eventWindowLabel} from '../events/schedule.js?v=holidays1';
 import {createEventClock} from '../events/pack-clock.js?v=holidays1';
@@ -6,7 +6,7 @@ import {readWallet,subscribeWallet,buyItem,priceOf,canWear} from '../economy/wal
 import {coinButton,bindCoinButtons,showCoinGuide} from '../economy/ui.js?v=rarecoins1';
 import * as THREE from '../vendor/three.module.js';
 import {CATEGORIES,ITEMS,ALL_ITEMS,DEFAULT_LOOK,SKIN_TONES,EXPRESSIONS,findItems,itemById,validateLook,readSavedLook,readOutfits,saveWardrobe,randomLook} from './catalog.js?v=emotes1';
-import {buildAvatar,itemPreview,disposeAvatar} from './models.js?v=emotes1';
+import {buildAvatar,itemPreview,disposeAvatar} from './models.js?v=gameemotes1';
 import {studioEnvironment} from './surfaces.js?v=scan2';
 const $=id=>document.getElementById(id),safe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let initialized=false,opened=false,look=readSavedLook()||{...DEFAULT_LOOK},outfits=readOutfits(),category='head',query='',scene,camera,renderer,avatar,emotePlayer,thumbRenderer,thumbScene,thumbCamera,rotation=.18,viewMode='full',drag=null,version=0,observer,onSaved=()=>{},onBack=()=>{};let wallet=readWallet(),shopFilter='all',pendingItem=null,buying=false;const eventClock=createEventClock(),thumbnails=new Map();let thumbnailQueue=[],processing=false;
