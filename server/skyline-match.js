@@ -1,4 +1,5 @@
 import {makeMatch,TRAITS,tick} from '../public/games/skyline-chase/rules.js';
+import {validateLook} from '../public/avatar/catalog.js';
 
 const actionNames=new Set(['jump','dash','slide','zip','tag','pulse']);
 const live=(p,now)=>!p.away&&now-p.seen<12000;
@@ -9,7 +10,8 @@ export function readySkyline(room,player,config,now){
  player.config={
   role:config?.role==='hunter'?'hunter':'runner',
   trait:Number.isInteger(config?.trait)&&TRAITS[config.trait]?config.trait:0,
-  fast:config?.fast===true
+  fast:config?.fast===true,
+  look:config?.look&&typeof config.look==='object'&&!Array.isArray(config.look)?validateLook(config.look):null
  };
  player.ready=true;
  advanceSkyline(room,now);

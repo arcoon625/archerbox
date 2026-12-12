@@ -1,4 +1,5 @@
 import * as THREE from '../../vendor/three.module.js';
+import {avatarSlot,readSavedLook} from '../../avatar/world-avatar.js?v=playavatar1';
 import {weaponOf} from './rules.js?v=battle2';
 import {surface,roundedBox} from '../../avatar/surfaces.js';
 const TAU=Math.PI*2,clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),mix=(a,b,t)=>a+(b-a)*t;
@@ -89,6 +90,7 @@ export function createFighter(team,weapon='sword',variant=0,makeWeapon){
  const shadow=add(root,new THREE.CircleGeometry(.51,28),new THREE.MeshBasicMaterial({color:team===0?0x68d7dd:0xf8ac75,transparent:true,opacity:.16,depthWrite:false}),0,.025,0);shadow.rotation.x=-Math.PI/2;shadow.castShadow=false;
  const warning=add(root,new THREE.RingGeometry(.96,1,40,1,0,Math.PI*.82),new THREE.MeshBasicMaterial({color:0xffb05d,transparent:true,opacity:.65,side:THREE.DoubleSide,depthWrite:false}),0,.05,0);warning.rotation.x=-Math.PI/2;warning.rotation.z=Math.PI*.09;warning.castShadow=false;warning.visible=false;
  const trail=add(root,new THREE.TorusGeometry(1.35,.022,5,28,Math.PI*.8),new THREE.MeshBasicMaterial({color:team===0?0xaef8ff:0xffc289,transparent:true,opacity:.50,depthWrite:false}),0,1.25,-.4);trail.rotation.set(.35,0,.3);trail.castShadow=false;trail.visible=false;
+ if(variant===0)avatarSlot(head,{scale:.65,y:-1.95*.65,turn:Math.PI,headOnly:true}).setLook(readSavedLook());
  const materials=Object.values(m),rig={body,head,arms,elbows,hands,legs,knees,ankles,weaponRoot};root.userData.rig=rig;root.userData.skinTone=look.skin;root.userData.height=1.94;root.userData.pose=(a,time)=>pose(root,rig,materials,shadow,warning,trail,a,time,weapon);
  root.userData.pose({x:0,z:0,yaw:0,walk:0,vx:0,vz:0,alive:true,hp:100,weapon},0);return root;
 }

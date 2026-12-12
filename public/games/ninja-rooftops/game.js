@@ -3,7 +3,7 @@ import {createCoinRun} from '../../economy/wallet.js?v=rarecoins1';
 const coinRun=createCoinRun('ninja-rooftops');
 import * as THREE from '../../vendor/three.module.js';
 import {COURSES,OUTFITS,createGame,tick,roofX,grappleTarget,respawn,medal,clamp} from './rules.js?v=ninja2';
-import {makeWorld,makeNinja} from './scene.js?v=ninja2';
+import {makeWorld,makeNinja} from './scene.js?v=playavatar1';
 const $=id=>document.getElementById(id),format=t=>Number.isFinite(t)?Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0'):'—';
 function boot(){
  const cover=new URLSearchParams(location.search).get('cover')==='1';if(cover)document.body.classList.add('cover');

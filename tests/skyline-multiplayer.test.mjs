@@ -83,7 +83,7 @@ test('all seats control the same city and disconnected players become CPU-contro
  const command=(seat,body,t=now)=>applyRoomCommand(room,people[seat].id,{clientId:ids[seat],...body},t);
  for(let seat=0;seat<3;seat++)command(seat,{action:'ready',config:{role:seat<2?'hunter':'runner'}});
  assert.equal(room.status,'waiting');
- command(3,{action:'ready',config:{trait:2,role:'runner'}});
+ command(3,{action:'ready',config:{trait:2,role:'runner',look:{head:'head-11',skin:'#563d34',pet:'invalid-item'}}});
  const g=room.match;
  assert.equal(room.status,'playing');assert.equal(g.actors.filter(p=>p.human).length,4);
  assert.equal(g.actors.filter(p=>p.role==='hunter').length,2);
@@ -94,6 +94,8 @@ test('all seats control the same city and disconnected players become CPU-contro
  for(let seat=0;seat<4;seat++)command(seat,{action:'input',seq:1,input:{x:seat===3?1:0,z:0}},t);
  const x=g.actors[3].x,other=g.actors[2].x;
  assert.equal(publicRoom(room,people[3].id,ids[3]).seat,3);
+ const outfit=publicRoom(room,people[1].id,ids[1]).players[3].config.look;
+ assert.equal(outfit.head,'head-11');assert.equal(outfit.skin,'#563d34');assert.equal(outfit.pet,null);
  command(3,{action:'event',event:'jump',eventSeq:1,args:{}},t);
  tickRoom(room,t+100);
  assert(g.actors[3].x>x+.25);

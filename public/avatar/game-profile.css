@@ -1,0 +1,52 @@
+.playerBar #playerAvatarButton {
+ display:inline-flex;
+ align-items:center;
+ gap:6px;
+ padding:2px 7px 2px 3px;
+ flex-shrink:0;
+}
+.playerBar #playerAvatarButton .gameAvatarHead {
+ position:relative;
+ display:grid;
+ place-items:center;
+ width:32px;
+ height:32px;
+ border-radius:50%;
+ background:radial-gradient(circle at 42% 32%,#3b4d40,#17251d);
+ border:1px solid color-mix(in srgb,var(--avatar-accent,#c0f16b),transparent 31%);
+ overflow:hidden;
+ color:var(--avatar-accent,#c0f16b);
+ font-size:14px;
+ font-weight:800;
+}
+.gameAvatarHead img { width:100%; height:100%; object-fit:contain; }
+.gameAvatarHead .gameAvatarInitial { display:block; font-style:normal; margin:0; font-size:15px; }
+.playerBar #playerAvatarButton .gameAvatarText { margin:0; }
+#gameAvatarDialog {
+ color:#edf2e9;
+ background:#1c2721;
+ border:1px solid #4a6453;
+ border-radius:14px;
+ width:min(320px,calc(100% - 26px));
+ padding:19px;
+ max-height:calc(100% - 28px);
+ overflow:auto;
+}
+#gameAvatarDialog h2 { margin:0 27px 9px 0; font-size:21px; line-height:1.15; overflow-wrap:anywhere; }
+#gameAvatarDialog::backdrop { background:#101b16a3; }
+.gameAvatarStage {
+ display:grid;
+ place-items:center;
+ height:min(249px,48dvh);
+ margin:10px 0 13px;
+ border-radius:9px;
+ background:radial-gradient(ellipse at 50% 38%,#344a3e,#1b2a24);
+}
+.gameAvatarStage img { display:block; width:100%; height:100%; object-fit:contain; min-height:0; }
+.gameAvatarFallback { font-size:60px; color:var(--avatar-accent,#c0f16b); font-weight:800; }
+#gameAvatarDialog [data-avatar-edit] { width:100%; }
+@media(max-width:520px) {
+ .playerBar #playerAvatarButton { padding:2px; }
+ .playerBar #playerAvatarButton .gameAvatarText { display:none; }
+ .playerBar #playerAvatarButton .gameAvatarHead { width:28px; height:28px; }
+}

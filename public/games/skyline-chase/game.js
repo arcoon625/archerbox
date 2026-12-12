@@ -1,5 +1,6 @@
 import {DISTRICTS,TRAITS,SAFE_Z,makeDistrict,makeMatch,tick} from './rules.js?v=citycrew1';
-import {makeScene} from './scene.js?v=citycrew1';
+import {makeScene} from './scene.js?v=playavatar1';
+import {readSavedLook} from '../../avatar/catalog.js?v=emotes1';
 import {connectMatch} from '../../multiplayer/client.js?v=citycrew1';
 import {bindJoystick} from '../bearwatch/touch-controls.js?v=forest1';
 import {createCoinRun} from '../../economy/wallet.js?v=city1';
@@ -9,7 +10,7 @@ const canvas=$('world'),dialog=$('match-dialog'),roomPanel=$('city-room');
 const keys=new Set(),actions={};
 const coinRun=createCoinRun('skyline-chase');
 let game=makeMatch(),scene,running=false,paused=false,yaw=0,pointer=null;
-let net=null,seat=0,closed=false;
+let net=null,seat=0,closed=false,roster=null;
 let touch={x:0,z:0},previous=performance.now(),lag=0,lastHud=0;
 const buttonActions={Space:'jump',KeyQ:'dash',KeyC:'slide',KeyE:'zip',KeyT:'tag',KeyF:'pulse'};
 const moveKeys=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight','ShiftLeft','ShiftRight'];
@@ -36,7 +37,7 @@ function start(){
  if(!scene)return;
  if(dialog.open)dialog.close();
  game=makeMatch({district:$('district').selectedIndex,role:$('role').value,trait:$('trait').selectedIndex,fast:$('pace').value==='fast'});
- scene.load(game.map);snapView();coinRun.begin();
+ scene.load(game.map);scene.setLooks([readSavedLook()]);snapView();coinRun.begin();
  running=true;paused=false;lag=0;lastHud=0;clearInput();
  $('menu').hidden=true;$('hud').hidden=false;
  updateHud();canvas.focus();
@@ -147,7 +148,7 @@ function endMatch(){
 function joinFriends(){
  net=connectMatch({
   game:'skyline-chase',mount:roomPanel,resumeOnReload:true,
-  ready:()=>({role:$('role').value,trait:$('trait').selectedIndex,fast:$('pace').value==='fast'}),
+  ready:()=>({role:$('role').value,trait:$('trait').selectedIndex,fast:$('pace').value==='fast',look:readSavedLook()}),
   input:()=>canMove()?movement():{},
   onWaiting(data){
    const ready=data.players[data.seat]?.ready===true;
@@ -166,6 +167,10 @@ function joinFriends(){
     $('menu').hidden=true;$('hud').hidden=false;$('hud').append(roomPanel);
     $('setup').textContent='Leave for Archerbox';$('resume').textContent='Back to match';$('retry').hidden=true;
     canvas.focus();
+   }
+   if(data.players!==roster){
+    roster=data.players;
+    scene.setLooks(roster.map(player=>player.you?readSavedLook():player.config?.look));
    }
    if(first||game.round!==lastRound){snapView();clearInput();}
    if(data.controlling&&localPlayer().crossings)void coinRun.counter('cross',localPlayer().crossings);
@@ -202,7 +207,7 @@ function frame(now){
  scene.draw(game,now/1000,paused&&!net?0:dt,yaw,!running,seat);
 }
 try{
- scene=makeScene(canvas,$('friend-labels'));loadPreview();traitHint();joinFriends();
+ scene=makeScene(canvas,$('friend-labels'));loadPreview();scene.setLooks([readSavedLook()]);traitHint();joinFriends();
  new ResizeObserver(scene.size).observe(canvas);
  requestAnimationFrame(frame);
 }catch(error){

@@ -1,3 +1,4 @@
+import {validateLook} from '../public/avatar/catalog.js';
 import {NAMES,callRunner,chooseCrossing,createGame,tick} from '../public/games/breakaway-tag/rules.js';
 import {createTrainingField,walkTrainingField} from '../public/games/breakaway-tag/lobby-field.js';
 import {abilityById} from '../public/games/breakaway-tag/abilities.js';
@@ -18,7 +19,8 @@ export function prepareBreakawayRoom(room){
 export function readyBreakaway(room,player,config,now){
  if(room.status!=='waiting'||player.ready)return;
  const lead=config?.lead;
- player.config={ability:abilityById(config?.ability)?.id??null,lead:Number.isInteger(lead)&&NAMES[lead]?lead:2};
+ player.config={ability:abilityById(config?.ability)?.id??null,lead:Number.isInteger(lead)&&NAMES[lead]?lead:2,
+  look:config?.look&&typeof config.look==='object'&&!Array.isArray(config.look)?validateLook(config.look):null};
  player.ready=true;
  if(!room.players.every(p=>p.ready))return;
  room.match=createGame(room.players[0].config.lead,randomFor(room),null,

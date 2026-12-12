@@ -1,4 +1,5 @@
 import * as THREE from '../../vendor/three.module.js';
+import {avatarSlot,readSavedLook} from '../../avatar/world-avatar.js?v=playavatar1';
 import {sample,center,OUTFITS} from './rules.js?v=ski8';
 const v=p=>new THREE.Vector3(p.x,p.y,p.z);
 const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
@@ -17,7 +18,7 @@ function mergeParts(group,exclude=new Set()){
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(normal,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));mesh(group,geo,material);
  }
 }
-export function makeSkier(index=0){
+export function makeSkier(index=0,player=false){
  const root=new THREE.Group(),body=new THREE.Group();root.add(body);
  const outfit=mat(OUTFITS[index].color,.7),dark=mat(0x1c3040,.68),black=mat(0x16222d,.65),snow=mat(0xe6edf0,.5),skin=mat(0xcc9e7d,.88),visor=mat(0x164d62,.18,.72),chrome=mat(0x99aab3,.26,.8),accent=mat(index%2?0xf9cf6f:0xff7953,.4,.1);
  // Twin narrow skis have raised, curved tips, metal edges and fitted bindings.
@@ -55,6 +56,8 @@ export function makeSkier(index=0){
   const basket=mesh(arm,new THREE.TorusGeometry(.065,.012,6,12),black,side*.195,-1.04,.35);basket.rotation.x=Math.PI/2;
  }
  for(const arm of arms)mergeParts(arm);for(const ski of skis)mergeParts(ski);mergeParts(body,new Set(arms));
+ const avatar=avatarSlot(head,{scale:.66,y:-1.95*.66,turn:Math.PI,headOnly:true});
+ if(player)avatar.setLook(readSavedLook());
  root.userData.pose=(r,time)=>{body.rotation.z=-r.steer*.16;body.rotation.x=r.speed>23?-.14:0;body.position.y=r.height>0?.06:Math.sin(time*9)*.01;body.position.z=r.speed>23?-.1:0;arms.forEach((a,i)=>{a.rotation.x=r.height>0?-.25:Math.sin(time*4+i)*.025;a.rotation.z=r.height>0?(i?-.35:.35):0;});skis.forEach((s,i)=>s.rotation.z=-r.steer*.1+(r.height>0?(i?.03:-.03):0));};
  return root;
 }

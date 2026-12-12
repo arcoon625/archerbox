@@ -1,4 +1,5 @@
 import * as T from '../../vendor/three.module.js';
+import {avatarSlot} from '../../avatar/world-avatar.js?v=playavatar1';
 import {SAFE_Z,surface} from './rules.js?v=citycrew1';
 
 const cube=new T.BoxGeometry(1,1,1);
@@ -256,8 +257,9 @@ function makeSkater(root,index){
  disk.rotation.x=-Math.PI/2;
  const trail=box(body,scarf,.06,1.29,.28,.105,.035,.27);
  const ringMat=disk.material;
+ const outfit=avatarSlot(body,{scale:.9,turn:Math.PI});
  let stride=0;
- return {pose(p,time,dt,local){
+ return {setLook:outfit.setLook,pose(p,time,dt,local){
   group.position.set(p.x,p.y,p.z);
   group.rotation.y=Math.atan2(-p.dx,-p.dz);
   const hunter=p.role==='hunter';
@@ -279,6 +281,7 @@ function makeSkater(root,index){
    legs[i].rotation.x=p.slide?-1.05:p.grounded?(i===0?-swing:swing):i===0?-.8:.42;
    legs[i].userData.shin.rotation.x=p.slide?.73:p.grounded?Math.max(.04,(i===0?-swing:swing)*.71):.66;
   }
+  if(outfit.equipped)outfit.animate(time,speed>.1,{arms:arms.map(part=>part.arm),elbows:arms.map(part=>part.elbow),legs});
   trail.rotation.x=Math.sin(time*12+index)*.26-speed*.13;
  }};
 }
@@ -381,5 +384,5 @@ export function makeScene(canvas,labelLayer){
   }
  }
  size();
- return {load,draw,size,snap(){initialized=false;}};
+ return {load,draw,size,setLooks(looks){actors.forEach((actor,i)=>actor.setLook(looks[i]));},snap(){initialized=false;}};
 }

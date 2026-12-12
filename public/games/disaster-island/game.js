@@ -1,7 +1,7 @@
 import {readJoystick} from '../touch-joystick.js?v=sticksize1';
 import * as THREE from '../../vendor/three.module.js';
 import {ISLANDS,DISASTERS,createGame,tick,nextRound,terrainHeight,tornadoPosition,goalFor,shelter,clamp} from './rules.js';
-import {makeWorld,makeSurvivor,dispose} from './scene.js';
+import {makeWorld,makeSurvivor,dispose} from './scene.js?v=playavatar1';
 import {steer,stickTurn} from '../laser-maze/controls.js?v=turn1';
 import {createCoinRun} from '../../economy/wallet.js?v=rarecoins1';
 const coinRun=createCoinRun('disaster-island'),$=id=>document.getElementById(id),format=t=>Math.floor(Math.ceil(t)/60)+':'+String(Math.ceil(t)%60).padStart(2,'0'),escape=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

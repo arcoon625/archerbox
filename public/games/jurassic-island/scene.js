@@ -1,7 +1,7 @@
 import * as THREE from '../../vendor/three.module.js';
 import {surface,roundedBox} from '../../avatar/surfaces.js';
 import {SPECIES,STATIONS,NESTS,BASE,rng} from './rules.js';
-export {makeSurvivor,dispose} from '../disaster-island/scene.js';
+export {makeSurvivor,dispose} from '../disaster-island/scene.js?v=playavatar1';
 const mat=(color,r=.85,m=0)=>new THREE.MeshStandardMaterial({color,roughness:r,metalness:m});
 function mesh(p,g,m,x=0,y=0,z=0){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o}
 const box=(p,m,w,h,d,x=0,y=0,z=0)=>mesh(p,new THREE.BoxGeometry(w,h,d),m,x,y,z);

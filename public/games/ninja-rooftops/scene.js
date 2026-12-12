@@ -1,4 +1,5 @@
 import * as THREE from '../../vendor/three.module.js';
+import {avatarSlot,readSavedLook} from '../../avatar/world-avatar.js?v=playavatar1';
 import {OUTFITS,roofX,laserZ} from './rules.js?v=ninja2';
 const material=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 function mesh(parent,geo,mat,x=0,y=0,z=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
@@ -16,7 +17,9 @@ export function makeNinja(outfit=0){
   const arm=new THREE.Group();arm.position.set(side*.30,1.36,0);body.add(arm);arms.push(arm);mesh(arm,new THREE.CylinderGeometry(.09,.075,.43,9),cloth,0,-.2,0);box(arm,.15,.1,.18,wrap,0,-.38,0);mesh(arm,new THREE.SphereGeometry(.095,10,8),dark,0,-.48,0);
  }
  const scarf=new THREE.Group();scarf.position.set(0,1.43,.18);body.add(scarf);box(scarf,.22,.06,.5,accent,0,0,.23);box(scarf,.18,.045,.3,accent,0,-.03,.59);
- root.userData.pose=(p,time)=>{const speed=Math.hypot(p.vx,p.vz),air=!p.onGround;body.rotation.x=p.grapple?-.12:air?.08:Math.min(.13,speed*.012);body.position.y=p.onGround?Math.sin(time*13)*Math.min(.025,speed*.005):0;arms.forEach((a,i)=>a.rotation.x=p.grapple?2.4:air?(i?.8:-.65):Math.sin(time*11+i*Math.PI)*Math.min(.65,speed*.075));legs.forEach((l,i)=>l.rotation.x=air?(i?.4:-.35):Math.sin(time*11+i*Math.PI)*Math.min(.7,speed*.08));scarf.rotation.x=Math.sin(time*9)*.13+Math.min(.4,speed*.045);scarf.rotation.z=Math.sin(time*6)*.14;};
+ const avatar=avatarSlot(body,{scale:.86,turn:Math.PI});
+ avatar.setLook(readSavedLook());
+ root.userData.pose=(p,time)=>{const speed=Math.hypot(p.vx,p.vz),air=!p.onGround;body.rotation.x=p.grapple?-.12:air?.08:Math.min(.13,speed*.012);body.position.y=p.onGround?Math.sin(time*13)*Math.min(.025,speed*.005):0;arms.forEach((a,i)=>a.rotation.x=p.grapple?2.4:air?(i?.8:-.65):Math.sin(time*11+i*Math.PI)*Math.min(.65,speed*.075));legs.forEach((l,i)=>l.rotation.x=air?(i?.4:-.35):Math.sin(time*11+i*Math.PI)*Math.min(.7,speed*.08));scarf.rotation.x=Math.sin(time*9)*.13+Math.min(.4,speed*.045);scarf.rotation.z=Math.sin(time*6)*.14;avatar.animate(time,speed>.1,{arms,legs});};
  return root;
 }
 export function makeWorld(course){

@@ -1,4 +1,5 @@
 import * as T from '../../vendor/three.module.js';
+import {avatarSlot,readSavedLook} from '../../avatar/world-avatar.js?v=playavatar1';
 import {COURT, SURFACES} from './rules.js';
 import {makeStadium} from './stadium.js?v=stadium1';
 
@@ -189,16 +190,18 @@ export function makeCourt(surface){
     }
   }
   const racketGeo=new T.TorusGeometry(.178,.018,8,36);
-  function avatar(shirt, trim, skin, hair){
+  function avatar(shirt, trim, skin, hair, player=false){
     const root=new T.Group();scene.add(root);
     const body=new T.Group();body.position.y=.96;root.add(body);
     sphere(body,shirt,0,.31,0,.304,.391,.188,true);
     sphere(body,'#e9e0d3',0,.05,0,.272,.162,.169,true);
     sphere(body,trim,0,.595,0,.147,.052,.12);
     cylinder(body,skin,0,.667,0,.078,.13,true);
-    sphere(body,skin,0,.818,.03,.149,.198,.143,true);
-    sphere(body,hair,0,.896,.018,.155,.138,.145,true);
-    box(body,trim,0,.874,.165,.269,.051,.155);
+    const head=new T.Group();head.position.set(0,.818,.03);body.add(head);
+    sphere(head,skin,0,0,0,.149,.198,.143,true);
+    sphere(head,hair,0,.078,-.012,.155,.138,.145,true);
+    box(head,trim,0,.056,.135,.269,.051,.155);
+    if(player)avatarSlot(head,{scale:.71,y:-1.95*.71,headOnly:true}).setLook(readSavedLook());
     const legs=[-1,1].map(side=>{
       const group=new T.Group();group.position.set(side*.135,.95,0);root.add(group);
       sphere(group,'#e5dfd4',0,-.132,0,.123,.193,.133,true);
@@ -227,7 +230,7 @@ export function makeCourt(surface){
     }
     return {root,body,legs,arms};
   }
-  const players=[avatar('#216ea2','#dbfa8c','#b78561','#332b2a'),avatar('#cc5145','#faf4d8','#e2ac87','#4a2f22')];
+  const players=[avatar('#216ea2','#dbfa8c','#b78561','#332b2a',true),avatar('#cc5145','#faf4d8','#e2ac87','#4a2f22')];
   const ball=sphere(scene,'#ddef54',0,0,0,.105,.105,.105,true);
   const ballShadow=cylinder(scene,'#55744a',0,.023,0,.126,.009);
   const mark=new T.Mesh(new T.TorusGeometry(.265,.024,7,32).rotateX(-Math.PI/2),

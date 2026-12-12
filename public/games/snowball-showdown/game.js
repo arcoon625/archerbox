@@ -1,7 +1,7 @@
 import {readJoystick} from '../touch-joystick.js?v=sticksize1';
 import * as THREE from '../../vendor/three.module.js';
 import {ARENAS,MODES,createGame,tick,nextRound,aimAt,clearLine,clamp} from './rules.js';
-import {makeWorld,makePlayer,makeHands,dispose} from './scene.js';
+import {makeWorld,makePlayer,makeHands,dispose} from './scene.js?v=playavatar1';
 import {bindAimControls,capturePointer} from './controls.js?v=aim2';
 import {createCoinRun} from '../../economy/wallet.js?v=rarecoins1';
 const coinRun=createCoinRun('snowball-showdown'),$=id=>document.getElementById(id),format=t=>Math.floor(Math.ceil(t)/60)+':'+String(Math.ceil(t)%60).padStart(2,'0'),escape=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

@@ -4,7 +4,7 @@ import {connectRace} from './online.js?v=gameemotes1';
 import * as THREE from '../../vendor/three.module.js';
 import {tracks,karts,makeTrack,makeRacer,drive,cpuInput,order,progress,checkFinish,clamp,LAPS} from './race.js?v=easy1';
 import {buildWorld,makeEnvironment} from './world.js?v=real2';
-import {buildKart,dispose} from './models.js?v=real2';
+import {buildKart,dispose} from './models.js?v=playavatar1';
 const $=id=>document.getElementById(id),canvas=$('world');
 window.addEventListener('error',e=>{$('error').hidden=false;$('error').textContent='The race could not start. Please reload the page.';console.error(e.error)});
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -18,7 +18,7 @@ function renderMenu(){
  $('karts').innerHTML=karts.map((k,i)=>`<button class="choice ${i===kartIndex?'active':''}" style="--accent:${k.css}" data-kart="${i}" aria-pressed="${i===kartIndex}"><strong><span class="kartChip"></span>${k.name}</strong><small>${k.tag}</small></button>`).join('');$('karts').querySelectorAll('button').forEach(b=>b.onclick=()=>{kartIndex=+b.dataset.kart;createGrid();renderMenu()});
  $('kartTitle').textContent=karts[kartIndex].name.toUpperCase();$('stats').innerHTML=['SPEED','ACCEL','HANDLING'].map((s,i)=>`<div>${s}<span class="statBar">${[1,2,3,4,5].map(n=>`<i class="${n<=karts[kartIndex].stats[i]?'filled':''}"></i>`).join('')}</span></div>`).join('');$('previewTrack').textContent=tracks[trackIndex].name.toUpperCase();$('previewKart').textContent=karts[kartIndex].name.toUpperCase()+' / READY TO RACE';
 }
-function createGrid(){for(const r of racers){scene.remove(r.mesh);dispose(r.mesh);r.tag?.remove()}racers=[];for(let i=0;i<5;i++){const r=makeRacer(cpuNames[i],i%4,i);r.seed=i+1;r.mesh=buildKart(r.kartIndex,cpuColors[i]);scene.add(r.mesh);r.tag=document.createElement('div');r.tag.className='racerTag';r.tag.textContent=r.name;$('nameTags').append(r.tag);racers.push(r)}player=makeRacer('YOU',kartIndex,5);player.mesh=buildKart(kartIndex);scene.add(player.mesh);racers.push(player);updateModels(0)}
+function createGrid(){for(const r of racers){scene.remove(r.mesh);dispose(r.mesh);r.tag?.remove()}racers=[];for(let i=0;i<5;i++){const r=makeRacer(cpuNames[i],i%4,i);r.seed=i+1;r.mesh=buildKart(r.kartIndex,cpuColors[i]);scene.add(r.mesh);r.tag=document.createElement('div');r.tag.className='racerTag';r.tag.textContent=r.name;$('nameTags').append(r.tag);racers.push(r)}player=makeRacer('YOU',kartIndex,5);player.mesh=buildKart(kartIndex,undefined,true);scene.add(player.mesh);racers.push(player);updateModels(0)}
 function loadTrack(){if(world){scene.remove(world);dispose(world)}track=makeTrack(trackIndex);world=buildWorld(track,trackIndex);scene.add(world);scene.environment?.dispose();scene.environment=makeEnvironment(trackIndex);renderer.setClearColor(track.config.sky);scene.fog=new THREE.Fog(track.config.sky,100,330);ambient.intensity=trackIndex===0?1.4:trackIndex===3?1.7:2.1;sun.intensity=trackIndex===0?2.1:3.2;createGrid();renderMenu();state='menu';cameraMode=0}
 function notice(text){$('notice').textContent=text;noticeTimer=1.7}
 function sound(){try{if(!engine){const ctx=new(window.AudioContext||window.webkitAudioContext)(),osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sawtooth';gain.gain.value=0;osc.connect(gain);gain.connect(ctx.destination);osc.start();engine={ctx,osc,gain}}engine.ctx.resume()}catch{}}
@@ -57,7 +57,7 @@ const safeText=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'
 function onlineInput(){return state==='racing'&&!onlinePaused?{throttle:(keys.KeyW||keys.ArrowUp||touch.gas?1:0)-(keys.KeyS||keys.ArrowDown||touch.brake?1:0),steer:(keys.KeyD||keys.ArrowRight||touch.right?1:0)-(keys.KeyA||keys.ArrowLeft||touch.left?1:0),boost:!!(keys.Space||touch.boost),drift:!!(keys.ShiftLeft||keys.ShiftRight||touch.drift)}:{throttle:0,steer:0};}
 function networkGrid(data){
  for(const r of racers){scene.remove(r.mesh);dispose(r.mesh);r.tag?.remove()}
- racers=data.racers.map((r,i)=>{const next={...r};next.mesh=buildKart(r.kartIndex,r.human?(r.you?0xffbf42:0x62d6ff):cpuColors[i%5]);scene.add(next.mesh);next.tag=document.createElement('div');next.tag.className='racerTag'+(r.human?' friendRacer':'');next.tag.textContent=r.name+(r.you?' · YOU':r.human?' · FRIEND':'');$('nameTags').append(next.tag);return next});player=racers.find(r=>r.you);onlineGrid=true;updateModels(0);updateCamera(1,true);
+ racers=data.racers.map((r,i)=>{const next={...r};next.mesh=buildKart(r.kartIndex,r.human?(r.you?0xffbf42:0x62d6ff):cpuColors[i%5],!!r.you);scene.add(next.mesh);next.tag=document.createElement('div');next.tag.className='racerTag'+(r.human?' friendRacer':'');next.tag.textContent=r.name+(r.you?' · YOU':r.human?' · FRIEND':'');$('nameTags').append(next.tag);return next});player=racers.find(r=>r.you);onlineGrid=true;updateModels(0);updateCamera(1,true);
 }
 function receiveRoom(data){
  lastSnapshotAt=performance.now();networkRoom=data;controlElsewhere=!data.controlling;

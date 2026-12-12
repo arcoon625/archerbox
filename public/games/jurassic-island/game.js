@@ -1,7 +1,7 @@
 import {readJoystick} from '../touch-joystick.js?v=sticksize1';
 import * as THREE from '../../vendor/three.module.js';
 import {SPECIES,MISSIONS,STATIONS,NESTS,BASE,createGame,tick,nextMission,goalFor,interaction,ready,recover,protectedAt,distance,clamp} from './rules.js?v=feet1';
-import {makeWorld,makeDinosaur,makeSurvivor} from './scene.js?v=feet1';
+import {makeWorld,makeDinosaur,makeSurvivor} from './scene.js?v=playavatar1';
 import {steer,stickTurn} from '../laser-maze/controls.js?v=turn1';
 import {capturePointer} from '../snowball-showdown/controls.js?v=aim2';
 import {createCoinRun} from '../../economy/wallet.js?v=rarecoins1';

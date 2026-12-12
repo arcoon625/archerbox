@@ -2,7 +2,8 @@ import {NAMES,TAG_COOLDOWN,canUseAbility,playerAbility,createGame,callRunner,cho
 import {connectMatch} from '../../multiplayer/client.js?v=tagretry1';
 import {initLobby} from './lobby.js?v=tagfriends1';
 import {createTrainingField,stationNear,walkTrainingField} from './lobby-field.js?v=tagfriends1';
-import {makeArena} from './arena.js?v=tagfriends1';
+import {makeArena} from './arena.js?v=playavatar1';
+import {readSavedLook} from '../../avatar/catalog.js?v=emotes1';
 import {bindJoystick} from '../bearwatch/touch-controls.js?v=forest1';
 import {createCoinRun} from '../../economy/wallet.js?v=taglobby1';
 
@@ -16,7 +17,7 @@ let training=createTrainingField();
 let game=createGame(),started=false,paused=false,wide=false,touch={x:0,z:0};
 let pendingJuke=false,pendingTag=false,pendingAbility=false,touchJuke=false,shownPhase='',shownRound=0;
 let previous=performance.now(),carry=0;
-let arena,net=null,seat=0,roomClosed=false,lobbyNames='';
+let arena,net=null,seat=0,roomClosed=false,lobbyNames='',roster=null;
 const roomPanel=$('tag-friend-room');
 const matchPlayer=()=>game.actors[seat]||game.actors[0];
 const trainingPlayer=()=>training.actors[seat]||training.actors[0];
@@ -336,6 +337,7 @@ function frame(now){
 }
 try{
  arena=makeArena(world,$('tag-friend-name'));
+ arena.setLooks([readSavedLook()]);
  connectFriends();
  new ResizeObserver(()=>arena.resize()).observe(world);
  renderHud();
@@ -347,10 +349,16 @@ try{
  $('start').disabled=true;
 }
 
+function syncLooks(players){
+ if(roster===players)return;
+ roster=players;
+ arena.setLooks(players.map(player=>player.you?readSavedLook():player.config?.look));
+}
+
 function connectFriends(){
  net=connectMatch({
   game:'breakaway-tag',startButton:'friend-ready',mount:roomPanel,resumeOnReload:true,
-  ready:()=>({lead:Number($('lead').value),ability:lobby.equipped()?.id}),
+  ready:()=>({lead:Number($('lead').value),ability:lobby.equipped()?.id,look:readSavedLook()}),
   input:()=>{
    if(!canWalk())return {};
    const input=movement();
@@ -359,7 +367,7 @@ function connectFriends(){
   },
   onWaiting:data=>{
    if(!data.match)return;
-   seat=data.seat;training=data.match;
+   seat=data.seat;training=data.match;syncLooks(data.players);
    const names=data.players.map(p=>p.name),signature=JSON.stringify([seat,...names]);
    if(lobbyNames!==signature){
     lobbyNames=signature;
@@ -372,7 +380,7 @@ function connectFriends(){
   },
   onRoom:data=>{
    if(!data.match)return;
-   seat=data.seat;game=data.match;
+   seat=data.seat;game=data.match;syncLooks(data.players);
    const wasStarted=started;
    started=true;
    if(!wasStarted){

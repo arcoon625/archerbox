@@ -1,4 +1,5 @@
 import * as THREE from '../../vendor/three.module.js';
+import {avatarSlot,readSavedLook} from '../../avatar/world-avatar.js?v=playavatar1';
 import {karts} from './race.js?v=easy1';
 
 // Rounded panels, tubular chassis and working wheel assemblies, all original geometry.
@@ -7,7 +8,7 @@ function roundedPanel(w,h,d,r=.08){
  shape.moveTo(x+r,z);shape.lineTo(x+w-r,z);shape.quadraticCurveTo(x+w,z,x+w,z+r);shape.lineTo(x+w,z+d-r);shape.quadraticCurveTo(x+w,z+d,x+w-r,z+d);shape.lineTo(x+r,z+d);shape.quadraticCurveTo(x,z+d,x,z+d-r);shape.lineTo(x,z+r);shape.quadraticCurveTo(x,z,x+r,z);
  const g=new THREE.ExtrudeGeometry(shape,{depth:h*.55,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:Math.min(.045,h*.2),bevelThickness:h*.22,curveSegments:5});g.rotateX(Math.PI/2);g.computeBoundingBox();g.translate(0,-(g.boundingBox.min.y+g.boundingBox.max.y)/2,0);return g;
 }
-export function buildKart(index,colorOverride){
+export function buildKart(index,colorOverride,player=false){
  const config=karts[index],root=new THREE.Group(),wheels=[],front=[],color=colorOverride??config.color;
  const paint=new THREE.MeshPhysicalMaterial({color,metalness:.4,roughness:.26,clearcoat:1,clearcoatRoughness:.15}),dark=new THREE.MeshStandardMaterial({color:0x171c23,metalness:.72,roughness:.32}),rubber=new THREE.MeshStandardMaterial({color:0x101114,roughness:.96}),metal=new THREE.MeshStandardMaterial({color:0xaab6c3,metalness:.92,roughness:.24}),seat=new THREE.MeshStandardMaterial({color:0x20272f,roughness:.92}),accent=new THREE.MeshStandardMaterial({color:0xf1f0e9,metalness:.25,roughness:.35}),engineMat=new THREE.MeshStandardMaterial({color:0x555d64,metalness:.8,roughness:.5});
  const mesh=(geo,x,y,z,mat=paint,parent=root)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m};
@@ -38,9 +39,11 @@ export function buildKart(index,colorOverride){
  for(const x of [-.42,.42]){tube([x,.4,.84],[x,.5,1.22],.035,dark);const exhaust=mesh(new THREE.CylinderGeometry(.074,.074,.26,16),x,.5,1.24,metal);exhaust.rotation.x=Math.PI/2;mesh(new THREE.CylinderGeometry(.052,.052,.008,16),x,.5,1.376,dark).rotation.x=Math.PI/2}
  // Driver with a helmet shell, front visor, gloves, bent legs and shoulder pads.
  const suit=new THREE.MeshStandardMaterial({color,roughness:.82}),gloves=new THREE.MeshStandardMaterial({color:0x252d33,roughness:.82});
- mesh(new THREE.SphereGeometry(.285,24,18),0,1.5,.19,new THREE.MeshPhysicalMaterial({color:0xe9edf0,metalness:.12,roughness:.28,clearcoat:1}));
- const visor=mesh(new THREE.SphereGeometry(.289,24,12,Math.PI*1.2,Math.PI*.6,Math.PI*.35,Math.PI*.3),0,1.5,.19,new THREE.MeshPhysicalMaterial({color:0x152f43,metalness:.6,roughness:.1,clearcoat:1}));
- for(const side of [-1,1])mesh(new THREE.CylinderGeometry(.055,.055,.012,12),side*.267,1.48,.09,dark).rotation.z=Math.PI/2;
+ const head=new THREE.Group();head.position.set(0,1.5,.19);root.add(head);
+ mesh(new THREE.SphereGeometry(.285,24,18),0,0,0,new THREE.MeshPhysicalMaterial({color:0xe9edf0,metalness:.12,roughness:.28,clearcoat:1}),head);
+ const visor=mesh(new THREE.SphereGeometry(.289,24,12,Math.PI*1.2,Math.PI*.6,Math.PI*.35,Math.PI*.3),0,0,0,new THREE.MeshPhysicalMaterial({color:0x152f43,metalness:.6,roughness:.1,clearcoat:1}),head);
+ for(const side of [-1,1])mesh(new THREE.CylinderGeometry(.055,.055,.012,12),side*.267,-.02,-.10,dark,head).rotation.z=Math.PI/2;
+ if(player)avatarSlot(head,{scale:.87,y:-1.95*.87,turn:Math.PI,headOnly:true}).setLook(readSavedLook());
  panel(0,1.1,.25,.46,.39,.33,suit);for(const side of [-1,1]){mesh(new THREE.SphereGeometry(.13,12,10),side*.23,1.22,.23,suit);tube([side*.24,1.2,.19],[side*.28,1.08,-.04],.075,suit);tube([side*.28,1.08,-.04],[side*.18,1.02,-.24],.07,suit);mesh(new THREE.SphereGeometry(.09,12,8),side*.18,1.02,-.24,gloves);tube([side*.14,.7,.18],[side*.23,.67,-.23],.09,suit);tube([side*.23,.67,-.23],[side*.22,.4,-.68],.07,suit);panel(side*.22,.37,-.69,.17,.12,.3,gloves)}
  tube([0,.45,-.53],[0,.95,-.23],.025,metal);const steering=mesh(new THREE.TorusGeometry(.215,.025,10,28),0,1.0,-.25,gloves);steering.rotation.x=-.65;
  for(const side of [-1,1])tube([0,.97,-.24],[side*.19,1.0,-.25],.016,metal);

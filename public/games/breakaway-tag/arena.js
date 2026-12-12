@@ -1,4 +1,5 @@
 import * as T from '../../vendor/three.module.js';
+import {avatarSlot} from '../../avatar/world-avatar.js?v=playavatar1';
 import {STATIONS} from './lobby-field.js?v=tagfriends1';
 import {FIELD} from './rules.js?v=tagfriends1';
 
@@ -246,11 +247,12 @@ function makeActor(parent,id){
  marker.rotation.z=Math.PI;root.add(marker);
  const aura=id<=1?ball(root,new T.MeshBasicMaterial({color:0xb7e8ff,transparent:true,opacity:.19,depthWrite:false}),0,1,0,.67,1.09,.67):null;
  if(aura)aura.visible=false;
- return {root,body,shirt,arms,legs,ground,marker,shadow,aura};
+ const outfit=avatarSlot(body,{scale:.87});
+ return {root,body,shirt,arms,legs,ground,marker,shadow,aura,outfit};
 }
 
 function pose(model,p,time,called,lead,own){
- const {body,shirt,arms,legs,ground,marker,shadow,aura}=model;
+ const {body,shirt,arms,legs,ground,marker,shadow,aura,outfit}=model;
  const effects=p.effects||{};
  const ghost=!!(aura&&effects.ghost>0);
  body.visible=!ghost;shadow.visible=!ghost;
@@ -273,6 +275,7 @@ function pose(model,p,time,called,lead,own){
   pivot.rotation.z=(i===0?-1:1)*(p.juke>0?.73:.15);
   legs[i].rotation.x=(i===0?1:-1)*swing;
  });
+ if(outfit.equipped)outfit.animate(time,p.moving>.15,{arms:arms.map(arm=>arm.pivot),legs});
  const highlighted=own||p.id===called||p.id===lead||p.juke>0||p.reach>0;
  ground.visible=highlighted;
  ground.position.set(p.x,.038,p.z);
@@ -355,5 +358,5 @@ export function makeArena(canvas,friendLabel){
   renderer.render(scene,camera);
  }
  resize();
- return {resize,render};
+ return {resize,render,setLooks(looks){models.forEach(({outfit},i)=>outfit.setLook(looks[i]));}};
 }

@@ -2,7 +2,7 @@ import {readJoystick} from '../touch-joystick.js?v=sticksize1';
 import * as T from '../../vendor/three.module.js';
 import {createCoinRun} from '../../economy/wallet.js?v=tennis1';
 import {COURT, SURFACES, LEVELS, canHit, clamp, createMatch, scoring, swing, targetFor, tick} from './rules.js';
-import {makeCourt} from './court.js?v=stadium1';
+import {makeCourt} from './court.js?v=playavatar1';
 
 const $=id=>document.getElementById(id), canvas=$('world'), menu=$('menu');
 const coinRun=createCoinRun('tennis-rally'), STEP=1/120;

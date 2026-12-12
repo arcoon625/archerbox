@@ -2,7 +2,7 @@ import {createCoinRun} from '../../economy/wallet.js?v=rarecoins1';
 const coinRun=createCoinRun('alpine-rush');
 import * as THREE from '../../vendor/three.module.js';
 import {TRAILS,OUTFITS,createRace,tick,sample,rampLift,order,nextGate,recover,clamp} from './rules.js?v=ski8';
-import {makeWorld,makeSkier} from './scene.js?v=ski8';
+import {makeWorld,makeSkier} from './scene.js?v=playavatar1';
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),format=t=>Number.isFinite(t)?Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0'):'—';
 function boot(){
  const cover=new URLSearchParams(location.search).get('cover')==='1';if(cover)document.body.classList.add('cover');
@@ -20,7 +20,7 @@ function boot(){
   $('trailName').textContent=TRAILS[trail].name;$('trailDescription').textContent=TRAILS[trail].description;$('trailLength').textContent=TRAILS[trail].length.toLocaleString()+' m';
  }
  function rebuildSkiers(){for(const m of models){scene.remove(m);const geo=new Set(),mat=new Set();m.traverse(o=>{if(o.geometry)geo.add(o.geometry);if(o.material)mat.add(o.material);});geo.forEach(g=>g.dispose());mat.forEach(m=>m.dispose());}models=[];tags.forEach(t=>t.remove());tags=[];
-  for(const r of g.racers){const m=makeSkier(r.outfit);scene.add(m);models.push(m);if(r.id){const tag=document.createElement('div');tag.className='nameTag';tag.textContent=r.name+' · CPU';$('nameTags').append(tag);tags.push(tag);}}
+  for(const r of g.racers){const m=makeSkier(r.outfit,r.id===0);scene.add(m);models.push(m);if(r.id){const tag=document.createElement('div');tag.className='nameTag';tag.textContent=r.name+' · CPU';$('nameTags').append(tag);tags.push(tag);}}
  }
  function load(){g=createRace(trail,outfit,difficulty,name);if(!world||world.index!==trail){if(world){scene.remove(world.root);world.dispose();}world=makeWorld(g.course);world.index=trail;scene.add(world.root);}world.resetTracks();scene.background=new THREE.Color(TRAILS[trail].sky);scene.fog=new THREE.Fog(TRAILS[trail].sky,180,520);mode='menu';eye=false;clear();rebuildSkiers();menu();updateModels(0);menuCamera();}
  function visualR(r){return mode==='menu'?{...r,s:(cover?116:40)-r.id*10,lane:r.id===0?0:r.id%2?-4:4,speed:15,steer:cover?-.35:0,height:cover&&r.id===0?.25:0}:r;}

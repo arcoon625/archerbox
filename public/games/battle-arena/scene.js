@@ -1,5 +1,5 @@
 import * as THREE from '../../vendor/three.module.js';
-import {createFighter,createViewLoadout} from './fighters.js?v=human1';
+import {createFighter,createViewLoadout} from './fighters.js?v=playavatar1';
 import {ARENAS,weaponOf} from './rules.js?v=battle2';
 const mat=(color,roughness=.65,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 function mesh(parent,geometry,material,x=0,y=0,z=0){const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m}
