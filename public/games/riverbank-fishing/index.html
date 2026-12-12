@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="theme-color" content="#1c352d">
+ <title>Riverbank Fishing · Archerbox</title>
+ <link rel="stylesheet" href="./style.css?v=river1">
+ <link rel="stylesheet" href="../touch-joystick.css?v=sticksize1">
+</head>
+<body>
+ <canvas id="world" tabindex="0" aria-label="Riverbank Fishing. The river is ahead, the rod shop is right, dumbbells are left, and your fish base is behind you."></canvas>
+ <main id="hud">
+  <header class="dashboard">
+   <div class="gameTitle"><h1>Riverbank Fishing</h1><p id="income">$0/min from your fish</p></div>
+   <div class="stats" aria-label="Fishing stats">
+    <div><small>River cash</small><b id="cash">$18.00</b></div>
+    <div><small>Cast range</small><b id="range">14 m</b></div>
+    <div><small>Fish base</small><b id="count">0 / 10</b></div>
+   </div>
+   <button type="button" id="help" aria-label="How to play">?</button>
+  </header>
+  <nav class="stations" aria-label="Walk to a station">
+   <button type="button" data-station="training"><span aria-hidden="true">←</span>Dumbbells</button>
+   <button type="button" data-station="base"><span aria-hidden="true">↓</span>Fish base</button>
+   <button type="button" data-station="rods">Rod shop<span aria-hidden="true">→</span></button>
+  </nav>
+  <button type="button" id="use" hidden></button>
+  <div id="notice" role="status" aria-live="polite"></div>
+  <div class="controls">
+   <div id="stick" role="group" aria-label="Movement joystick"><i></i></div>
+   <section class="fishing" aria-label="Fishing controls">
+    <div class="fishingTitle"><b>Cast into the river</b><small id="selected">Common</small></div>
+    <div id="zones" aria-label="River sections"></div>
+    <div class="castRow"><button id="cast" class="primary" type="button">Cast <kbd>Space</kbd></button><small id="castDetail"></small></div>
+   </section>
+  </div>
+ </main>
+ <dialog id="panel" aria-labelledby="panelTitle" aria-describedby="panelNote">
+  <header><div><h2 id="panelTitle"></h2><p id="panelNote"></p></div><button type="button" id="close" aria-label="Close">×</button></header>
+  <div id="panelStats"></div>
+  <div id="list"></div>
+  <p id="panelFeedback" role="status"></p>
+ </dialog>
+ <p id="error" role="alert" hidden>Riverbank Fishing needs a browser with 3D graphics enabled.</p>
+ <script type="module" src="../../bridge.js"></script>
+ <script type="module" src="./game.js?v=river1"></script>
+</body>
+</html>
