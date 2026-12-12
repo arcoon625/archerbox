@@ -1,4 +1,4 @@
-import {SAVE_KEY,collectIncome,restoreSave} from './rules.js?v=river1';
+import {SAVE_KEY,collectIncome,restoreSave} from './rules.js?v=waters1';
 
 export function riverWallet({storage=globalThis.localStorage,locks=globalThis.navigator?.locks}={}){
  let snapshot=restoreSave(null);

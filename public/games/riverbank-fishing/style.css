@@ -32,11 +32,11 @@ h1{margin:0;font-size:clamp(18px,2vw,26px);letter-spacing:-.036em}
 #notice{top:22%;padding:7px 13px;border-radius:7px;background:#1b332cee;font-weight:720}
 #notice:empty{display:none}
 #use{bottom:200px;padding:7px 11px;background:var(--glass)}
-.controls{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:grid;gap:7px;justify-items:center;width:min(560px,calc(100% - 20px))}
+.controls{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:grid;gap:7px;justify-items:center;width:min(704px,calc(100% - 20px))}
 .fishing{padding:9px;width:100%;border:1px solid var(--border);border-radius:11px;background:var(--glass);box-shadow:0 10px 34px #172e2855}
 .fishingTitle{display:flex;justify-content:space-between;align-items:center;margin:0 2px 6px}
 .fishingTitle small{font-size:12px;color:var(--bright)}
-#zones{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#zones{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
 #zones button{padding:5px 2px;border-top:3px solid var(--tier);font-size:clamp(9px,1.45vw,12px);background:#465e55}
 #zones button[aria-pressed=true]{background:var(--tier);color:#1c342c}
 #zones button[data-out=true]:not([aria-pressed=true]){background:#293e36}
@@ -61,6 +61,11 @@ dialog header p{margin:2px 0 8px;color:var(--muted);font-size:13px}
 .entry button{flex-shrink:0;min-width:65px;padding:4px 8px;font-size:12px}
 .entry .fishSpec{border-left:3px solid var(--tier);padding-left:7px}
 .entry p{margin:0}
+.fishActions{display:flex;gap:4px}
+.fishActions button{min-width:0}
+.fishPortrait{margin:0;min-height:108px;padding:0;overflow:hidden;border-radius:8px;background:#263e42;display:grid;place-items:center}
+.fishPortrait img{width:100%;display:block}
+.fishPortrait figcaption{color:var(--muted);font-size:13px;padding:10px}
 #panelFeedback{margin:8px 0 0;color:var(--main);font-size:13px}
 #panelFeedback:empty{display:none}
 .helpText{font-size:14px;margin:2px 0 4px}
@@ -80,6 +85,7 @@ dialog header p{margin:2px 0 8px;color:var(--muted);font-size:13px}
  #notice{top:17%;font-size:12px}
  .controls{justify-items:start;bottom:7px}
  .fishing{padding:6px}
+ #zones{grid-template-columns:repeat(4,minmax(0,1fr))}
  #stick{display:block;pointer-events:auto;touch-action:none;position:relative;border:2px solid #ddf3d6b9;border-radius:50%;background:#223b32a6}
  #stick i{border-radius:50%;background:#c8edb2a0;border:1px solid #dcf8bdbb}
  #cast kbd{display:none}

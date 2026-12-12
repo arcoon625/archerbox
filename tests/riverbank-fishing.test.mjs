@@ -3,19 +3,49 @@ import assert from 'node:assert/strict';
 import {ZONES,STATIONS,RODS,WEIGHTS,SPECIES,CAPACITY,freshSave,restoreSave,bankIncome,collectIncome,canCast,
  rollFish,startCast,castPhase,buyRod,buyWeight,lift,landFish,sellFish,saleValue} from '../public/games/riverbank-fishing/rules.js';
 import {riverWallet} from '../public/games/riverbank-fishing/save.js';
+import {makeFish} from '../public/games/riverbank-fishing/fish.js';
+import {riverBounds,RIVER_END} from '../public/games/riverbank-fishing/river.js';
 
-test('the map has the requested five sections, right shop, left training yard and rear base',()=>{
+test('the map extends past Legendary with the shop, training yard and base in place',()=>{
  const [dock,rods,training,base]=STATIONS;
  assert.equal(dock.x,0);
  assert(rods.x>dock.x&&training.x<dock.x&&base.z>dock.z);
- assert.deepEqual(ZONES.map(zone=>zone.name),['Common','Uncommon','Rare','Mythical','Legendary']);
+ assert.deepEqual(ZONES.map(zone=>zone.name),['Common','Uncommon','Rare','Mythical','Legendary','Ancient','Celestial','Abyssal']);
  let previous=0;
- for(const zone of ZONES){assert(zone.center<previous);assert(zone.start>zone.center&&zone.end<zone.center);previous=zone.center;}
- assert.equal(SPECIES.length,15);
+ for(const zone of ZONES){
+  assert(zone.center<previous);assert(zone.start>zone.center&&zone.end<zone.center);
+  const {left,right}=riverBounds(zone.center);
+  assert(left< -3&&right>3,'every section contains the cast area');
+  previous=zone.center;
+ }
+ assert.equal(RIVER_END,ZONES.at(-1).end);
+ assert.equal(SPECIES.length,24);
+});
+
+test('every species builds a complete, animated model with finite mesh data',()=>{
+ const prior=globalThis.document;
+ const context=new Proxy({createLinearGradient:()=>({addColorStop(){}})},{get:(target,key)=>target[key]??(()=>{})});
+ globalThis.document={createElement:()=>({getContext:()=>context})};
+ try{
+  for(const species of SPECIES){
+   const fish=makeFish(species);
+   assert.equal(fish.root.name,species.name);
+   let meshes=0;
+   fish.root.traverse(({geometry})=>{
+    if(!geometry)return;
+    meshes++;
+    assert(geometry.getAttribute('position').array.every(Number.isFinite));
+   });
+   assert(meshes>10);
+   fish.swim(.6);
+   assert(fish.root.getObjectByName('Left fin').rotation.x!==0);
+   fish.dispose();
+  }
+ }finally{globalThis.document=prior;}
 });
 
 test('training and successive dumbbells make every river zone reachable',()=>{
- const s=freshSave(0);s.coins=1000000;
+ const s=freshSave(0);s.coins=4000000;
  assert(canCast(s,0,STATIONS[0].z).ok);
  assert(!canCast(s,1,STATIONS[0].z).ok);
  assert(!buyWeight(s,2).ok);
@@ -34,7 +64,7 @@ test('training and successive dumbbells make every river zone reachable',()=>{
 });
 
 test('rods improve luck and trophies within reach, and casting has a catch window',()=>{
- const s=freshSave(0);s.coins=1000000;
+ const s=freshSave(0);s.coins=4000000;
  assert(!buyRod(s,3).ok);
  for(let i=1;i<RODS.length;i++)assert(buyRod(s,i).ok);
  function draw(rolls){let i=0;return ()=>rolls[i++];}
@@ -43,7 +73,11 @@ test('rods improve luck and trophies within reach, and casting has a catch windo
  assert.equal(SPECIES[weak.species].tier,3);
  assert.equal(SPECIES[strong.species].tier,4);
  assert(!weak.trophy&&strong.trophy);
- for(let index=0;index<5;index++)assert(SPECIES[rollFish(index,4,()=>.1).species].tier===index);
+ for(let index=0;index<ZONES.length;index++)assert(SPECIES[rollFish(index,s.rod,()=>.1).species].tier===index);
+ const oldRod=rollFish(7,4,draw([.66,.5,.15]));
+ const abyssRod=rollFish(7,s.rod,draw([.66,.5,.15]));
+ assert.equal(SPECIES[oldRod.species].tier,6);
+ assert.equal(SPECIES[abyssRod.species].tier,7);
  const cast=startCast(0,0,0,1000,()=>.2);
  assert.equal(castPhase(cast,1400),'waiting');
  assert.equal(castPhase(cast,cast.hook),'bite');
@@ -72,6 +106,19 @@ test('the ten-fish base pays income, restores saves, and individual sales free a
  assert(landFish(next,{species:0}).ok);
  assert.equal(next.fish.length,10);
  assert.equal(new Set(next.fish.map(f=>f.id)).size,10);
+});
+
+test('older saves keep their fish IDs and gear as the river expands',()=>{
+ const old={...freshSave(5000),rod:4,weight:3,reach:74,coins:150000,fish:[{id:91,species:14,trophy:true}],catches:93,serial:93};
+ const restored=restoreSave(JSON.parse(JSON.stringify(old)),5000);
+ assert.deepEqual(restored,old);
+ assert.equal(SPECIES[restored.fish[0].species].name,'Prismfin');
+ assert(canCast(restored,4,STATIONS[0].z).ok);
+ assert(!canCast(restored,5,STATIONS[0].z).ok);
+ assert(buyWeight(restored,4).ok);
+ assert(lift(restored,6000).ok);
+ assert.equal(restored.reach,80);
+ assert.deepEqual(restored.fish,old.fish);
 });
 
 test('two open games share a single balance and cannot get an eleventh tank slot',async()=>{

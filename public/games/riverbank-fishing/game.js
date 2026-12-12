@@ -1,7 +1,7 @@
 import {ZONES,STATIONS,SPECIES,RODS,WEIGHTS,CAPACITY,bankIncome,fishIncome,saleValue,castDistance,canCast,
- startCast,castPhase,landFish,buyRod,buyWeight,lift,sellFish} from './rules.js?v=river1';
-import {riverWallet} from './save.js?v=river1';
-import {createScene} from './scene.js?v=river1';
+ startCast,castPhase,landFish,buyRod,buyWeight,lift,sellFish} from './rules.js?v=waters1';
+import {riverWallet} from './save.js?v=waters1';
+import {createScene} from './scene.js?v=waters1';
 import {bindJoystick} from '../bearwatch/touch-controls.js?v=forest1';
 import {createCoinRun} from '../../economy/wallet.js?v=river1';
 
@@ -14,6 +14,8 @@ const keys=new Set();
 let scene,state=wallet.state,zone=0,cast=null,destination=null,mode=null,pointer=null,busy=false,collecting=false;
 let touch={x:0,z:0},yaw=0,pitch=.1,castNotice=-Infinity,previous=performance.now(),hudAt=0,earnedAt=0;
 let lastPhase='idle',notice='',noticeEnd=0,liftEnd=0,haulEnd=0,landed=0,renderedPanel='',fishKey='',audio;
+let viewing=null,previewModule;
+const portraits=new Map();
 const enabled=()=>!!scene&&!panel.open;
 const joystick=bindJoystick($('stick'),{enabled,onMove:(x,z)=>{touch={x,z};}});
 const distance=station=>Math.hypot(station.x-player.x,station.z-player.z);
@@ -53,7 +55,7 @@ const zoneButtons=ZONES.map(({name,color},index)=>{
  button.type='button';button.style.setProperty('--tier',color);
  button.append(document.createTextNode(name));
  const label=document.createElement('small');button.append(label);
- button.onclick=()=>selectZone(index);
+ button.onclick=()=>{selectZone(index);canvas.focus();};
  $('zones').append(button);
  return {button,label};
 });
@@ -103,7 +105,7 @@ function arrive(station,action){
 function openPanel(id){
  if(!panelInfo[id]||panel.open)return;
  if(cast)cancelCast('You reeled in your line.');
- destination=null;clear();mode=id;renderedPanel='';
+ destination=null;clear();mode=id;viewing=null;renderedPanel='';
  $('panelTitle').textContent=panelInfo[id][0];
  $('panelNote').textContent=panelInfo[id][1];
  $('panelFeedback').textContent='';
@@ -161,10 +163,11 @@ function renderPanel(){
  if(mode==='rods')$('panelStats').textContent=RODS[state.rod].name+' equipped';
  if(mode==='training')$('panelStats').textContent='Current cast range · '+state.reach+' m';
  if(mode==='base')$('panelStats').textContent=state.fish.length+' / '+CAPACITY+' fish · $'+bankIncome(state)+'/min';
+ if(viewing!==null&&!state.fish.some(fish=>fish.id===viewing))viewing=null;
  if(mode==='help')$('panelStats').textContent='';
  const index=mode==='rods'?state.rod+1:mode==='training'?state.weight+1:null;
  const next=mode==='rods'?RODS[index]:mode==='training'?WEIGHTS[index]:null;
- const key=[mode,state.rod,state.weight,state.reach,state.fish.map(f=>f.id).join(','),busy,next?state.coins>=next.price*100:false].join('/');
+ const key=[mode,viewing,state.rod,state.weight,state.reach,state.fish.map(f=>f.id).join(','),busy,next?state.coins>=next.price*100:false].join('/');
  if(key===renderedPanel)return;
  renderedPanel=key;
  const list=$('list');list.replaceChildren();
@@ -185,22 +188,48 @@ function renderPanel(){
    list.prepend(row);
   }
  }else if(mode==='base'){
+  if(viewing!==null){renderFishDetail(state.fish.find(fish=>fish.id===viewing),list);return;}
   if(!state.fish.length)list.append(buildRow('No fish yet','Cast into the Common section to catch your first fish.'));
   for(const fish of state.fish){
    const species=SPECIES[fish.species],rarity=ZONES[species.tier];
    const row=buildRow((fish.trophy?'Trophy ':'')+species.name,rarity.name+' · Earns $'+fishIncome(fish)+'/min',
     'sell/'+fish.id,'Sell $'+saleValue(fish),rarity.color);
-   row.querySelector('button').disabled=busy;list.append(row);
+   const sell=row.querySelector('button'),actions=document.createElement('div'),view=document.createElement('button');
+   actions.className='fishActions';view.type='button';view.dataset.action='view/'+fish.id;
+   view.textContent='View';view.setAttribute('aria-label','View '+species.name);sell.disabled=busy;
+   actions.append(view,sell);row.append(actions);list.append(row);
   }
  }else{
   list.innerHTML='<p class="helpText"><kbd>WASD / arrows</kbd> or the joystick to walk. Drag the view to look around. Tap a station’s name to walk there.</p>'+
-   '<p class="helpText">Pick a river section with <kbd>1–5</kbd> or tap it. Press <kbd>Space</kbd> to cast at the dock. Press it again when the bobber dips.</p>'+
+   '<p class="helpText">Pick a river section with <kbd>1–8</kbd> or tap it. Press <kbd>Space</kbd> to cast at the dock. Press it again when the bobber dips.</p>'+
    '<p class="helpText">Your fish go straight to your base. Keep them for steady cash or sell them. Buy rods for luck and use dumbbells to unlock farther sections.</p>';
  }
 }
+function renderFishDetail(fish,list){
+ const species=SPECIES[fish.species],rarity=ZONES[species.tier];
+ const row=buildRow((fish.trophy?'Trophy ':'')+species.name,
+  rarity.name+' · Earns $'+fishIncome(fish)+'/min · Sells for $'+saleValue(fish),
+  'show-list','Back to fish',rarity.color);
+ const figure=document.createElement('figure'),image=document.createElement('img');
+ figure.className='fishPortrait';
+ image.alt=species.name+' from Riverbank Fishing';image.hidden=true;
+ figure.append(image);list.append(row,figure);
+ const show=src=>{image.src=src;image.hidden=false;};
+ if(portraits.has(species.id)){show(portraits.get(species.id));return;}
+ const message=document.createElement('figcaption');message.textContent='Loading fish preview…';figure.append(message);
+ previewModule??=import('./fish-preview.js?v=waters1');
+ void previewModule.then(({fishPortrait})=>{
+  if(!image.isConnected)return;
+  const src=portraits.get(species.id)||fishPortrait(species);
+  portraits.set(species.id,src);show(src);message.remove();
+ }).catch(()=>{message.textContent='Preview is unavailable.';});
+}
+
 $('list').onclick=async event=>{
  const button=event.target.closest('[data-action]');if(!button||busy)return;
  const [action,data]=button.dataset.action.split('/'),index=Number(data);
+ if(action==='view'){viewing=index;renderPanel();return;}
+ if(action==='show-list'){viewing=null;renderPanel();return;}
  if(action==='rod')await act(s=>buyRod(s,index),true);
  if(action==='weight')await act(s=>buyWeight(s,index),true);
  if(action==='sell')await act(s=>sellFish(s,index),true);
@@ -223,7 +252,7 @@ window.addEventListener('keydown',event=>{
  if(event.code==='Space'){event.preventDefault();if(!event.repeat)void fishAction();return;}
  if(event.repeat)return;
  if(event.code==='KeyE')use();
- if(/^Digit[1-5]$/.test(event.code))selectZone(Number(event.key)-1);
+ if(/^Digit[1-8]$/.test(event.code))selectZone(Number(event.code.slice(-1))-1);
 });
 window.addEventListener('keyup',event=>keys.delete(event.code));
 canvas.addEventListener('pointerdown',event=>{

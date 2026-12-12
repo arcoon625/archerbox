@@ -1,7 +1,9 @@
 import * as T from '../../vendor/three.module.js';
 import {buildAvatar} from '../../avatar/models.js?v=gameemotes1';
 import {readSavedLook} from '../../avatar/catalog.js?v=emotes1';
-import {ZONES,SPECIES} from './rules.js?v=river1';
+import {ZONES,SPECIES,RODS,WEIGHTS} from './rules.js?v=waters1';
+import {makeFish} from './fish.js?v=waters1';
+import {RIVER_END,WATER_LEVEL,riverBounds,bankHeight,groundTexture,addRiverBanks,addHills,addSky,makeRunningWater} from './river.js?v=waters1';
 
 const CUBE=new T.BoxGeometry(1,1,1);
 const SPHERE=new T.SphereGeometry(1,18,12);
@@ -40,59 +42,20 @@ function board(root,text,x,y,z,width,angle=0,accent='#d7ecdf'){
  sign.rotation.y=angle;
  return sign;
 }
-function waterTexture(){
- const c=document.createElement('canvas');c.width=c.height=256;
- const ctx=c.getContext('2d'),random=rng(35);
- ctx.fillStyle='#93c5b9';ctx.fillRect(0,0,256,256);
- for(let i=0;i<480;i++){
-  const x=random()*256,y=random()*256,l=3+random()*35;
-  ctx.strokeStyle=i%4===0?'#f1f8d06b':i%4===1?'#354e5b24':'#dff1d538';
-  ctx.lineWidth=i%5===0?1.8:1;
-  ctx.beginPath();ctx.moveTo(x-l/2,y);ctx.quadraticCurveTo(x,y-2-random()*3,x+l/2,y+1);ctx.stroke();
- }
- const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;
- texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.repeat.set(2.8,2.1);texture.anisotropy=4;
- return texture;
-}
-function fishModel(species,size=.95){
- const root=new T.Group(),body=surface(species.color,.36,.22),fin=surface(species.fin,.48),back=surface(species.back,.56);
- const dark=paint(0x19232b),eyes=paint(0xf6e6b3);
- const eel=species.id===9,pike=[5,7,10,13].includes(species.id);
- const length=(eel?1.55:pike?1.22:.94)*size,height=(eel?.18:pike?.26:.39)*size,depth=.24*size;
- oval(root,body,0,0,0,length,height,depth);
- oval(root,back,-length*.05,height*.42,0,length*.77,height*.62,depth*.94);
- oval(root,body,length*.63,height*.02,0,length*.48,height*.81,depth*.84);
- for(const side of [-1,1]){
-  oval(root,eyes,length*.66,height*.25,side*depth*.78,.078*size,.076*size,.033*size);
-  oval(root,dark,length*.68,height*.25,side*(depth*.78+.025*size),.034*size,.043*size,.018*size);
-  const pectoral=oval(root,fin,length*.21,-height*.46,side*depth*.82,.26*size,.093*size,.048*size);
-  pectoral.rotation.x=side*.29;pectoral.rotation.z=.36;
-  for(let i=0;i<3;i++){
-   const stripe=oval(root,i%2?body:back,(.13-i*.30)*length,.04*height,side*(depth*.95-i*.02*size),.052*size,height*(.64-i*.09),.025*size);
-   stripe.rotation.z=-.3;
-  }
- }
- const dorsal=oval(root,fin,-length*.12,height*.83,0,.24*size,.14*size,.051*size);
- dorsal.rotation.z=-.42;
- const tail=new T.Group();tail.position.x=-length*.83;root.add(tail);
- for(const side of [-1,1]){
-  const lobe=oval(tail,fin,-length*.23,side*height*.57,0,length*.31,height*.42,.057*size);
-  lobe.rotation.z=side*-.48;
- }
- return {root,tail};
-}
 function makeShore(root){
- const grass=matte(0x668b53),wildGrass=matte(0x4a7148),bright=matte(0x8fa35a),soil=matte(0x776345);
- const sand=matte(0xba9e6a),wood=surface(0x795038,.87),woodLight=surface(0x996b49,.82);
+ const lawn=groundTexture(),gravel=groundTexture(false);
+ lawn.repeat.set(13,6);gravel.repeat.set(12,4);
+ const grass=new T.MeshStandardMaterial({color:0x8fa276,map:lawn,roughness:.99});
+ const sand=new T.MeshStandardMaterial({color:0xb9a482,map:gravel,roughness:.98});
+ const wildGrass=matte(0x546e47),bright=matte(0x839355),soil=matte(0x776345);
+ const wood=surface(0x795038,.87),woodLight=surface(0x996b49,.82);
  const black=surface(0x303d3e,.52,.25),stone=surface(0x829087,.9);
  box(root,grass,0,-.35,12,59,.7,30);
  box(root,soil,0,-.46,-2.45,59,.63,1.6);
  box(root,sand,0,-.039,-.88,59,.085,2.8);
  box(root,sand,0,-.026,7.5,31,.09,2.55);
  box(root,sand,0,-.014,12,3.5,.092,22);
- box(root,grass,-39,-.15,-36,24,.38,94);
- box(root,grass,39,-.15,-36,24,.38,94);
- box(root,grass,0,-.2,-85,82,.42,9);
+ addRiverBanks(root);addHills(root);
  for(let i=0;i<17;i++){
   const z=-2+i*.32;
   box(root,i%3===0?wood:woodLight,0,.087,z,7,.17,.31);
@@ -106,54 +69,71 @@ function makeShore(root){
  }
  board(root,'FISHING DOCK',0,2.72,-1.7,4);
  for(const x of [-1.87,1.87])box(root,wood,x,1.23,-1.72,.14,2.51,.13);
- const random=rng(781);
- for(let i=0;i<54;i++){
-  const x=(random()-.5)*57,z=-3.18-random()*1.3;
-  if(Math.abs(x)<4.4)continue;
-  oval(root,stone,x,-.07,z,.22+random()*.46,.16+random()*.29,.23+random()*.32).rotation.y=random()*6;
+ const random=rng(781),transform=new T.Object3D();
+ const rocks=new T.InstancedMesh(new T.IcosahedronGeometry(1,2),stone,124);
+ for(let i=0;i<124;i++){
+  const side=i%2?1:-1,front=i<46,distance=random()*1.11;
+  const z=front?-2.98-random()*1.24:-3+random()*(RIVER_END+3);
+  const {left,right}=riverBounds(z),edge=side<0?left:right;
+  const x=front?side*(4.6+random()*22):edge+side*distance;
+  const y=front?-.09:bankHeight(z,x,side,distance);
+  transform.position.set(x,y,z);transform.rotation.set(random()*.8,random()*6,random()*.46);
+  transform.scale.set(.18+random()*.52,.12+random()*.36,.18+random()*.58);transform.updateMatrix();rocks.setMatrixAt(i,transform.matrix);
+  rocks.setColorAt(i,new T.Color([0x909d90,0xb7b3a2,0x8c938d,0xb2a392][i%4]));
  }
- const reeds=new T.InstancedMesh(CONE,wildGrass,165),sprigs=new T.InstancedMesh(CONE,bright,165);
- const transform=new T.Object3D();
- for(let i=0;i<165;i++){
-  const side=i%2?1:-1,z=-.8-random()*78,x=z>-3?side*(4.7+random()*23):side*(25.8+random()*3);
-  transform.position.set(x,.09+random()*.25,z);transform.rotation.z=(random()-.5)*.42;
-  transform.scale.set(.026+random()*.032,.21+random()*.8,.028);transform.updateMatrix();
+ root.add(rocks);
+ const reeds=new T.InstancedMesh(CONE,wildGrass,270),sprigs=new T.InstancedMesh(CONE,bright,270);
+ for(let i=0;i<270;i++){
+  const side=i%2?1:-1,front=i<76,distance=1.05+random()*2.15;
+  const z=front?-2.65+random()*.92:-3+random()*(RIVER_END+3);
+  const {left,right}=riverBounds(z);
+  const x=front?side*(4.4+random()*23):(side<0?left:right)+side*distance;
+  const y=front?0:bankHeight(z,x,side,distance);
+  transform.position.set(x,y+.17+random()*.15,z);transform.rotation.set(0,0,(random()-.5)*.52);
+  transform.scale.set(.026+random()*.035,.24+random()*.62,.028);transform.updateMatrix();
   reeds.setMatrixAt(i,transform.matrix);
-  transform.position.x+=.14;transform.scale.y*=.72;transform.updateMatrix();sprigs.setMatrixAt(i,transform.matrix);
+  transform.position.x+=.12;transform.scale.y*=.8;transform.updateMatrix();sprigs.setMatrixAt(i,transform.matrix);
  }
  root.add(reeds,sprigs);
- const pine=new T.InstancedMesh(CONE,matte(0x38624c),126);
- const trunks=new T.InstancedMesh(DRUM,wood,42);
- for(let i=0;i<42;i++){
-  const side=i%2?1:-1,x=side*(21.7+random()*22),z=-86+random()*113,h=3.1+random()*5.7;
-  transform.rotation.set(0,0,0);transform.position.set(x,h*.27,z);transform.scale.set(.18,h*.54,.18);transform.updateMatrix();trunks.setMatrixAt(i,transform.matrix);
-  for(let j=0;j<3;j++){
-   transform.position.y=h*(.53+j*.19);transform.scale.set(h*(.22-j*.045),h*.5,h*(.22-j*.045));transform.updateMatrix();
-   pine.setMatrixAt(i*3+j,transform.matrix);
+ const branches=new T.ConeGeometry(1,1,13,4);
+ const points=branches.getAttribute('position'),pointRandom=rng(6);
+ for(let i=0;i<points.count;i++){
+  const irregular=.83+pointRandom()*.3;points.setX(i,points.getX(i)*irregular);points.setZ(i,points.getZ(i)*irregular);
+ }
+ branches.computeVertexNormals();
+ const pine=new T.InstancedMesh(branches,matte(0x476b52),216),trunks=new T.InstancedMesh(DRUM,wood,54);
+ for(let i=0;i<54;i++){
+  const side=i%2?1:-1,distance=3.8+random()*20,z=-3+random()*(RIVER_END+3),h=3.2+random()*6.3;
+  const {left,right}=riverBounds(z),x=(side<0?left:right)+side*distance,y=bankHeight(z,x,side,distance);
+  transform.rotation.set(0,random()*6,0);transform.position.set(x,y+h*.28,z);transform.scale.set(.15+h*.013,h*.56,.15+h*.013);
+  transform.updateMatrix();trunks.setMatrixAt(i,transform.matrix);
+  for(let j=0;j<4;j++){
+   transform.position.y=y+h*(.42+j*.17);
+   transform.scale.set(h*(.24-j*.043),h*(.51-j*.023),h*(.23-j*.042));
+   transform.updateMatrix();pine.setMatrixAt(i*4+j,transform.matrix);
+   pine.setColorAt(i*4+j,new T.Color([0x9bb69b,0x8fada1,0xaabd91,0x86a699][(i+j)%4]));
   }
  }
  root.add(pine,trunks);
- for(let i=0;i<19;i++){
-  const x=-112+i*13,z=-108-random()*52;
-  oval(root,matte(i%3===0?0x608681:i%3===1?0x688d85:0x759788),x,2,z,18+random()*15,8+random()*24,22+random()*18);
- }
  return {wood,woodLight,black,stone};
 }
-function makeWater(root,shore){
- const map=waterTexture(),float=paint(0xffd28d);
+function makeRiverMarkers(root,shore){
+ const float=surface(0xdeb486,.61),trim=matte(0xd8ddc6);
  for(const [index,zone] of ZONES.entries()){
-  const layer=new T.Mesh(new T.PlaneGeometry(55,zone.start-zone.end),
-   new T.MeshStandardMaterial({color:zone.color,map,roughness:.27,metalness:.18}));
-  layer.rotation.x=-Math.PI/2;layer.position.set(0,-.19,(zone.start+zone.end)/2);root.add(layer);
-  const side=index%2===0?-1:1,x=side*(index===0?7.2:12.4);
-  board(root,zone.name,x,1.7,zone.center,4.55,0,zone.color);
-  for(const dx of [-1.96,1.96])cylinder(root,shore.wood,x+dx,.65,zone.center,.075,1.6);
-  if(index>0)for(const bx of [-22,-16,-10,-4,4,10,16,22]){
-   oval(root,float,bx,.054,zone.start,.23,.15,.23);
-   cylinder(root,shore.black,bx,-.04,zone.start,.19,.10);
+  const side=index%2===0?-1:1,{left,right}=riverBounds(zone.center);
+  const middle=(left+right)*.5,x=middle+side*(index===0?7.4:10.7);
+  const width=4.55+index*.38;
+  board(root,zone.name,x,1.55+index*.13,zone.center,width,0,zone.color);
+  for(const direction of [-1,1])cylinder(root,shore.wood,x+direction*width*.44,.62+index*.06,zone.center,.064,1.64+index*.15);
+  if(index>0){
+   const range=riverBounds(zone.start);
+   for(const fraction of [.14,.27,.4,.6,.73,.86]){
+    const buoy=T.MathUtils.lerp(range.left,range.right,fraction);
+    oval(root,float,buoy,-.085,zone.start,.225,.135,.204);
+    cylinder(root,trim,buoy,-.03,zone.start,.112,.055);
+   }
   }
  }
- return map;
 }
 function makeShop(root,shore){
  const {wood,woodLight,black}=shore;
@@ -165,9 +145,9 @@ function makeShop(root,shore){
  box(booth,canvas,0,1.8,-2.38,5.5,3.1,.17);
  box(booth,woodLight,0,1.13,-1.65,4.9,.78,.78);
  box(booth,wood,0,1.55,-1.65,5.1,.14,.95);
- for(let i=0;i<5;i++){
-  const x=-2+i;
-  const pole=surface([0x9f7951,0x647051,0xa1b9b9,0x7a6c9a,0xcba059][i],.48,.32);
+ for(const [i,rod] of RODS.entries()){
+  const x=-2.32+i*.64;
+  const pole=surface(rod.color,.48,.32);
   beam(booth,pole,[x,.68,-2.14],[x+.25,3.1,-2.13],.038);
   cylinder(booth,black,x+.06,1.06,-2.12,.11,.17);
   for(const height of [1.65,2.14,2.66])oval(booth,black,x+.25*height/3,height,-2.065,.075,.038,.02);
@@ -184,8 +164,8 @@ function makeTraining(root,shore){
  for(const side of [-1,1])box(area,band,side*2.81,.15,0,.037,.013,4.15);
  for(const x of [-2.72,2.72])box(area,wood,x,1.2,-1.93,.18,2.37,.18);
  board(area,'DUMBBELLS',0,2.21,-1.89,5.2);
- for(let i=0;i<4;i++){
-  const x=-2.21+i*1.48,z=-1.02,rad=.12+i*.043;
+ for(let i=0;i<WEIGHTS.length;i++){
+  const x=-2.21+i%4*1.48,z=-1.02+Math.floor(i/4)*1.43,rad=.12+i*.024;
   beam(area,stone,[x-.4,.35,z],[x+.4,.35,z],.049);
   for(const side of [-1,1]){
    const end=cylinder(area,black,x+side*.30,.35,z,rad,.18);end.rotation.z=Math.PI/2;
@@ -245,14 +225,16 @@ export function createScene(canvas){
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.45));
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13;
- const scene=new T.Scene(),camera=new T.PerspectiveCamera(61,1,.09,230);
- scene.background=new T.Color(0xbdd8d5);scene.fog=new T.FogExp2(0xbdd8d5,.0105);
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(61,1,.09,260);
+ scene.background=new T.Color(0xbabfc0);scene.fog=new T.FogExp2(0xc8d4cb,.0086);
+ addSky(scene);
  scene.add(new T.HemisphereLight(0xe5fcff,0xa5a073,2.08));
  const sunlight=new T.DirectionalLight(0xffedc7,2.25);sunlight.position.set(-28,53,17);sunlight.castShadow=true;
  Object.assign(sunlight.shadow.camera,{left:-34,right:34,top:38,bottom:-38,far:111});sunlight.shadow.mapSize.set(1024,1024);sunlight.shadow.normalBias=.058;
  scene.add(sunlight);
  const island=new T.Group();scene.add(island);
- const shore=makeShore(island),water=makeWater(island,shore);makeShop(island,shore);makeTraining(island,shore);
+ const shore=makeShore(island),water=makeRunningWater(island,renderer,scene);
+ makeRiverMarkers(island,shore);makeShop(island,shore);makeTraining(island,shore);
  const tanks=makeBase(island,shore),exhibits=new Map();
  const {angler,rod,shaft,tip,weights}=makeAngler(scene);
  const castRoot=new T.Group();scene.add(castRoot);castRoot.visible=false;
@@ -272,38 +254,34 @@ export function createScene(canvas){
  function setFish(entries){
   const ids=new Set(entries.map(e=>e.id));
   for(const [id,fish] of exhibits)if(!ids.has(id)){
-   exhibits.delete(id);fish.root.removeFromParent();
-   const materials=new Set();fish.root.traverse(mesh=>{if(mesh.isMesh)materials.add(mesh.material);});
-   materials.forEach(material=>material.dispose());
+   exhibits.delete(id);fish.dispose();
   }
   entries.forEach((entry,i)=>{
    let view=exhibits.get(entry.id);
-   if(!view){view=fishModel(SPECIES[entry.species],entry.trophy?.82:.7);exhibits.set(entry.id,view);}
+   if(!view){view=makeFish(SPECIES[entry.species],entry.trophy?.65:.56);exhibits.set(entry.id,view);}
    if(view.root.parent!==tanks[i])tanks[i].add(view.root);
   });
  }
  function showCatch(entry){
-  if(haul){
-   haul.root.removeFromParent();haul.root.traverse(o=>{if(o.isMesh)o.material.dispose();});
-  }
+  haul?.dispose();
   if(!entry){haul=null;return;}
-  haul=fishModel(SPECIES[entry.species],entry.trophy?.66:.53);haul.root.name='Landed fish';
+  haul=makeFish(SPECIES[entry.species],entry.trophy?.65:.52);haul.root.name='Landed fish';
   haul.root.position.set(0,-.615,.63);angler.userData.elbows[1].add(haul.root);
  }
  function size(){
   const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);
-  camera.aspect=w/h;camera.updateProjectionMatrix();
+  camera.aspect=w/h;camera.updateProjectionMatrix();water.resize(w,h);
  }
  function draw({player,cast,phase,yaw,pitch,lifting,reeling,outfit},now,dt){
   const time=now/1000;
-  water.offset.set((time*.023)%1,(time*.012)%1);
+
   const onPier=Math.abs(player.x)<3.5&&player.z>=-2.15&&player.z<=3.3;
   angler.position.set(player.x,onPier?.171:0,player.z);angler.rotation.y=player.heading;
   angler.userData.animate(time,player.moving);
   angler.userData.rig.position.y=player.moving?Math.abs(Math.sin(time*13))*.055:0;
   rod.visible=!lifting;
   for(const weight of weights)weight.visible=lifting;
-  shaft.color.setHex([0x9b7d58,0x71915d,0xb5dbd4,0x9982bc,0xd7b45f][outfit]);
+  shaft.color.setHex(RODS[outfit].color);
   if(lifting){
    const curl=.78+Math.sin(time*13)*.24;
    for(let i=0;i<2;i++){angler.userData.arms[i].rotation.x=-curl*.54;angler.userData.elbows[i].rotation.x=-curl*1.5;}
@@ -315,18 +293,18 @@ export function createScene(canvas){
   for(const [id,fish] of exhibits){
    fish.root.position.set(Math.sin(time*.76+id)*.34,.48+Math.sin(time*1.8+id)*.08,Math.cos(time*.9+id)*.23);
    fish.root.rotation.y=Math.sin(time*.76+id+1.55)*1.44;
-   fish.tail.rotation.y=Math.sin(time*8+id)*.38;
+   fish.swim(time+id);
   }
-  if(haul){haul.root.rotation.z=.14*Math.sin(time*10);haul.tail.rotation.y=Math.sin(time*13)*.38;}
+  if(haul){haul.root.rotation.z=.14*Math.sin(time*10);haul.swim(time*1.6,1.2);}
   castRoot.visible=!!cast;
   if(cast){
    tip.getWorldPosition(tipPos);
    const progress=clamp((now-cast.start)/570,0,1),arc=Math.sin(progress*Math.PI)*3.6;
    bobber.position.set(T.MathUtils.lerp(tipPos.x,cast.x,progress),
-    T.MathUtils.lerp(tipPos.y,phase==='bite'?-.14:.009+Math.sin(time*5)*.08,progress)+arc,
+    T.MathUtils.lerp(tipPos.y,phase==='bite'?WATER_LEVEL-.015:WATER_LEVEL+.13+Math.sin(time*5)*.065,progress)+arc,
     T.MathUtils.lerp(tipPos.z,cast.z,progress));
    ripple.visible=progress>=1;
-   ripple.position.set(cast.x,-.176,cast.z);
+   ripple.position.set(cast.x,WATER_LEVEL+.014,cast.z);
    ripple.scale.setScalar(.37+((time*(phase==='bite'?2.2:.77))%1)*(phase==='bite'?1.42:.58));
    ripple.material.opacity=phase==='bite'?.88:.38;
    const end=bobber.position;
@@ -343,6 +321,7 @@ export function createScene(canvas){
   const blend=1-Math.exp(-Math.max(.014,dt)*9);
   eye.lerp(nextEye,blend);look.lerp(nextLook,blend);
   camera.position.copy(eye);camera.lookAt(look);
+  water.update(camera,time);
   renderer.render(scene,camera);
  }
  size();
