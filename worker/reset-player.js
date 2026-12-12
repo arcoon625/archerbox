@@ -1,3 +1,5 @@
+import {roomForPlayer} from '../server/skyline-party.js';
+
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status})};
 export async function resetConfirmation(request){
   if(!request.headers.get('Content-Type')?.startsWith('application/json'))fail('Confirm your restart with JSON.',415);
@@ -54,7 +56,7 @@ export async function resetPlayer(db,user,rooms){
   if(!profile)return true;
   await db.batch([db.prepare('UPDATE browser_sessions SET resetting=1 WHERE user_id=?').bind(user),db.prepare('DELETE FROM social_invites WHERE sender=? OR recipient=?').bind(user,user),db.prepare('DELETE FROM social_friends WHERE a=? OR b=?').bind(user,user)]);
   const fantasy=await db.prepare('SELECT public_id FROM fantasy_players WHERE user_id=?').bind(user).first();
-  const matches=(await db.prepare('SELECT id FROM social_rooms WHERE host=? OR guest=? LIMIT 12').bind(user,user).all()).results;
+  const matches=(await db.prepare(`SELECT id FROM social_rooms WHERE ${roomForPlayer} LIMIT 12`).bind(user,user,user).all()).results;
   if(rooms)for(let offset=0;offset<matches.length;offset+=4){
     const results=await Promise.allSettled(matches.slice(offset,offset+4).map(async({id})=>{
       const stub=rooms.get(rooms.idFromName(id)),response=await stub.fetch(new Request('https://match.internal/_restart/'+id,{method:'POST',headers:{'oai-authenticated-user-id':user}}));
@@ -62,8 +64,8 @@ export async function resetPlayer(db,user,rooms){
     }));
     if(results.some(r=>r.status==='rejected'))fail('A match could not finish restarting. Please try again.',503);
   }
-  if(matches.length)await db.prepare(`DELETE FROM social_rooms WHERE (host=? OR guest=?) AND id IN (${matches.map(()=>'?').join(',')})`).bind(user,user,...matches.map(r=>r.id)).run();
-  if(await db.prepare('SELECT id FROM social_rooms WHERE host=? OR guest=? LIMIT 1').bind(user,user).first())return false;
+  if(matches.length)await db.prepare(`DELETE FROM social_rooms WHERE ${roomForPlayer} AND id IN (${matches.map(()=>'?').join(',')})`).bind(user,user,user,...matches.map(r=>r.id)).run();
+  if(await db.prepare(`SELECT id FROM social_rooms WHERE ${roomForPlayer} LIMIT 1`).bind(user,user,user).first())return false;
   if(!await leaveLeagues(db,fantasy?.public_id,profile.name))return false;
   const statements=[];
   if(fantasy)statements.push(db.prepare('DELETE FROM fantasy_results WHERE player_id=?').bind(fantasy.public_id));

@@ -1,8 +1,36 @@
-import {FRIEND_GAMES,friendGame} from './multiplayer/catalog.js?v=tagfriends1';
+import {FRIEND_GAMES,friendGame} from './multiplayer/catalog.js?v=citycrew1';
 import {CATEGORIES,itemById,readSavedLook,STORAGE_KEY} from './avatar/catalog.js?v=emotes1';
 import {initFriendChat} from './friend-chat.js?v=chat1';
 const $=id=>document.getElementById(id),escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function gameChoices(){const meta=friendGame($('friendGame').value);$('friendArena').innerHTML=meta.arenas.map((name,i)=>`<option value="${i}">${escape(name)}</option>`).join('');$('friendModeRow').hidden=meta.id!=='neon-clash';$('friendGameHelp').textContent=meta.detail;}
+const cityPicks=new Set();
+function updateCityPicks(){
+ const city=$('friendGame').value==='skyline-chase';
+ $('cityInviteTools').hidden=!city;
+ $('cityInvite').disabled=!cityPicks.size;
+ for(const input of $('friendsList').querySelectorAll('[data-city-pick]')){
+  input.parentElement.hidden=!city;
+  input.checked=cityPicks.has(input.dataset.cityPick);
+  input.disabled=!input.checked&&cityPicks.size>=3;
+ }
+ for(const button of $('friendsList').querySelectorAll('[data-invite]'))button.hidden=city;
+}
+function renderCityParties(){
+ const parties=new Map();
+ for(const invite of state.outgoing){
+  if(!invite.party||invite.opened)continue;
+  if(!parties.has(invite.party))parties.set(invite.party,[]);
+  parties.get(invite.party).push(invite);
+ }
+ const container=$('cityParties');
+ container.innerHTML=[...parties].filter(([,invites])=>invites.some(i=>i.status==='accepted'||i.status==='pending')).map(([party,invites])=>{
+  const joined=invites.filter(i=>i.status==='accepted').length;
+  const names=invites.map(i=>escape(i.name)+' · '+i.status).join('<br>');
+  const button=joined?`<button type="button" data-city-open="${escape(party)}">Open city lobby ▶</button>`:'';
+  return `<article class="incomingInvite"><b>Skyline Chase · ${escape(friendGame('skyline-chase').arenas[invites[0].track])}</b><small>${names}</small><div>${button}</div></article>`;
+ }).join('');
+ for(const button of container.querySelectorAll('[data-city-open]'))button.onclick=()=>run(()=>socialApi('skyline-party',{party:button.dataset.cityOpen}));
+}
+function gameChoices(){const meta=friendGame($('friendGame').value);$('friendArena').innerHTML=meta.arenas.map((name,i)=>`<option value="${i}">${escape(name)}</option>`).join('');$('friendModeRow').hidden=meta.id!=='neon-clash';$('friendGameHelp').textContent=meta.detail;updateCityPicks();}
 let state=null,busy=false,polling=false,profile,openRace,currentRoom=null,lastInvite=null,needsProfileSave=false,onProfile,ignoredRooms=new Set();
 let chat;
 const unreadLabel=count=>count+' unread '+(count===1?'message':'messages');
@@ -92,7 +120,15 @@ function render(){
   badge.textContent=unread?badgeText(unread):'';
   badge.setAttribute('aria-label',unreadLabel(unread));
  }
- $('yourFriendCode').textContent=state.profile.code;$('friendCount').textContent=state.friends.length;$('friendsList').innerHTML=state.friends.length?state.friends.map(f=>`<article class="friendRow"><button type="button" class="friendIdentity" data-friend-avatar="${escape(f.id)}" aria-label="View ${escape(f.name)}’s avatar"><span class="friendAvatar" style="--friend-color:${f.color}" aria-hidden="true">${escape(f.name.slice(0,2).toUpperCase())}</span><span class="friendIdentityText"><b>${escape(f.name)}</b><small class="${f.online?'online':''}">● ${f.online?'Online':'Offline'}</small><span>View avatar ↗</span></span></button><button type="button" class="friendChatButton" data-friend-chat="${escape(f.id)}" aria-label="Chat with ${escape(f.name)}${f.unread?', '+unreadLabel(f.unread):''}">Chat${f.unread?`<span class="friendChatBadge" aria-hidden="true">${badgeText(f.unread)}</span>`:''}</button><button type="button" data-invite="${escape(f.id)}">Invite to game ↗</button><button type="button" class="removeFriend" data-remove="${escape(f.id)}" aria-label="Remove ${escape(f.name)} from friends">×</button></article>`).join(''):'<p class="friendsEmpty">Your friends will appear here. Share your code or enter theirs!</p>';
+ $('yourFriendCode').textContent=state.profile.code;$('friendCount').textContent=state.friends.length;$('friendsList').innerHTML=state.friends.length?state.friends.map(f=>`<article class="friendRow"><button type="button" class="friendIdentity" data-friend-avatar="${escape(f.id)}" aria-label="View ${escape(f.name)}’s avatar"><span class="friendAvatar" style="--friend-color:${f.color}" aria-hidden="true">${escape(f.name.slice(0,2).toUpperCase())}</span><span class="friendIdentityText"><b>${escape(f.name)}</b><small class="${f.online?'online':''}">● ${f.online?'Online':'Offline'}</small><span>View avatar ↗</span></span></button><button type="button" class="friendChatButton" data-friend-chat="${escape(f.id)}" aria-label="Chat with ${escape(f.name)}${f.unread?', '+unreadLabel(f.unread):''}">Chat${f.unread?`<span class="friendChatBadge" aria-hidden="true">${badgeText(f.unread)}</span>`:''}</button><button type="button" data-invite="${escape(f.id)}">Invite to game ↗</button><label class="cityPick" hidden><input type="checkbox" data-city-pick="${escape(f.id)}" aria-label="Invite ${escape(f.name)} to Skyline Chase"> Pick</label><button type="button" class="removeFriend" data-remove="${escape(f.id)}" aria-label="Remove ${escape(f.name)} from friends">×</button></article>`).join(''):'<p class="friendsEmpty">Your friends will appear here. Share your code or enter theirs!</p>';
+ const friendIds=new Set(state.friends.map(f=>f.id));
+ for(const id of cityPicks)if(!friendIds.has(id))cityPicks.delete(id);
+ for(const input of $('friendsList').querySelectorAll('[data-city-pick]'))input.onchange=()=>{
+  if(input.checked)cityPicks.add(input.dataset.cityPick);
+  else cityPicks.delete(input.dataset.cityPick);
+  updateCityPicks();
+ };
+ updateCityPicks();
  $('friendsList').querySelectorAll('[data-friend-avatar]').forEach(button=>button.onclick=()=>{
   const friend=state.friends.find(f=>f.id===button.dataset.friendAvatar);
   if(friend)void viewFriendAvatar(friend);
@@ -114,13 +150,18 @@ function render(){
  if(request){$('friendRequestToastText').textContent=request.name+' wants to be your friend!';$('friendRequestAccept').onclick=()=>run(()=>socialApi('friend-response',{request:request.id,accept:true}));$('friendRequestDecline').onclick=()=>run(()=>socialApi('friend-response',{request:request.id,accept:false}));}
  $('incomingInvites').innerHTML=state.incoming.map(i=>`<article class="incomingInvite"><b>${escape(i.name)} invited you!</b><small>${escape(friendGame(i.game).name)} · ${escape(friendGame(i.game).arenas[i.track])} · ${escape(friendGame(i.game).detail)}</small><div><button type="button" data-accept="${i.id}">Accept ▶</button><button type="button" data-decline="${i.id}">Decline</button></div></article>`).join('');
  $('incomingInvites').querySelectorAll('[data-accept]').forEach(b=>b.onclick=()=>respond(b.dataset.accept,true));$('incomingInvites').querySelectorAll('[data-decline]').forEach(b=>b.onclick=()=>respond(b.dataset.decline,false));
- $('outgoingInvites').innerHTML=state.outgoing.slice(0,3).map(i=>`<p>${escape(i.name)} · ${i.status==='pending'?'Invite sent — waiting for an answer':i.status==='accepted'?'Accepted!':i.status==='declined'?'Declined this invite':i.status==='expired'?'Invite expired':'Invite cancelled'}</p>`).join('');
+ $('outgoingInvites').innerHTML=state.outgoing.filter(i=>!i.party).slice(0,3).map(i=>`<p>${escape(i.name)} · ${i.status==='pending'?'Invite sent — waiting for an answer':i.status==='accepted'?'Accepted!':i.status==='declined'?'Declined this invite':i.status==='expired'?'Invite expired':'Invite cancelled'}</p>`).join('');
+ renderCityParties();
  const voyages=$('fruitVoyages');
  voyages.innerHTML=(state.fruitVoyages||[]).map(v=>`<article class="incomingInvite"><b>Fruit Seas with ${escape(v.friend)}</b><div><button type="button" data-fruit-resume="${escape(v.id)}">Resume voyage ▶</button></div></article>`).join('');
  voyages.querySelectorAll('[data-fruit-resume]').forEach(b=>b.onclick=()=>{
   const id=b.dataset.fruitResume;ignoredRooms.delete(id);currentRoom=id;openRace(id,'fruit-seas');
  });
- const invite=state.incoming[0];$('inviteToast').hidden=!invite;if(invite){$('inviteToastText').textContent=invite.name+' invited you to '+friendGame(invite.game).name+'!';lastInvite=invite.id;}
+ const invite=state.incoming[0];
+ $('inviteToast').hidden=!invite&&!state.cityWaiting;
+ $('toastAccept').hidden=$('toastDecline').hidden=!invite;
+ if(invite){$('inviteToastText').textContent=invite.name+' invited you to '+friendGame(invite.game).name+'!';lastInvite=invite.id;}
+ else if(state.cityWaiting)$('inviteToastText').textContent='Waiting for '+state.cityWaiting+' to open Skyline Chase…';
  if(state.activeRoom&&!ignoredRooms.has(state.activeRoom)&&state.activeRoom!==currentRoom){currentRoom=state.activeRoom;openRace(state.activeRoom,state.activeGame);}
 }
 async function run(operation,success=''){if(busy)return;busy=true;$('friendsContent').setAttribute('aria-busy','true');try{const next=await operation();if(next.profile)applyState(next);message(next.message||success)}catch(e){message(e.message,true);if(e.status===401)$('friendsSignIn').hidden=false}finally{busy=false;$('friendsContent').removeAttribute('aria-busy');}}
@@ -130,6 +171,10 @@ async function sendInvite(friend){await run(()=>socialApi('invite',{friend,game:
 export function initFriends(options){
  chat=initFriendChat(socialApi,connect);
  $('friendGame').innerHTML=FRIEND_GAMES.map(g=>`<option value="${g.id}">${g.name}</option>`).join('');$('friendGame').onchange=gameChoices;gameChoices();
+ $('cityInvite').onclick=()=>run(async()=>{
+  const next=await socialApi('invite',{friends:[...cityPicks],game:'skyline-chase',track:Number($('friendArena').value)});
+  cityPicks.clear();return next;
+ });
  profile=options.profile;openRace=options.openRace;onProfile=options.onProfile;
  const avatarDialog=$('friendAvatarDialog');
  $('closeFriendAvatar').onclick=()=>avatarDialog.close();

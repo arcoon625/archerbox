@@ -4,6 +4,7 @@ import {recordFantasyResult} from './fantasy.js';
 import {applyRoomCommand} from './room-commands.js';
 import {validateLook} from '../public/avatar/catalog.js';
 import {friendChat} from './friend-chat.js';
+import {inviteSkyline,openSkylineParty,roomForPlayer} from './skyline-party.js';
 const alphabet='23456789abcdefghjkmnpqrstuvwxyz';
 const now=()=>Date.now(),pair=(a,b)=>[a,b].sort();
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status})};
@@ -33,18 +34,25 @@ async function socialState(db,id){
   FROM social_friends f JOIN social_profiles p ON p.id=CASE WHEN f.a=? THEN f.b ELSE f.a END
   WHERE f.a=? OR f.b=? ORDER BY p.name`).bind(id,id,id).all()).results;
  const incoming=(await db.prepare("SELECT i.id,i.track,i.game,i.variant,i.expires,p.name,p.color FROM social_invites i JOIN social_profiles p ON p.id=i.sender WHERE i.recipient=? AND i.status='pending' AND i.expires>? ORDER BY i.created DESC").bind(id,t).all()).results;
- const outgoing=(await db.prepare("SELECT i.id,i.status,i.expires,i.track,i.game,p.name FROM social_invites i JOIN social_profiles p ON p.id=i.recipient WHERE i.sender=? AND i.created>? ORDER BY i.created DESC LIMIT 10").bind(id,t-300000).all()).results;
- const rooms=(await db.prepare(`SELECT id,data FROM social_rooms WHERE (host=? OR guest=?) AND (updated>? OR (updated>? AND json_extract(data,'$.game') IN ('bearwatch','fruit-seas'))) ORDER BY updated DESC LIMIT 5`).bind(id,id,t-900000,t-FOREST_ROOM_IDLE_MS).all()).results;
- const available=rooms.map(r=>JSON.parse(r.data)).filter(r=>!['left','finished'].includes(r.status));
+ const outgoing=(await db.prepare(`SELECT i.id,i.status,i.expires,i.track,i.game,i.party_id AS party,p.name,
+  EXISTS (SELECT 1 FROM social_rooms WHERE id=i.party_id) AS opened
+  FROM social_invites i JOIN social_profiles p ON p.id=i.recipient WHERE i.sender=? AND i.created>? ORDER BY i.created DESC LIMIT 10`).bind(id,t-300000).all()).results;
+ const rooms=(await db.prepare(`SELECT id,data FROM social_rooms WHERE ${roomForPlayer} AND (updated>? OR (updated>? AND json_extract(data,'$.game') IN ('bearwatch','fruit-seas'))) ORDER BY updated DESC LIMIT 5`).bind(id,id,id,t-900000,t-FOREST_ROOM_IDLE_MS).all()).results;
+ const available=rooms.map(r=>JSON.parse(r.data)).filter(r=>!['left','finished'].includes(r.status)&&
+  (r.game!=='skyline-chase'||!r.players.find(p=>p.id===id)?.away));
+ const cityWaiting=await db.prepare(`SELECT p.name FROM social_invites i JOIN social_profiles p ON p.id=i.sender
+  WHERE i.recipient=? AND i.party_id IS NOT NULL AND i.status='accepted' AND i.created>?
+  AND NOT EXISTS (SELECT 1 FROM social_rooms WHERE id=i.party_id) ORDER BY i.created DESC LIMIT 1`).bind(id,t-300000).first();
  const savedFruit=available.filter(r=>r.game==='fruit-seas'&&r.status==='playing');
  const active=available.find(r=>!savedFruit.includes(r));
  const fruitVoyages=savedFruit.map(r=>({id:r.id,friend:r.players.find(p=>p.id!==id)?.name||'Your friend'}));
- return {profile:{name:profile.name,color:profile.color,code:profile.code},friends:friends.map(f=>({id:f.id,name:f.name,color:f.color,online:t-f.seen<16000,unread:f.unread})),friendRequests:await friendRequests(db,id),incoming,outgoing:outgoing.map(i=>({...i,status:i.status==='pending'&&i.expires<=t?'expired':i.status})),activeRoom:active?.id||null,activeGame:active?active.game||'turbo-kart-racing':null,fruitVoyages};
+ return {profile:{name:profile.name,color:profile.color,code:profile.code},friends:friends.map(f=>({id:f.id,name:f.name,color:f.color,online:t-f.seen<16000,unread:f.unread})),friendRequests:await friendRequests(db,id),incoming,outgoing:outgoing.map(i=>({...i,status:i.status==='pending'&&i.expires<=t?'expired':i.status})),activeRoom:active?.id||null,activeGame:active?active.game||'turbo-kart-racing':null,fruitVoyages,cityWaiting:cityWaiting?.name||null};
 }
 async function editRoom(db,id,user,connection,edit){
  for(let retry=0;retry<5;retry++){
-  const row=await db.prepare('SELECT * FROM social_rooms WHERE id=?').bind(id).first();if(!row)fail('This race could not be found.',404);if(row.host!==user&&row.guest!==user)fail('This race belongs to other players.',403);
-  const room=JSON.parse(row.data),t=now();tickRoom(room,t);await edit(room,t);
+  const row=await db.prepare('SELECT * FROM social_rooms WHERE id=?').bind(id).first();if(!row)fail('This race could not be found.',404);
+  const room=JSON.parse(row.data),t=now();if(!room.players.some(p=>p.id===user))fail('This race belongs to other players.',403);
+  tickRoom(room,t);await edit(room,t);
   const result=await db.prepare('UPDATE social_rooms SET data=?,version=version+1,updated=? WHERE id=? AND version=?').bind(encodeRoom(room),t,id,row.version).run();if(result.meta.changes){await recordFantasyResult(db,room);return publicRoom(room,user,connection);}
  }
  fail('The race is catching up. Please retry.',409);
@@ -93,13 +101,34 @@ export async function handleSocial(request,db){
    const other=String(body.friend||'');await db.batch([db.prepare("UPDATE social_friend_requests SET status='cancelled',updated=? WHERE a=? AND b=?").bind(now(),...pair(id,other)),db.prepare('DELETE FROM social_friends WHERE a=? AND b=?').bind(...pair(id,other)),db.prepare("UPDATE social_invites SET status='cancelled' WHERE status='pending' AND ((sender=? AND recipient=?) OR (sender=? AND recipient=?))").bind(id,other,other,id)]);return json(await socialState(db,id));
   }
   if(path[0]==='invite'&&method==='POST'){
-   const other=String(body.friend||'');if(!await areFriends(db,id,other))fail('Add this player as a friend first.',403);
    const game=body.game||'turbo-kart-racing',meta=validGame(game),track=body.track,variant=body.variant==='coop'?'coop':'versus';if(!meta||!Number.isInteger(track)||track<0||track>=meta.arenas.length)fail('Choose a game and one of its arenas.');
    const t=now(),recent=await db.prepare('SELECT id FROM social_invites WHERE sender=? AND created>? LIMIT 1').bind(id,t-3000).first();if(recent)fail('Wait a moment before sending another invite.',429);
+   if(game==='skyline-chase'){
+    const names=await inviteSkyline(db,id,body.friends??[body.friend],track,t);
+    return json({message:'Invite sent to '+names.join(', ')+'.',...await socialState(db,id)});
+   }
+   const other=String(body.friend||'');if(!await areFriends(db,id,other))fail('Add this player as a friend first.',403);
    const invite=crypto.randomUUID();await db.batch([db.prepare("UPDATE social_invites SET status='cancelled' WHERE sender=? AND recipient=? AND status='pending'").bind(id,other),db.prepare("INSERT INTO social_invites (id,sender,recipient,status,track,game,variant,created,expires) VALUES (?,?,?,'pending',?,?,?,?,?)").bind(invite,id,other,track,game,variant,t,t+120000)]);return json({message:'Invite sent to '+(await getProfile(db,other)).name+'.',...await socialState(db,id)});
+  }
+  if(path[0]==='skyline-party'&&method==='POST'){
+   const roomId=await openSkylineParty(db,body.party,id,now(),{early:true});
+   return json({roomId,...await socialState(db,id)});
   }
   if(path[0]==='respond'&&method==='POST'){
    const invite=await db.prepare('SELECT * FROM social_invites WHERE id=? AND recipient=?').bind(String(body.invite||''),id).first();if(!invite)fail('This invite was not sent to you.',404);
+   if(invite.party_id){
+    if(invite.status!=='accepted'){
+     const t=now(),accept=body.accept===true;
+     if(invite.status!=='pending'||invite.expires<=t)fail('This invite expired or was cancelled. Ask for a new one.',410);
+     if(accept&&!await areFriends(db,id,invite.sender))fail('This friendship has been removed.',403);
+     const changed=await db.prepare(`UPDATE social_invites SET status=? WHERE id=? AND status='pending' AND expires>?
+      AND NOT EXISTS (SELECT 1 FROM social_rooms WHERE id=?)`).bind(accept?'accepted':'declined',invite.id,t,invite.party_id).run();
+     if(!changed.meta.changes)fail('This invite is no longer available.',410);
+    }
+    const roomId=await openSkylineParty(db,invite.party_id,invite.sender,now());
+    const message=invite.status==='accepted'||body.accept===true?(roomId?'Joining your friends…':'Accepted. Waiting for the group to open the city lobby.'):'Invite declined.';
+    return json({roomId,message,...await socialState(db,id)});
+   }
    if(invite.status==='accepted')return json({roomId:invite.id,...await socialState(db,id)});
    if(invite.status!=='pending'||invite.expires<=now())fail('This invite expired or was cancelled. Ask for a new one.',410);
    if(body.accept!==true){await db.prepare("UPDATE social_invites SET status='declined' WHERE id=? AND status='pending'").bind(invite.id).run();return json({message:'Invite declined.',...await socialState(db,id)});}
@@ -113,7 +142,7 @@ export async function handleSocial(request,db){
    const connection=typeof body.clientId==='string'&&/^[a-f0-9-]{36}$/.test(body.clientId)?body.clientId:null;
    if(body.action!=='leave'&&!connection)fail('Reconnect to the race.',400);
    const room=await editRoom(db,path[1],id,connection,(r,t)=>{
-    if(body.action==='emote'||r.game==='breakaway-tag'||r.game==='mini-golf'||r.game==='bearwatch'||r.game==='fruit-seas'){applyRoomCommand(r,id,body,t);return;}
+    if(body.action==='emote'||r.game==='skyline-chase'||r.game==='breakaway-tag'||r.game==='mini-golf'||r.game==='bearwatch'||r.game==='fruit-seas'){applyRoomCommand(r,id,body,t);return;}
     const p=r.players.find(p=>p.id===id);
     if(!p.connection||body.action==='claim'||(body.action==='ready'&&r.status==='waiting')){p.connection=connection;p.seq=-1;}
     const controlling=p.connection===connection;if(controlling)p.seen=t;

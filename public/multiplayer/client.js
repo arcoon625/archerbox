@@ -1,6 +1,6 @@
 import {createPlayback} from './playback.js';
 import {createMatchTransport} from './transport.js?v=gameemotes1';
-import {friendGame} from './catalog.js?v=tagfriends1';
+import {friendGame} from './catalog.js?v=citycrew1';
 export const escapeText=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function matchClientId(id,resumeOnReload){
  const fresh=crypto.randomUUID();
@@ -25,9 +25,17 @@ export function connectMatch({game,onRoom,onWaiting,input=()=>({}),ready=()=>({}
  claim.onclick=()=>{transport.command({action:'claim'})};leaveButton.onclick=()=>api.leave();button.textContent='CONNECTING TO FRIEND…';button.disabled=true;button.onclick=()=>api.ready();
  function receive(data){
   if(data.game&&data.game!==game){status.textContent='Open this match from its invitation.';button.disabled=true;transport.stop();return;}
-  playback.receive(data.match,performance.now(),data.match?.phase==='training'?'playing':data.status);last=data;failures=0;title.textContent=meta.name+' · FRIEND MATCH';claim.hidden=data.controlling!==false;panel.classList.toggle('compact',data.status==='playing'&&data.controlling);const message=data.status==='waiting'?data.players.map(p=>p.name+' · '+(p.ready?'Ready ✓':'Choosing')).join(' / '):data.status==='countdown'?'Both friends ready. Starting together…':data.status==='left'?data.message||'Your friend left the match.':data.controlling===false?'This match is controlled in another tab.':data.status==='finished'?'Match complete! Invite your friend for another.':'Playing with '+data.players.find(p=>!p.you)?.name;
+  playback.receive(data.match,performance.now(),data.match?.phase==='training'?'playing':data.status);last=data;failures=0;
+  const city=game==='skyline-chase';
+  title.textContent=meta.name+(city?' · '+data.players.length+' players + '+(14-data.players.length)+' CPUs':' · FRIEND MATCH');
+  claim.hidden=data.controlling!==false;panel.classList.toggle('compact',data.status==='playing'&&data.controlling);
+  const message=data.status==='waiting'?data.players.map(p=>p.name+' · '+(p.away?'Away':p.ready?'Ready ✓':'Choosing')).join(' / '):data.status==='countdown'?'Both friends ready. Starting together…':data.status==='left'?data.message||'Your friend left the match.':data.controlling===false?'This match is controlled in another tab.':data.status==='finished'?'Match complete! Send another invite to play again.':'Playing with '+data.players.filter(p=>!p.you).map(p=>p.name).join(', ');
    if(status.textContent!==message)status.textContent=message;
-   if(data.status==='waiting'){const you=data.players.find(p=>p.you);button.textContent=you?.ready?'WAITING FOR YOUR FRIEND…':'READY TO PLAY WITH FRIEND ▶';button.disabled=!!you?.ready;onWaiting?.(data);}
+   if(data.status==='waiting'){
+    const you=data.players.find(p=>p.you);
+    button.textContent=city?(you?.ready?'Waiting for everyone…':'Ready to play ▶'):(you?.ready?'WAITING FOR YOUR FRIEND…':'READY TO PLAY WITH FRIEND ▶');
+    button.disabled=!!you?.ready;onWaiting?.(data);
+   }
    else if(data.status==='left'){api.closed=true;transport.stop();onClosed(data);}else {onRoom(data);if(data.status==='finished')transport.stop();}
  }
  const transport=createMatchTransport({id,clientId,input:()=>last?.controlling?input():{},onRoom:receive,onError:message=>{if(++failures>=2){panel.classList.remove('compact');status.textContent=message+' Reconnecting…';}}});

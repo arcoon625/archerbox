@@ -1,5 +1,5 @@
 import * as T from '../../vendor/three.module.js';
-import {SAFE_Z,surface} from './rules.js?v=city1';
+import {SAFE_Z,surface} from './rules.js?v=citycrew1';
 
 const cube=new T.BoxGeometry(1,1,1);
 const sphere=new T.SphereGeometry(1,12,8);
@@ -257,13 +257,13 @@ function makeSkater(root,index){
  const trail=box(body,scarf,.06,1.29,.28,.105,.035,.27);
  const ringMat=disk.material;
  let stride=0;
- return {pose(p,time,dt){
+ return {pose(p,time,dt,local){
   group.position.set(p.x,p.y,p.z);
   group.rotation.y=Math.atan2(-p.dx,-p.dz);
   const hunter=p.role==='hunter';
-  cloth.color.set(hunter?(index===0?0xc78b52:0xb45646):colors[index%colors.length]);
+  cloth.color.set(hunter?(local?0xc78b52:0xb45646):colors[index%colors.length]);
   scarf.color.set(hunter?0xcc8767:0x77c5ae);
-  ringMat.color.set(index===0?0xffe4a2:hunter?0xff755d:0x66eed4);
+  ringMat.color.set(local?0xffe4a2:hunter?0xff755d:0x66eed4);
   group.visible=p.state!=='caught'||p.flash>0;
   const running=p.state==='running'||p.state==='hunting';
   const speed=running?Math.min(1,Math.hypot(p.vx,p.vz)/8):0;
@@ -291,7 +291,7 @@ function shadowMaterial(){
  return new T.MeshBasicMaterial({map:new T.CanvasTexture(canvas),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
 }
 
-export function makeScene(canvas){
+export function makeScene(canvas,labelLayer){
  const renderer=new T.WebGLRenderer({canvas,antialias:true});
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(62,1,.1,250);
@@ -310,7 +310,8 @@ export function makeScene(canvas){
  const fx=new T.Group();scene.add(fx);
  const rings=Array.from({length:24},()=>{const r=object(fx,ring,paint(0xffad75),0,0,0,1,1,1);r.rotation.x=-Math.PI/2;return r;});
  const shots=Array.from({length:14},()=>ball(fx,paint(0xffa46c),0,0,0,.25,.25,.63));
- const cameraGoal=new T.Vector3(),look=new T.Vector3(),lookGoal=new T.Vector3();
+ const cameraGoal=new T.Vector3(),look=new T.Vector3(),lookGoal=new T.Vector3(),labelPosition=new T.Vector3();
+ const labels=[];
  let stage,pads,theme,initialized=false;
  function size(){
   const width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight);
@@ -334,10 +335,10 @@ export function makeScene(canvas){
   renderer.shadowMap.needsUpdate=true;
   skyline(stage,map.theme);pads=makeStreet(stage,map);initialized=false;
  }
- function draw(g,time,dt,yaw,preview){
-  const player=g.actors[0];
+ function draw(g,time,dt,yaw,preview,seat=0){
+  const player=g.actors[seat];
   for(const [i,a] of actors.entries()){
-   const p=g.actors[i],shadow=shadows[i];a.pose(p,time,dt);
+   const p=g.actors[i],shadow=shadows[i];a.pose(p,time,dt,i===seat);
    shadow.visible=p.state!=='caught';
    shadow.position.set(p.x,surface(g.map,p.x,p.z)+.06,p.z);
   }
@@ -364,6 +365,20 @@ export function makeScene(canvas){
   const blend=1-Math.exp(-Math.max(dt,.008)*11);
   camera.position.lerp(cameraGoal,blend);look.lerp(lookGoal,blend);camera.lookAt(look);
   renderer.render(scene,camera);
+  for(const p of g.actors){
+   const visible=!preview&&p.human&&p.id!==seat&&p.state!=='caught';
+   let label=labels[p.id];
+   if(!label&&visible){label=labels[p.id]=document.createElement('span');label.className='cityName';labelLayer.append(label);}
+   if(!label)continue;
+   labelPosition.set(p.x,p.y+2.17,p.z).project(camera);
+   label.hidden=!visible||Math.abs(labelPosition.x)>1||Math.abs(labelPosition.y)>1||Math.abs(labelPosition.z)>1;
+   if(!label.hidden){
+    if(label.textContent!==p.name)label.textContent=p.name;
+    label.classList.toggle('away',p.online===false);
+    label.style.left=(.5+labelPosition.x*.5)*canvas.clientWidth+'px';
+    label.style.top=(.5-labelPosition.y*.5)*canvas.clientHeight+'px';
+   }
+  }
  }
  size();
  return {load,draw,size,snap(){initialized=false;}};

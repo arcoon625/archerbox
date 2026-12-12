@@ -1,4 +1,5 @@
 export const SAFE_Z=44;
+export const MAX_CITY_PLAYERS=4;
 const STREET_EDGE=23;
 const NAMES=['You','Mika','Rio','Jett','Tess','Koa','Wren','Indi','Sol','Bex','Vega','Nix','Zuri','Finn'];
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
@@ -40,17 +41,17 @@ export function makeDistrict(index){
  return {theme,decks,ramps,barriers,zip:{x:-roof,z:zipEnd,y:5.1}};
 }
 
-export function makeMatch({district=0,role='runner',trait=0,fast=false}={}){
+export function makeMatch({district=0,role='runner',trait=0,fast=false,players=[{name:'You',role,trait}]}={}){
+ const hunters=players.flatMap((p,i)=>p.role==='hunter'?[i]:[]).slice(0,2);
+ for(let i=NAMES.length-1;hunters.length<2;i--)hunters.push(i);
  const actors=NAMES.map((name,id)=>({
-  id,name,role:id===12||id===13||id===0&&role==='hunter'?'hunter':'runner',
+  id,name:players[id]?.name||name,human:id<players.length,role:hunters.includes(id)?'hunter':'runner',
   x:0,y:0,z:0,vy:0,vx:0,vz:0,dx:0,dz:-1,grounded:true,
   state:'running',flow:0,dash:0,dashTime:0,slide:0,wall:0,zip:0,
-  tag:0,pulse:0,flash:0,tags:0,crossings:0,trait:id===0?TRAITS[trait]||TRAITS[0]:TRAITS[id%3]
+  tag:0,pulse:0,flash:0,tags:0,crossings:0,notice:'',noticeTime:0,trait:TRAITS[players[id]?.trait??id%3]||TRAITS[0]
  }));
- // Always start with exactly two hunters, including the player in Hunter mode.
- if(role==='hunter')actors[12].role='runner';
  const game={map:makeDistrict(district),actors,dir:-1,round:1,phase:'ready',timer:2.2,
-  time:0,fast,winner:null,notice:'',noticeTime:0,shots:[],tags:[],safe:0};
+  time:0,fast,winner:null,shots:[],tags:[],safe:0};
  startRound(game);
  return game;
 }
@@ -86,14 +87,14 @@ function availableZip(g,p){
  const {zip}=g.map;
  return Math.abs(p.x-zip.x)<2.9&&Math.abs(p.z+g.dir*zip.z)<2.9&&p.y>zip.y-1;
 }
-function notify(g,text){g.notice=text;g.noticeTime=2.25;}
+function notify(player,text){if(player.human){player.notice=text;player.noticeTime=2.25;}}
 function convert(g,p,by){
  if(p.state!=='running')return;
  p.state='caught';p.zip=0;p.flow=0;p.flash=.52;
  g.tags.push({x:p.x,y:p.y+.65,z:p.z,t:.45,kind:'tag'});
  if(by)by.tags++;
- if(p.id===0)notify(g,'Tagged! You join the hunters on the next crossing.');
- else if(by?.id===0)notify(g,'Tagged '+p.name+'!');
+ notify(p,'Tagged! You join the hunters on the next crossing.');
+ if(by)notify(by,'Tagged '+p.name+'!');
 }
 function atSafeEnd(g,p){return p.z*g.dir>=SAFE_Z;}
 function protectedRunner(g,p){return p.z*g.dir<=-SAFE_Z&&g.timer>(g.fast?22:27)-3.8;}
@@ -103,7 +104,7 @@ function drive(g,p,input,dt){
  for(const key of ['dash','dashTime','slide','wall','tag','pulse','flash'])p[key]=Math.max(0,p[key]-dt);
  if(input.zip&&availableZip(g,p)&&!p.zip){
   p.zip=.94;p.grounded=false;p.lastZip=p.z;p.vy=0;p.x=map.zip.x;
-  if(p.id===0)notify(g,'Zipline shortcut!');
+  notify(p,'Zipline shortcut!');
  }
  if(p.zip>0){
   const zip=map.zip;
@@ -139,7 +140,7 @@ function drive(g,p,input,dt){
  const blocked=obstacle||nextSurface>Math.max(oldSurface+.4,p.y+.34);
  if(obstacle&&p.grounded&&strength>.34&&obstacle.h<=1.1){
   p.vy=8.1;p.grounded=false;
-  if(p.id===0&&!g.noticeTime)notify(g,'Vault!');
+  if(!p.noticeTime)notify(p,'Vault!');
  }
  if(blocked){
   if(!obstacle&&Math.abs(p.x-goalX)>.002&&surface(map,p.x,goalZ)<=Math.max(oldSurface+.4,p.y+.34))p.z=goalZ;
@@ -223,7 +224,8 @@ function finishCrossing(g){
 
 export function tick(g,input={},dt=1/60){
  if(g.phase==='finished')return;
- g.time+=dt;g.timer-=dt;g.noticeTime=Math.max(0,g.noticeTime-dt);
+ g.time+=dt;g.timer-=dt;
+ for(const p of g.actors)p.noticeTime=Math.max(0,p.noticeTime-dt);
  for(const tag of g.tags)tag.t-=dt;
  g.tags=g.tags.filter(tag=>tag.t>0);
  if(g.phase==='ready'){if(g.timer<=0){g.phase='crossing';g.timer=g.fast?22:27;}return;}
@@ -236,11 +238,12 @@ export function tick(g,input={},dt=1/60){
  }
  for(const p of g.actors){
   if(p.state!=='running'&&p.state!=='hunting'){p.flash=Math.max(0,p.flash-dt);continue;}
-  const controls=p.id===0?input:p.role==='runner'?cpuRunner(g,p,dt):cpuHunter(g,p);
+  const live=typeof input==='function'?input(p.id):p.id===0?input:null;
+  const controls=live||(p.role==='runner'?cpuRunner(g,p,dt):cpuHunter(g,p));
   drive(g,p,controls,dt);
   if(p.role==='runner'&&atSafeEnd(g,p)){
-   p.state='safe';p.crossings++;g.safe++;
-   if(p.id===0)notify(g,'Safe! Get ready to cross back.');
+   p.state='safe';if(live||!p.human)p.crossings++;g.safe++;
+   notify(p,'Safe! Get ready to cross back.');
   }else if(p.role==='hunter')useTag(g,p,controls);
  }
  tickShots(g,dt);

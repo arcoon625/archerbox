@@ -73,3 +73,16 @@
   .friendAvatarLayout {grid-template-columns:1fr}
   #friendAvatarItems {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
 }
+
+.friendRow .cityPick {
+ display: inline-flex;
+ align-items: center;
+ gap: .35rem;
+ margin: 0;
+ min-height: 36px;
+ cursor: pointer;
+}
+.friendRow .cityPick[hidden] { display: none; }
+.friendRow .cityPick input { accent-color: #c0f16b; width: 18px; height: 18px; }
+#cityInviteTools { margin-bottom: 12px; }
+#cityParties small { line-height: 1.6; }

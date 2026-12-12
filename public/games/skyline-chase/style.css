@@ -18,6 +18,17 @@ select{width:100%;min-height:39px;padding:6px 10px;letter-spacing:normal;font-si
 .row{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin:11px 0}
 .note{margin:5px 0 11px;color:var(--muted);font-size:12px;min-height:1.4em}
 .primary{width:100%;min-height:44px;background:var(--tint);color:#23201d;border:0}
+.secondary{width:100%;min-height:39px;margin-top:7px}
+.cityRoom{font-size:12px;color:var(--muted);border:1px solid var(--edge);border-radius:7px;background:var(--glass);padding:9px 10px}
+.cityRoom b,.cityRoom span{display:block}
+.cityRoom b{color:var(--tint)}
+.cityRoom button{padding:6px 8px;margin:7px 5px 0 0}
+#menu .cityRoom{margin-top:8px}
+#hud .cityRoom{position:absolute;left:10px;top:76px;max-width:min(265px,calc(100% - 20px));pointer-events:auto}
+#hud .cityRoom.compact{display:none}
+#friend-labels{position:fixed;inset:0;pointer-events:none}
+.cityName{position:absolute;translate:-50% -100%;white-space:nowrap;padding:2px 5px;background:#111e29d9;border-radius:4px;color:#ebfff8;font-size:11px;font-weight:750}
+.cityName.away{opacity:.65}
 details{margin-top:12px;color:var(--muted);font-size:13px}
 summary{cursor:pointer;font-weight:700}
 .instructions{font-size:12px}

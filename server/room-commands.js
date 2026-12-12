@@ -8,7 +8,7 @@ export function applyRoomCommand(room,user,body,now){
  const connection=typeof body.clientId==='string'&&/^[a-f0-9-]{36}$/.test(body.clientId)?body.clientId:null;
  if(body.action!=='leave'&&!connection)fail('Reconnect to the match.');
  if(!['input','ready','claim','event','recover','emote','leave'].includes(body.action))fail('Unknown match action.');
- const reconnecting=isCoopAdventure(room.game)&&room.status==='playing'&&body.action==='input'&&now-player.seen>=FOREST_PRESENCE_MS;
+ const reconnecting=(isCoopAdventure(room.game)||room.game==='skyline-chase')&&room.status==='playing'&&body.action==='input'&&now-player.seen>=FOREST_PRESENCE_MS;
  if(!player.connection||reconnecting||body.action==='claim'||(body.action==='ready'&&room.status==='waiting')){player.connection=connection;player.seq=-1;player.emoteSeq=0;}
  const controlling=player.connection===connection;
  if(controlling)player.seen=now;
@@ -17,13 +17,16 @@ export function applyRoomCommand(room,user,body,now){
   if((controlling||!connection)&&!['finished','left'].includes(room.status)){
    if(room.game==='fruit-seas'&&room.status==='playing'){
     player.away=true;player.connection=null;player.input={};player.seen=now;room.match.waiting=true;
+   }else if(room.game==='skyline-chase'){
+    player.away=true;player.ready=false;player.connection=null;player.input={};player.actions={};
+    if(room.players.every(p=>p.away)){room.status='left';room.message='Everyone left the city.';}
    }else{room.status='left';room.message=player.name+' left the match.';}
   }
   return connection;
  }
  if(!controlling)return connection;
  if(body.action==='emote'){playRoomEmote(room,player,body,now);return connection;}
- if(room.game==='fruit-seas')player.away=false;
+ if(room.game==='fruit-seas'||room.game==='skyline-chase')player.away=false;
  if(Number.isSafeInteger(body.seq)&&body.seq>player.seq&&body.input){player.seq=body.seq;player.input=safeInput(body.input,room.game);}
  if(body.action==='ready')readyPlayer(room,user,room.game&&room.game!=='turbo-kart-racing'?body.config:body.kart,now);
  if(body.action==='recover'&&room.status==='racing'){

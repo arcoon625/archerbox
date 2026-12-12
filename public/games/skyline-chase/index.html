@@ -5,7 +5,7 @@
  <meta name="viewport" content="width=device-width,initial-scale=1">
  <meta name="theme-color" content="#121b22">
  <title>Skyline Chase · Archerbox</title>
- <link rel="stylesheet" href="./style.css?v=city1">
+ <link rel="stylesheet" href="./style.css?v=citycrew1">
  <link rel="stylesheet" href="../touch-joystick.css?v=sticksize1">
 </head>
 <body>
@@ -23,6 +23,8 @@
    <label>Trait <select id="trait"><option>Quickstep</option><option>Wall Grip</option><option>Slipstream</option></select></label>
    <p id="trait-note" class="note"></p>
    <button id="start" class="primary">Start CPU match</button>
+   <button id="invite" class="secondary">Play with friends</button>
+   <aside id="city-room" class="cityRoom" hidden></aside>
    <details><summary>How to play</summary><div class="instructions">
     <p>Run from one transit zone to the other. Get tagged and you’ll hunt on the next crossing. The last runner to reach safety wins.</p>
     <p>Use <kbd>WASD</kbd> or arrows to move. Drag to look, hold <kbd>Shift</kbd> to sprint, and press <kbd>Space</kbd> to jump. Run into low barriers to vault them. Jump again beside a wall to wall-run.</p>
@@ -30,6 +32,7 @@
    </div></details>
   </section>
  </main>
+ <div id="friend-labels" aria-hidden="true"></div>
  <section id="hud" aria-label="Match dashboard" hidden>
   <header>
    <div class="badge role"><strong id="role-label">Runner</strong><small id="round-label">Crossing 1</small></div>
@@ -61,6 +64,6 @@
  </dialog>
  <p id="error" role="alert" hidden>Skyline Chase needs a browser with 3D graphics enabled.</p>
  <script type="module" src="../../bridge.js"></script>
- <script type="module" src="./game.js?v=city1"></script>
+ <script type="module" src="./game.js?v=citycrew1"></script>
 </body>
 </html>

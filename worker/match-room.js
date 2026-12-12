@@ -1,4 +1,5 @@
 import {breakawayCrossings} from '../server/breakaway-match.js';
+import {skylineCrossings} from '../server/skyline-match.js';
 import {tickRoom,publicRoom,encodeRoom,isCoopAdventure} from '../server/matches.js';
 import {applyRoomCommand} from '../server/room-commands.js';
 import {recordFantasyResult} from '../server/fantasy.js';
@@ -67,14 +68,14 @@ export class MatchRoom {
   const status=this.room.status;
   tickRoom(this.room,Date.now());
   const connection=applyRoomCommand(this.room,user,body,Date.now());
-  this.checkpoint(terminal(this.room)||this.room.game==='fruit-seas'&&(body.action==='leave'||status!==this.room.status));
+  this.checkpoint(terminal(this.room)||this.room.game==='fruit-seas'&&(body.action==='leave'||status!==this.room.status)||this.room.game==='skyline-chase'&&body.action==='leave');
   return respond?this.view(user,connection,body.requestId):null;
  }
  async forgetPlayer(id,user){
   await this.initialized;if(this.retired)return;
-  const owner=await this.env.DB.prepare('SELECT host,guest FROM social_rooms WHERE id=?').bind(id).first();
+  const owner=await this.env.DB.prepare('SELECT data FROM social_rooms WHERE id=?').bind(id).first();
   if(!owner&&!this.room)return;
-  if(owner?owner.host!==user&&owner.guest!==user:!this.room?.players?.some(p=>p.id===user))throw Object.assign(new Error('This match belongs to other players.'),{status:403});
+  if(!(owner?JSON.parse(owner.data):this.room)?.players?.some(p=>p.id===user))throw Object.assign(new Error('This match belongs to other players.'),{status:403});
   this.retired=true;this.stop();if(this.loading)try{await this.loading}catch{}if(this.saving)await this.saving;
   for(const socket of this.sockets.keys())try{socket.close(1000,'A player restarted their profile.')}catch{}
   this.sockets.clear();this.room=null;this.loading=null;
@@ -92,7 +93,7 @@ export class MatchRoom {
    if(!this.room.players.some(p=>p.id===user))return json({error:'This match belongs to other players.'},403);
    if(url.pathname.endsWith('/score')&&request.method==='GET'){
     const seat=this.room.players.findIndex(p=>p.id===user);
-    return json({game:this.room.game||'turbo-kart-racing',...(this.room.game==='mini-golf'?{fullGolfRound:fullGolfRound(this.room)}:{}),...(this.room.game==='breakaway-tag'?{crossings:breakawayCrossings(this.room,seat)}:{}),kills:this.room.match?.actors?.find(a=>a.seat===seat&&a.human)?.kills||0});
+    return json({game:this.room.game||'turbo-kart-racing',...(this.room.game==='mini-golf'?{fullGolfRound:fullGolfRound(this.room)}:{}),...(this.room.game==='breakaway-tag'?{crossings:breakawayCrossings(this.room,seat)}:{}),...(this.room.game==='skyline-chase'?{crossings:skylineCrossings(this.room,seat)}:{}),kills:this.room.match?.actors?.find(a=>a.seat===seat&&a.human)?.kills||0});
    }
    if(request.headers.get('Upgrade')?.toLowerCase()==='websocket'){
     if(request.headers.get('Origin')!==url.origin)return json({error:'Open this match from Archerbox.'},403);

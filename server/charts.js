@@ -1,4 +1,5 @@
 import {breakawayCrossings} from './breakaway-match.js';
+import {skylineCrossings} from './skyline-match.js';
 import {xpEvent,pullDay,arcadeEvents} from './arcade-events.js';
 import {playerLevels} from './player-levels.js';
 import {fullGolfRound} from './golf-match.js';
@@ -52,17 +53,18 @@ async function checkRoom(db,id,game,run,progress,getRoomScore){
   const live=await getRoomScore(id,run.slice(5));
   if(live.game!==game)fail('That match is for another game.');
   if(game==='mini-golf'&&(!live.fullGolfRound||progress!==1))fail('Finish all six holes together first.');
-  if(game==='breakaway-tag'&&progress>live.crossings)fail('Those crossings are not in this match yet.');
+  if((game==='breakaway-tag'||game==='skyline-chase')&&progress>live.crossings)fail('Those crossings are not in this match yet.');
   if(game==='neon-clash'&&progress>live.kills)fail('Those kills are not in this match yet.');
   return;
  }
- const row=await db.prepare('SELECT host,guest,data FROM social_rooms WHERE id=?').bind(run.slice(5)).first();
- if(!row||(row.host!==id&&row.guest!==id))fail('That match does not belong to you.',403);
- const room=JSON.parse(row.data);if((room.game||'turbo-kart-racing')!==game)fail('That match is for another game.');
+ const row=await db.prepare('SELECT data FROM social_rooms WHERE id=?').bind(run.slice(5)).first();
+ const room=row&&JSON.parse(row.data),seat=room?.players.findIndex(p=>p.id===id)??-1;
+ if(seat===-1)fail('That match does not belong to you.',403);
+ if((room.game||'turbo-kart-racing')!==game)fail('That match is for another game.');
  if(game==='mini-golf'&&(!fullGolfRound(room)||progress!==1))fail('Finish all six holes together first.');
- if(game==='breakaway-tag'&&progress>breakawayCrossings(room,room.players.findIndex(p=>p.id===id)))fail('Those crossings are not in this match yet.');
+ if((game==='breakaway-tag'&&progress>breakawayCrossings(room,seat))||(game==='skyline-chase'&&progress>skylineCrossings(room,seat)))fail('Those crossings are not in this match yet.');
  if(game==='neon-clash'){
-  const seat=room.players.findIndex(p=>p.id===id),actor=room.match?.actors?.find(a=>a.seat===seat&&a.human);
+  const actor=room.match?.actors?.find(a=>a.seat===seat&&a.human);
   if(!actor||progress>actor.kills)fail('Those kills are not in this match yet.');
  }
 }
