@@ -1,5 +1,6 @@
 // XP comes from completed game achievements, never purchases or time spent in a menu.
 export const XP_REWARDS = [
+  ['skyline-chase','cross',25],
   ['gridiron-dream-team','win',80],
   ['breakaway-tag','cross',25],
   ['tennis-rally','win',100],

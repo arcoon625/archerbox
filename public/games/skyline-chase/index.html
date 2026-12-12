@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="theme-color" content="#121b22">
+ <title>Skyline Chase · Archerbox</title>
+ <link rel="stylesheet" href="./style.css?v=city1">
+ <link rel="stylesheet" href="../touch-joystick.css?v=sticksize1">
+</head>
+<body>
+ <canvas id="world" tabindex="0" aria-label="Skyline Chase city. Use WASD or the joystick to move. Drag the view to look around."></canvas>
+ <main id="menu">
+  <section class="setup" aria-label="Set up a match">
+   <h1>Skyline <em>Chase</em></h1>
+   <p class="lede">Cross the city before the hunters catch you.</p>
+   <label>District <select id="district"><option>Signal Market</option><option>Harbor Exchange</option></select></label>
+   <p id="district-note" class="note"></p>
+   <div class="row">
+    <label>Start as <select id="role"><option value="runner">Runner</option><option value="hunter">Hunter</option></select></label>
+    <label>Pace <select id="pace"><option value="standard">Standard</option><option value="fast">Fast</option></select></label>
+   </div>
+   <label>Trait <select id="trait"><option>Quickstep</option><option>Wall Grip</option><option>Slipstream</option></select></label>
+   <p id="trait-note" class="note"></p>
+   <button id="start" class="primary">Start CPU match</button>
+   <details><summary>How to play</summary><div class="instructions">
+    <p>Run from one transit zone to the other. Get tagged and you’ll hunt on the next crossing. The last runner to reach safety wins.</p>
+    <p>Use <kbd>WASD</kbd> or arrows to move. Drag to look, hold <kbd>Shift</kbd> to sprint, and press <kbd>Space</kbd> to jump. Run into low barriers to vault them. Jump again beside a wall to wall-run.</p>
+    <p><kbd>Q</kbd> Dash · <kbd>C</kbd> Slide · <kbd>E</kbd> Zipline · <kbd>T</kbd> Tag · <kbd>F</kbd> Pulse tag</p>
+   </div></details>
+  </section>
+ </main>
+ <section id="hud" aria-label="Match dashboard" hidden>
+  <header>
+   <div class="badge role"><strong id="role-label">Runner</strong><small id="round-label">Crossing 1</small></div>
+   <div class="badge timer"><strong id="clock">0:00</strong><small id="target-label">North Transit</small></div>
+   <div class="badge counts"><span><b id="runners">12</b> runners</span><span><b id="hunters">2</b> hunters</span></div>
+   <button id="pause" class="badge" aria-label="Pause match">Ⅱ</button>
+  </header>
+  <div class="notice" id="notice" role="status"></div>
+  <div id="route" class="route"><span id="route-arrow">↑</span> <b id="route-label">North Transit</b><small id="distance"></small></div>
+  <footer>
+   <div class="badge momentum"><span>Momentum</span><div><i id="flow"></i></div></div>
+   <div class="badge desktop"><kbd>Space</kbd> Jump · <kbd>Q</kbd> Dash · <kbd>C</kbd> Slide · <kbd>E</kbd> Zipline<span id="tag-hint" hidden> · <kbd>T</kbd> Tag · <kbd>F</kbd> Pulse</span></div>
+  </footer>
+  <div class="touch">
+   <div id="stick" role="group" aria-label="Movement joystick"><i></i></div>
+   <div class="actions">
+    <button data-action="zip" id="zip-touch" hidden>Zipline</button>
+    <button data-action="pulse" id="pulse-touch" hidden>Pulse</button><button data-action="tag" id="tag-touch" hidden>Tag</button>
+    <button data-action="slide">Slide</button><button data-action="dash">Dash</button><button data-action="jump">Jump</button>
+   </div>
+  </div>
+ </section>
+ <dialog id="match-dialog">
+  <h2 id="dialog-title">Paused</h2>
+  <p id="dialog-note"></p>
+  <button id="resume" class="primary">Resume</button>
+  <button id="retry">Play again</button>
+  <button id="setup">Match setup</button>
+ </dialog>
+ <p id="error" role="alert" hidden>Skyline Chase needs a browser with 3D graphics enabled.</p>
+ <script type="module" src="../../bridge.js"></script>
+ <script type="module" src="./game.js?v=city1"></script>
+</body>
+</html>

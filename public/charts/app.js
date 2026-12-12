@@ -1,5 +1,5 @@
 import {friendAction} from '../friends.js?v=glitchdrop1';
-import {PERIODS,metricFor} from './rules.js?v=gridiron1';
+import {PERIODS,metricFor} from './rules.js?v=city1';
 import {flushStats} from './client.js?v=gridiron1';
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString();

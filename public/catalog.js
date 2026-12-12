@@ -1,4 +1,12 @@
 export const GAMES=[
+ {id:'skyline-chase',name:'Skyline Chase',category:'Action',format:'3D',accent:'#ffca87',
+  image:'assets/skyline-chase-gameplay.jpg',imageAlt:'Runners leaving South Transit in the 3D Signal Market district at sunset',
+  tag:'PARKOUR CITY CHASE',
+  summary:'Race to safety across city streets and rooftops. Get tagged and switch to the hunters.',
+  description:'Pick Signal Market or Harbor Exchange and start as a runner or hunter in a 14-player CPU match. Runners cross between transit stations, vault barriers, wall-run, slide and use rooftop ziplines. Hunters tag at close range or launch a glowing pulse. Caught runners join the hunters on the next crossing. Use three movement traits and choose Standard or Fast pace. Safe crossings earn XP and count toward the leaderboard and rare Archcoins.',
+  features:['Two city districts','Runner and hunter roles','Rooftop ziplines','Three movement traits'],
+  controls:[['WASD / ARROWS','Move'],['DRAG','Look around'],['SPACE','Jump or wall-run'],['SHIFT','Sprint'],['Q / C','Dash / slide'],['E','Ride a nearby zipline'],['T / F','Tag / pulse as a hunter'],['TOUCH JOYSTICK','Move on a phone or tablet']],
+  label:'Solo against CPUs',emoji:'↗'},
  {id:'breakaway-tag',name:'Breakaway Tag',category:'Party',format:'3D',accent:'#d3fc86',
   image:'assets/breakaway-tag-gameplay.jpg',imageAlt:'Runners and taggers crossing the turf in Breakaway Tag',
   tag:'OUTRUN THE TAGGERS',summary:'Seventeen runners, two taggers, and one field to cross. Go first as Hero or run with the pack.',
