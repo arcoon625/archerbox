@@ -1,9 +1,11 @@
 import {DISTRICTS} from '../games/skyline-chase/rules.js?v=citycrew1';
+import {RIVER_GAME,RIVER_PLAYERS} from '../games/riverbank-fishing/shared-river.js?v=riverfriends1';
 import {COURSES} from '../games/mini-golf/rules.js?v=golf-friends1';
 
 export const FRIEND_GAMES=[
  {id:'turbo-kart-racing',name:'Turbo Kart Racing',arenas:['Neon City','Desert Dash','Glacier Circuit','Volcano Valley'],detail:'2 friends + 4 CPU racers'},
- {id:'skyline-chase',name:'Skyline Chase',arenas:DISTRICTS.map(d=>d.name),detail:'2–4 friends · CPUs fill the city · 14 players total'},
+ {id:RIVER_GAME,name:'Riverbank Fishing',arenas:['Riverbank'],detail:'2–4 players · Fish together with your own base and upgrades',groupSize:RIVER_PLAYERS},
+ {id:'skyline-chase',name:'Skyline Chase',arenas:DISTRICTS.map(d=>d.name),detail:'2–4 friends · CPUs fill the city · 14 players total',groupSize:4},
  {id:'breakaway-tag',name:'Breakaway Tag',arenas:['Training Field'],detail:'2 friends + 17 CPUs · Shared walkable lobby'},
  {id:'hide-and-seek',name:'Hide and Seek',arenas:['After-school Hideout','Maplewood Mansion','Sunset City Park'],detail:'1 friend seeks, 1 hides + 4 CPU hiders'},
  {id:'shark-racing',name:'Shark Racing',arenas:['Coral Cove','Shipwreck Run','Glow Trench'],detail:'2 friends + 4 CPU sharks'},

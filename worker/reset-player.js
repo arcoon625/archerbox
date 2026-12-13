@@ -1,4 +1,4 @@
-import {roomForPlayer} from '../server/skyline-party.js';
+import {roomForPlayer} from '../server/group-party.js';
 
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status})};
 export async function resetConfirmation(request){

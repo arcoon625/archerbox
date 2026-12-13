@@ -1,18 +1,18 @@
-import {FRIEND_GAMES,friendGame} from './multiplayer/catalog.js?v=citycrew1';
+import {FRIEND_GAMES,friendGame} from './multiplayer/catalog.js?v=riverfriends1';
 import {CATEGORIES,itemById,readSavedLook,STORAGE_KEY} from './avatar/catalog.js?v=emotes1';
 import {initFriendChat} from './friend-chat.js?v=chat1';
 const $=id=>document.getElementById(id),escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cityPicks=new Set();
 function updateCityPicks(){
- const city=$('friendGame').value==='skyline-chase';
- $('cityInviteTools').hidden=!city;
+ const size=friendGame($('friendGame').value).groupSize;
+ $('cityInviteTools').hidden=!size;
  $('cityInvite').disabled=!cityPicks.size;
  for(const input of $('friendsList').querySelectorAll('[data-city-pick]')){
-  input.parentElement.hidden=!city;
+  input.parentElement.hidden=!size;
   input.checked=cityPicks.has(input.dataset.cityPick);
-  input.disabled=!input.checked&&cityPicks.size>=3;
+  input.disabled=!input.checked&&cityPicks.size>=size-1;
  }
- for(const button of $('friendsList').querySelectorAll('[data-invite]'))button.hidden=city;
+ for(const button of $('friendsList').querySelectorAll('[data-invite]'))button.hidden=!!size;
 }
 function renderCityParties(){
  const parties=new Map();
@@ -25,10 +25,11 @@ function renderCityParties(){
  container.innerHTML=[...parties].filter(([,invites])=>invites.some(i=>i.status==='accepted'||i.status==='pending')).map(([party,invites])=>{
   const joined=invites.filter(i=>i.status==='accepted').length;
   const names=invites.map(i=>escape(i.name)+' · '+i.status).join('<br>');
-  const button=joined?`<button type="button" data-city-open="${escape(party)}">Open city lobby ▶</button>`:'';
-  return `<article class="incomingInvite"><b>Skyline Chase · ${escape(friendGame('skyline-chase').arenas[invites[0].track])}</b><small>${names}</small><div>${button}</div></article>`;
+  const game=friendGame(invites[0].game);
+  const button=joined?`<button type="button" data-city-open="${escape(party)}">${game.id==='riverbank-fishing'?'Open river':'Open city lobby'} ▶</button>`:'';
+  return `<article class="incomingInvite"><b>${escape(game.name)} · ${escape(game.arenas[invites[0].track])}</b><small>${names}</small><div>${button}</div></article>`;
  }).join('');
- for(const button of container.querySelectorAll('[data-city-open]'))button.onclick=()=>run(()=>socialApi('skyline-party',{party:button.dataset.cityOpen}));
+ for(const button of container.querySelectorAll('[data-city-open]'))button.onclick=()=>run(()=>socialApi('group-party',{party:button.dataset.cityOpen}));
 }
 function gameChoices(){const meta=friendGame($('friendGame').value);$('friendArena').innerHTML=meta.arenas.map((name,i)=>`<option value="${i}">${escape(name)}</option>`).join('');$('friendModeRow').hidden=meta.id!=='neon-clash';$('friendGameHelp').textContent=meta.detail;updateCityPicks();}
 let state=null,busy=false,polling=false,profile,openRace,currentRoom=null,lastInvite=null,needsProfileSave=false,onProfile,ignoredRooms=new Set();
@@ -120,7 +121,7 @@ function render(){
   badge.textContent=unread?badgeText(unread):'';
   badge.setAttribute('aria-label',unreadLabel(unread));
  }
- $('yourFriendCode').textContent=state.profile.code;$('friendCount').textContent=state.friends.length;$('friendsList').innerHTML=state.friends.length?state.friends.map(f=>`<article class="friendRow"><button type="button" class="friendIdentity" data-friend-avatar="${escape(f.id)}" aria-label="View ${escape(f.name)}’s avatar"><span class="friendAvatar" style="--friend-color:${f.color}" aria-hidden="true">${escape(f.name.slice(0,2).toUpperCase())}</span><span class="friendIdentityText"><b>${escape(f.name)}</b><small class="${f.online?'online':''}">● ${f.online?'Online':'Offline'}</small><span>View avatar ↗</span></span></button><button type="button" class="friendChatButton" data-friend-chat="${escape(f.id)}" aria-label="Chat with ${escape(f.name)}${f.unread?', '+unreadLabel(f.unread):''}">Chat${f.unread?`<span class="friendChatBadge" aria-hidden="true">${badgeText(f.unread)}</span>`:''}</button><button type="button" data-invite="${escape(f.id)}">Invite to game ↗</button><label class="cityPick" hidden><input type="checkbox" data-city-pick="${escape(f.id)}" aria-label="Invite ${escape(f.name)} to Skyline Chase"> Pick</label><button type="button" class="removeFriend" data-remove="${escape(f.id)}" aria-label="Remove ${escape(f.name)} from friends">×</button></article>`).join(''):'<p class="friendsEmpty">Your friends will appear here. Share your code or enter theirs!</p>';
+ $('yourFriendCode').textContent=state.profile.code;$('friendCount').textContent=state.friends.length;$('friendsList').innerHTML=state.friends.length?state.friends.map(f=>`<article class="friendRow"><button type="button" class="friendIdentity" data-friend-avatar="${escape(f.id)}" aria-label="View ${escape(f.name)}’s avatar"><span class="friendAvatar" style="--friend-color:${f.color}" aria-hidden="true">${escape(f.name.slice(0,2).toUpperCase())}</span><span class="friendIdentityText"><b>${escape(f.name)}</b><small class="${f.online?'online':''}">● ${f.online?'Online':'Offline'}</small><span>View avatar ↗</span></span></button><button type="button" class="friendChatButton" data-friend-chat="${escape(f.id)}" aria-label="Chat with ${escape(f.name)}${f.unread?', '+unreadLabel(f.unread):''}">Chat${f.unread?`<span class="friendChatBadge" aria-hidden="true">${badgeText(f.unread)}</span>`:''}</button><button type="button" data-invite="${escape(f.id)}">Invite to game ↗</button><label class="cityPick" hidden><input type="checkbox" data-city-pick="${escape(f.id)}" aria-label="Invite ${escape(f.name)} to the group"> Pick</label><button type="button" class="removeFriend" data-remove="${escape(f.id)}" aria-label="Remove ${escape(f.name)} from friends">×</button></article>`).join(''):'<p class="friendsEmpty">Your friends will appear here. Share your code or enter theirs!</p>';
  const friendIds=new Set(state.friends.map(f=>f.id));
  for(const id of cityPicks)if(!friendIds.has(id))cityPicks.delete(id);
  for(const input of $('friendsList').querySelectorAll('[data-city-pick]'))input.onchange=()=>{
@@ -158,10 +159,10 @@ function render(){
   const id=b.dataset.fruitResume;ignoredRooms.delete(id);currentRoom=id;openRace(id,'fruit-seas');
  });
  const invite=state.incoming[0];
- $('inviteToast').hidden=!invite&&!state.cityWaiting;
+ $('inviteToast').hidden=!invite&&!state.groupWaiting;
  $('toastAccept').hidden=$('toastDecline').hidden=!invite;
  if(invite){$('inviteToastText').textContent=invite.name+' invited you to '+friendGame(invite.game).name+'!';lastInvite=invite.id;}
- else if(state.cityWaiting)$('inviteToastText').textContent='Waiting for '+state.cityWaiting+' to open Skyline Chase…';
+ else if(state.groupWaiting)$('inviteToastText').textContent='Waiting for '+state.groupWaiting.name+' to open '+friendGame(state.groupWaiting.game).name+'…';
  if(state.activeRoom&&!ignoredRooms.has(state.activeRoom)&&state.activeRoom!==currentRoom){currentRoom=state.activeRoom;openRace(state.activeRoom,state.activeGame);}
 }
 async function run(operation,success=''){if(busy)return;busy=true;$('friendsContent').setAttribute('aria-busy','true');try{const next=await operation();if(next.profile)applyState(next);message(next.message||success)}catch(e){message(e.message,true);if(e.status===401)$('friendsSignIn').hidden=false}finally{busy=false;$('friendsContent').removeAttribute('aria-busy');}}
@@ -172,7 +173,7 @@ export function initFriends(options){
  chat=initFriendChat(socialApi,connect);
  $('friendGame').innerHTML=FRIEND_GAMES.map(g=>`<option value="${g.id}">${g.name}</option>`).join('');$('friendGame').onchange=gameChoices;gameChoices();
  $('cityInvite').onclick=()=>run(async()=>{
-  const next=await socialApi('invite',{friends:[...cityPicks],game:'skyline-chase',track:Number($('friendArena').value)});
+  const next=await socialApi('invite',{friends:[...cityPicks],game:$('friendGame').value,track:Number($('friendArena').value)});
   cityPicks.clear();return next;
  });
  profile=options.profile;openRace=options.openRace;onProfile=options.onProfile;

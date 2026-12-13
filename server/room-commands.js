@@ -1,3 +1,4 @@
+import {riverInput} from './riverbank-match.js';
 import {playRoomEmote} from './match-emotes.js';
 import {readyPlayer,safeInput,event,FOREST_PRESENCE_MS,isCoopAdventure} from './matches.js';
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status})};
@@ -8,7 +9,8 @@ export function applyRoomCommand(room,user,body,now){
  const connection=typeof body.clientId==='string'&&/^[a-f0-9-]{36}$/.test(body.clientId)?body.clientId:null;
  if(body.action!=='leave'&&!connection)fail('Reconnect to the match.');
  if(!['input','ready','claim','event','recover','emote','leave'].includes(body.action))fail('Unknown match action.');
- const reconnecting=(isCoopAdventure(room.game)||room.game==='skyline-chase')&&room.status==='playing'&&body.action==='input'&&now-player.seen>=FOREST_PRESENCE_MS;
+ const river=room.game==='riverbank-fishing';
+ const reconnecting=(isCoopAdventure(room.game)||room.game==='skyline-chase'||river)&&room.status==='playing'&&body.action==='input'&&now-player.seen>=FOREST_PRESENCE_MS;
  if(!player.connection||reconnecting||body.action==='claim'||(body.action==='ready'&&room.status==='waiting')){player.connection=connection;player.seq=-1;player.emoteSeq=0;}
  const controlling=player.connection===connection;
  if(controlling)player.seen=now;
@@ -17,6 +19,9 @@ export function applyRoomCommand(room,user,body,now){
   if((controlling||!connection)&&!['finished','left'].includes(room.status)){
    if(room.game==='fruit-seas'&&room.status==='playing'){
     player.away=true;player.connection=null;player.input={};player.seen=now;room.match.waiting=true;
+   }else if(river){
+    player.away=true;player.connection=null;player.riverAt=0;player.river.cast=null;
+    if(room.players.every(p=>p.away)){room.status='left';room.message='Everyone left the river.';}
    }else if(room.game==='skyline-chase'){
     player.away=true;player.ready=false;player.connection=null;player.input={};player.actions={};
     if(room.players.every(p=>p.away)){room.status='left';room.message='Everyone left the city.';}
@@ -25,6 +30,15 @@ export function applyRoomCommand(room,user,body,now){
   return connection;
  }
  if(!controlling)return connection;
+ if(river){
+  if(room.status!=='playing')return connection;
+  if(body.action==='emote')playRoomEmote(room,player,body,now);
+  if(Number.isSafeInteger(body.seq)&&body.seq>player.seq&&body.input&&typeof body.input==='object'){
+   const pose=riverInput(body.input);
+   if(pose){player.seq=body.seq;player.river=pose;player.riverAt=now;player.away=false;}
+  }
+  return connection;
+ }
  if(body.action==='emote'){playRoomEmote(room,player,body,now);return connection;}
  if(room.game==='fruit-seas'||room.game==='skyline-chase')player.away=false;
  if(Number.isSafeInteger(body.seq)&&body.seq>player.seq&&body.input){player.seq=body.seq;player.input=safeInput(body.input,room.game);}

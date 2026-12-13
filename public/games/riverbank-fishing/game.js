@@ -1,27 +1,32 @@
 import {ZONES,STATIONS,SPECIES,RODS,WEIGHTS,CAPACITY,bankIncome,fishIncome,saleValue,castDistance,canCast,
  startCast,castPhase,landFish,buyRod,buyWeight,lift,sellFish} from './rules.js?v=waters1';
 import {riverWallet} from './save.js?v=waters1';
-import {createScene} from './scene.js?v=waters1';
+import {createScene} from './scene.js?v=riverfriends1';
+import {RIVER_GAME,RIVER_BOUNDS,riverStations} from './shared-river.js?v=riverfriends1';
+import {connectMatch} from '../../multiplayer/client.js?v=riverfriends1';
 import {bindJoystick} from '../bearwatch/touch-controls.js?v=forest1';
 import {createCoinRun} from '../../economy/wallet.js?v=river1';
 
 const $=id=>document.getElementById(id);
-const canvas=$('world'),panel=$('panel'),wallet=riverWallet(),coinRun=createCoinRun('riverbank-fishing');
+const canvas=$('world'),panel=$('panel'),wallet=riverWallet(),coinRun=createCoinRun(RIVER_GAME,{room:null});
 const money=cents=>'$'+(cents/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const player={x:0,z:4.6,heading:Math.PI,moving:false};
 const keys=new Set();
+const {minX,maxX,minZ,maxZ}=RIVER_BOUNDS;
+const roomId=new URLSearchParams(location.search).get('room');
+let stations=STATIONS,seat=-1,receivedAt=0,net=null,publicTanks=[];
 let scene,state=wallet.state,zone=0,cast=null,destination=null,mode=null,pointer=null,busy=false,collecting=false;
 let touch={x:0,z:0},yaw=0,pitch=.1,castNotice=-Infinity,previous=performance.now(),hudAt=0,earnedAt=0;
 let lastPhase='idle',notice='',noticeEnd=0,liftEnd=0,haulEnd=0,landed=0,renderedPanel='',fishKey='',audio;
 let viewing=null,previewModule;
 const portraits=new Map();
-const enabled=()=>!!scene&&!panel.open;
+const enabled=()=>!!scene&&!panel.open&&(!net||net.running);
 const joystick=bindJoystick($('stick'),{enabled,onMove:(x,z)=>{touch={x,z};}});
 const distance=station=>Math.hypot(station.x-player.x,station.z-player.z);
 const near=station=>distance(station)<station.radius;
-const stationById=id=>STATIONS.find(s=>s.id===id);
-const dock=STATIONS[0];
+const stationById=id=>stations.find(s=>s.id===id);
+
 const movementKeys=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'];
 const panelInfo={
  rods:['Rod shop','Better rods improve your chance of catching the selected rarity and trophy fish.'],
@@ -66,7 +71,10 @@ function selectZone(index){
 function syncState(next){
  state=next;
  const key=state.fish.map(f=>f.id).join(',');
- if(fishKey!==key){fishKey=key;scene?.setFish(state.fish);}
+ if(fishKey!==key){
+  fishKey=key;scene?.setFish(state.fish);
+  publicTanks=state.fish.map(({species,trophy})=>({species,trophy}));
+ }
  if(panel.open)renderPanel();
 }
 async function act(command,fromPanel=false){
@@ -91,7 +99,7 @@ function cancelCast(message){
 }
 function go(id,action='open'){
  const station=stationById(id);
- if(!scene||!station||panel.open)return;
+ if(!enabled()||!station)return;
  if(cast)cancelCast('You reeled in your line.');
  if(near(station)){arrive(station,action);return;}
  destination={station,action};
@@ -112,7 +120,7 @@ function openPanel(id){
  renderPanel();panel.showModal();
 }
 function use(){
- const station=STATIONS.find(s=>s.id!=='dock'&&near(s));
+ const station=stations.find(s=>s.id!=='dock'&&near(s));
  if(station)openPanel(station.id);
 }
 function castNow(){
@@ -270,7 +278,7 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.add
 
 function move(dt){
  player.moving=false;
- if(panel.open)return;
+ if(!enabled())return;
  const down=(a,b)=>Number(keys.has(a)||keys.has(b));
  const strafe=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')+touch.x;
  const forward=down('KeyS','ArrowDown')-down('KeyW','ArrowUp')+touch.z;
@@ -288,7 +296,7 @@ function move(dt){
  const length=Math.hypot(x,z);
  if(length<.09)return;
  const scale=destination?Math.min(1,dt*6.9/length):dt*6.9/Math.max(1,length);
- player.x=clamp(player.x+x*scale,-22.8,22.8);player.z=clamp(player.z+z*scale,-2.23,22.2);
+ player.x=clamp(player.x+x*scale,minX,maxX);player.z=clamp(player.z+z*scale,minZ,maxZ);
  player.heading=Math.atan2(x,z);player.moving=true;
 }
 function setText(id,text){if($(id).textContent!==text)$(id).textContent=text;}
@@ -296,6 +304,7 @@ function drawHud(now){
  setText('cash',money(state.coins));setText('range',state.reach+' m');
  setText('count',state.fish.length+' / '+CAPACITY);setText('income','$'+bankIncome(state)+'/min from your fish');
  setText('selected',ZONES[zone].name);
+ const dock=stations[0];
  const atDock=near(dock),castZ=atDock?player.z:dock.z;
  for(const [i,{button,label}] of zoneButtons.entries()){
   const m=castDistance(i,castZ);
@@ -307,9 +316,10 @@ function drawHud(now){
  const label=phase==='bite'?'Reel in!':phase==='waiting'?'Wait for bite':destination?.action==='cast'?'Walking to dock…':'Cast';
  if($('cast').firstChild.textContent!==label+' '){$('cast').firstChild.textContent=label+' ';}
  $('cast').dataset.phase=phase;
+ $('cast').disabled=!!net&&!net.running;
  setText('castDetail',phase==='bite'?'Reel before the bobber comes back up.':phase==='waiting'?'Watch for the bobber to dip.':
   state.fish.length===CAPACITY?'Base full · sell fish to cast again':wide>0?'Need '+wide+' m more range · train at the dumbbells':atDock?'You’re at the dock. Pick a section and cast.':'Cast walks you to the dock.');
- const nearest=STATIONS.find(station=>station.id!=='dock'&&near(station));
+ const nearest=stations.find(station=>station.id!=='dock'&&near(station));
  $('use').hidden=!nearest||!!cast||!!destination;
  if(nearest)setText('use','Open '+nearest.name.toLowerCase()+' · E');
  setText('notice',now<noticeEnd?notice:'');
@@ -331,12 +341,55 @@ function frame(now){
  if(phase==='missed')cancelCast('The fish got away. Try another cast.');
  lastPhase=phase;
  if(haulEnd&&now>=haulEnd){scene.showCatch(null);haulEnd=0;}
- scene.draw({player,cast,phase,yaw,pitch,lifting:now<liftEnd,reeling:now<haulEnd,outfit:state.rod},now,dt);
+ net?.frame(now);
+ const remotes=net?.room?.status==='playing'&&now-receivedAt<6500?{actors:net.room.match.actors,received:receivedAt}:null;
+ scene.draw({player,cast,phase,yaw,pitch,lifting:now<liftEnd,reeling:now<haulEnd,outfit:state.rod,remotes},now,dt);
  if(now-hudAt>105){hudAt=now;drawHud(now);}
  if(now-earnedAt>910){earnedAt=now;void collect();}
 }
+function roomInput(){
+ if(seat<0)return {};
+ const now=performance.now(),phase=castPhase(cast,now);
+ return {...player,rod:state.rod,tanks:publicTanks,lifting:now<liftEnd,reeling:now<haulEnd,
+  cast:phase==='waiting'||phase==='bite'?{zone:cast.zone,x:cast.x,age:now-cast.start,phase}:null};
+}
+function updateRiverRoom(room){
+ receivedAt=performance.now();
+ if(seat<0){
+  seat=room.seat;
+  stations=riverStations(seat,room.players.length);
+  const saved=room.match.actors[seat];
+  Object.assign(player,{x:saved.x,z:saved.z,heading:saved.heading});
+  scene.configureRoom(room.players,seat);scene.setFish(state.fish);
+ }
+ const here=[];
+ for(const actor of room.match.actors){
+  if(actor.id===seat)continue;
+  scene.setFish(actor.tanks.map((fish,id)=>({...fish,id})),actor.id);
+  if(actor.alive)here.push(room.players[actor.id].name);
+ }
+ if(room.controlling){
+  $('riverRoster').hidden=false;
+  setText('riverRoster',here.length?'Fishing with '+here.join(', '):'Waiting for friends at the river…');
+ }else $('riverRoster').hidden=true;
+}
+$('riverFriends').onclick=()=>{
+ if(window.parent===window)location.assign('../../#friends/'+RIVER_GAME);
+ else window.parent.postMessage({type:'archerbox:river-friends'},location.origin);
+};
 try{
  scene=createScene(canvas);
+ if(roomId){
+  net=connectMatch({game:RIVER_GAME,input:roomInput,onRoom:updateRiverRoom,startButton:'riverFriends',
+   mount:$('riverConnection'),resumeOnReload:true,onClosed(data){
+    $('riverRoster').hidden=true;clear();cancelCast(data.message);destination=null;
+   }});
+  if(net){
+   $('riverFriends').hidden=true;$('riverConnection').hidden=false;
+   $('riverConnection').querySelector('b').textContent='Connecting to your friends…';
+  }
+ }
+
  new ResizeObserver(scene.size).observe(canvas);
  coinRun.begin();syncState(wallet.state);drawHud(performance.now());void collect();
  canvas.focus();requestAnimationFrame(frame);

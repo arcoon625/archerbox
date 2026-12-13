@@ -1,6 +1,7 @@
 import * as T from '../../vendor/three.module.js';
 import {buildAvatar} from '../../avatar/models.js?v=gameemotes1';
 import {readSavedLook} from '../../avatar/catalog.js?v=emotes1';
+import {riverStations} from './shared-river.js?v=riverfriends1';
 import {ZONES,SPECIES,RODS,WEIGHTS} from './rules.js?v=waters1';
 import {makeFish} from './fish.js?v=waters1';
 import {RIVER_END,WATER_LEVEL,riverBounds,bankHeight,groundTexture,addRiverBanks,addHills,addSky,makeRunningWater} from './river.js?v=waters1';
@@ -173,16 +174,16 @@ function makeTraining(root,shore){
   }
  }
 }
-function makeBase(root,shore){
+function makeBase(root,shore,{x=0,name='FISH BASE',shared=false,color='#d5f4df'}={}){
  const {wood,woodLight,stone}=shore;
- const base=new T.Group();base.position.set(0,0,15);root.add(base);
+ const base=new T.Group();base.position.set(x,0,15);base.scale.x=shared?.77:1;root.add(base);
  const glass=new T.MeshBasicMaterial({color:0x9ce5d8,transparent:true,opacity:.17,depthWrite:false});
  const water=new T.MeshBasicMaterial({color:0x66b7a9,transparent:true,opacity:.72});
  const light=paint(0xc7ffe7);
  box(base,stone,0,.08,3.7,13.7,.16,8.5).receiveShadow=true;
  box(base,wood,0,3.62,4.1,14,.26,8.3).castShadow=true;
  for(const x of [-6.75,6.75])for(const z of [.15,7.95])box(base,wood,x,1.83,z,.22,3.52,.22);
- board(base,'FISH BASE',0,3.03,-.03,6.2,Math.PI,'#d5f4df');
+ board(base,name,0,3.03,-.03,shared?10:6.2,Math.PI,color);
  const slots=Array.from({length:10},(_,i)=>{
   const x=(i%5-2)*2.33,z=2.2+Math.floor(i/5)*3.15;
   const slot=new T.Group();slot.position.set(x,.22,z);base.add(slot);
@@ -196,10 +197,10 @@ function makeBase(root,shore){
   }
   return slot;
  });
- return slots;
+ return {base,slots,exhibits:new Map(),key:null};
 }
-function makeAngler(root){
- const angler=buildAvatar(readSavedLook());
+function makeAngler(root,look){
+ const angler=buildAvatar(look);
  angler.name='Riverbank angler';root.add(angler);
  const handle=surface(0x967655,.8),shaft=surface(0x73784d,.54,.18),reel=surface(0x41575c,.37,.42);
  const rod=new T.Group();rod.position.set(.014,-.28,.081);angler.userData.elbows[1].add(rod);
@@ -220,24 +221,8 @@ function makeAngler(root){
  });
  return {angler,rod,shaft,tip,weights};
 }
-export function createScene(canvas){
- const renderer=new T.WebGLRenderer({canvas,antialias:true});
- renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.45));
- renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
- renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13;
- const scene=new T.Scene(),camera=new T.PerspectiveCamera(61,1,.09,260);
- scene.background=new T.Color(0xbabfc0);scene.fog=new T.FogExp2(0xc8d4cb,.0086);
- addSky(scene);
- scene.add(new T.HemisphereLight(0xe5fcff,0xa5a073,2.08));
- const sunlight=new T.DirectionalLight(0xffedc7,2.25);sunlight.position.set(-28,53,17);sunlight.castShadow=true;
- Object.assign(sunlight.shadow.camera,{left:-34,right:34,top:38,bottom:-38,far:111});sunlight.shadow.mapSize.set(1024,1024);sunlight.shadow.normalBias=.058;
- scene.add(sunlight);
- const island=new T.Group();scene.add(island);
- const shore=makeShore(island),water=makeRunningWater(island,renderer,scene);
- makeRiverMarkers(island,shore);makeShop(island,shore);makeTraining(island,shore);
- const tanks=makeBase(island,shore),exhibits=new Map();
- const {angler,rod,shaft,tip,weights}=makeAngler(scene);
- const castRoot=new T.Group();scene.add(castRoot);castRoot.visible=false;
+function castDisplay(root){
+ const castRoot=new T.Group();root.add(castRoot);castRoot.visible=false;
  const bobber=new T.Group();castRoot.add(bobber);
  oval(bobber,paint(0xfc7654),0,.095,0,.22,.23,.22);
  oval(bobber,paint(0xffffdf),0,-.08,0,.19,.14,.19);
@@ -248,33 +233,11 @@ export function createScene(canvas){
  lineGeometry.setAttribute('position',linePositions);
  const line=new T.Line(lineGeometry,new T.LineBasicMaterial({color:0xfdf0ce,opacity:.78,transparent:true}));
  line.frustumCulled=false;castRoot.add(line);
- const eye=new T.Vector3(),look=new T.Vector3(),nextEye=new T.Vector3(),nextLook=new T.Vector3(),tipPos=new T.Vector3();
- let initialized=false,haul=null;
- renderer.shadowMap.needsUpdate=true;
- function setFish(entries){
-  const ids=new Set(entries.map(e=>e.id));
-  for(const [id,fish] of exhibits)if(!ids.has(id)){
-   exhibits.delete(id);fish.dispose();
-  }
-  entries.forEach((entry,i)=>{
-   let view=exhibits.get(entry.id);
-   if(!view){view=makeFish(SPECIES[entry.species],entry.trophy?.65:.56);exhibits.set(entry.id,view);}
-   if(view.root.parent!==tanks[i])tanks[i].add(view.root);
-  });
- }
- function showCatch(entry){
-  haul?.dispose();
-  if(!entry){haul=null;return;}
-  haul=makeFish(SPECIES[entry.species],entry.trophy?.65:.52);haul.root.name='Landed fish';
-  haul.root.position.set(0,-.615,.63);angler.userData.elbows[1].add(haul.root);
- }
- function size(){
-  const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);
-  camera.aspect=w/h;camera.updateProjectionMatrix();water.resize(w,h);
- }
- function draw({player,cast,phase,yaw,pitch,lifting,reeling,outfit},now,dt){
-  const time=now/1000;
-
+ return {castRoot,bobber,ripple,linePositions,tipPos:new T.Vector3()};
+}
+function drawAngler(visual,player,cast,phase,lifting,reeling,outfit,now){
+ const {angler,rod,shaft,tip,weights,castRoot,bobber,ripple,linePositions,tipPos}=visual;
+ const time=now/1000;
   const onPier=Math.abs(player.x)<3.5&&player.z>=-2.15&&player.z<=3.3;
   angler.position.set(player.x,onPier?.171:0,player.z);angler.rotation.y=player.heading;
   angler.userData.animate(time,player.moving);
@@ -290,12 +253,6 @@ export function createScene(canvas){
    angler.userData.elbows[1].rotation.x=cast?-.51+Math.sin(time*6)*.06:reeling?-.43:-.16;
    angler.userData.elbows[0].rotation.x=0;
   }
-  for(const [id,fish] of exhibits){
-   fish.root.position.set(Math.sin(time*.76+id)*.34,.48+Math.sin(time*1.8+id)*.08,Math.cos(time*.9+id)*.23);
-   fish.root.rotation.y=Math.sin(time*.76+id+1.55)*1.44;
-   fish.swim(time+id);
-  }
-  if(haul){haul.root.rotation.z=.14*Math.sin(time*10);haul.swim(time*1.6,1.2);}
   castRoot.visible=!!cast;
   if(cast){
    tip.getWorldPosition(tipPos);
@@ -314,16 +271,118 @@ export function createScene(canvas){
    }
    linePositions.needsUpdate=true;
   }
+}
+export function createScene(canvas){
+ const renderer=new T.WebGLRenderer({canvas,antialias:true});
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.45));
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
+ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13;
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(61,1,.09,260);
+ scene.background=new T.Color(0xbabfc0);scene.fog=new T.FogExp2(0xc8d4cb,.0086);
+ addSky(scene);
+ scene.add(new T.HemisphereLight(0xe5fcff,0xa5a073,2.08));
+ const sunlight=new T.DirectionalLight(0xffedc7,2.25);sunlight.position.set(-28,53,17);sunlight.castShadow=true;
+ Object.assign(sunlight.shadow.camera,{left:-34,right:34,top:38,bottom:-38,far:111});sunlight.shadow.mapSize.set(1024,1024);sunlight.shadow.normalBias=.058;
+ scene.add(sunlight);
+ const island=new T.Group();scene.add(island);
+ const shore=makeShore(island),water=makeRunningWater(island,renderer,scene);
+ makeRiverMarkers(island,shore);makeShop(island,shore);makeTraining(island,shore);
+ const solo=makeBase(island,shore),bases=new Map([[-1,solo]]),friends=new Map();
+ let ownSeat=-1;
+ const local=makeAngler(scene,readSavedLook());
+ Object.assign(local,castDisplay(scene));
+ const {angler}=local;
+ const eye=new T.Vector3(),look=new T.Vector3(),nextEye=new T.Vector3(),nextLook=new T.Vector3(),projected=new T.Vector3();
+ let initialized=false,haul=null;
+ renderer.shadowMap.needsUpdate=true;
+ function setFish(entries,seat=ownSeat){
+  const habitat=bases.get(seat);
+  const key=entries.map(e=>e.id+'/'+e.species+'/'+Number(e.trophy)).join(',');
+  if(!habitat||key===habitat.key)return;
+  habitat.key=key;
+  const {exhibits,slots}=habitat;
+  const fishById=new Map(entries.map(e=>[e.id,e]));
+  for(const [id,view] of exhibits){
+   const fish=fishById.get(id);
+   if(!fish||fish.species!==view.species||fish.trophy!==view.trophy){
+    exhibits.delete(id);view.dispose();
+   }
+  }
+  entries.forEach((entry,i)=>{
+   let view=exhibits.get(entry.id);
+   if(!view){
+    view=makeFish(SPECIES[entry.species],entry.trophy?.65:.56);
+    view.species=entry.species;view.trophy=entry.trophy;exhibits.set(entry.id,view);
+   }
+   if(view.root.parent!==slots[i])slots[i].add(view.root);
+  });
+ }
+ function configureRoom(players,seat){
+  ownSeat=seat;solo.base.visible=false;bases.delete(-1);
+  for(const fish of solo.exhibits.values())fish.dispose();
+  solo.exhibits.clear();
+  for(const player of players){
+   const [,,,station]=riverStations(player.seat,players.length);
+   bases.set(player.seat,makeBase(island,shore,{
+    x:station.x,name:player.you?'YOUR FISH BASE':player.name+'’s FISH BASE',shared:true,color:player.you?'#ffdb9e':'#d5f4df'
+   }));
+   if(player.you)continue;
+   const visual=makeAngler(scene,player.config?.look);
+   visual.angler.visible=false;
+   const label=document.createElement('span');
+   label.className='anglerName';label.textContent=player.name;label.hidden=true;
+   document.getElementById('anglerNames').append(label);
+   friends.set(player.seat,{...visual,...castDisplay(scene),label});
+  }
+  renderer.shadowMap.needsUpdate=true;
+ }
+ function showCatch(entry){
+  haul?.dispose();
+  if(!entry){haul=null;return;}
+  haul=makeFish(SPECIES[entry.species],entry.trophy?.65:.52);haul.root.name='Landed fish';
+  haul.root.position.set(0,-.615,.63);angler.userData.elbows[1].add(haul.root);
+ }
+ function size(){
+  const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);
+  camera.aspect=w/h;camera.updateProjectionMatrix();water.resize(w,h);
+ }
+ function draw({player,cast,phase,yaw,pitch,lifting,reeling,outfit,remotes},now,dt){
+  const time=now/1000;
+
+  drawAngler(local,player,cast,phase,lifting,reeling,outfit,now);
+  for(const [id,visual] of friends){
+   const actor=remotes?.actors[id],active=actor?.alive;
+   visual.angler.visible=!!active;
+   visual.castRoot.visible=false;
+   visual.label.hidden=!active;
+   if(!active)continue;
+   const line=actor.cast?{...actor.cast,z:ZONES[actor.cast.zone].center,start:remotes.received-actor.cast.age}:null;
+   drawAngler(visual,actor,line,line?.phase,actor.lifting,actor.reeling,actor.rod,now);
+  }
+  for(const {exhibits} of bases.values())for(const [id,fish] of exhibits){
+   fish.root.position.set(Math.sin(time*.76+id)*.34,.48+Math.sin(time*1.8+id)*.08,Math.cos(time*.9+id)*.23);
+   fish.root.rotation.y=Math.sin(time*.76+id+1.55)*1.44;
+   fish.swim(time+id);
+  }
+  if(haul){haul.root.rotation.z=.14*Math.sin(time*10);haul.swim(time*1.6,1.2);}
   const distance=camera.aspect<.8?10.9:9.4;
   nextEye.set(player.x+Math.sin(yaw)*distance,4.24+pitch*3.7,player.z+Math.cos(yaw)*distance);
   nextLook.set(player.x-Math.sin(yaw)*11,.64-pitch*5.2,player.z-Math.cos(yaw)*11);
   if(!initialized){eye.copy(nextEye);look.copy(nextLook);initialized=true;}
   const blend=1-Math.exp(-Math.max(.014,dt)*9);
   eye.lerp(nextEye,blend);look.lerp(nextLook,blend);
-  camera.position.copy(eye);camera.lookAt(look);
+  camera.position.copy(eye);camera.lookAt(look);camera.updateMatrixWorld();
+  for(const {angler,label} of friends.values()){
+   if(!angler.visible)continue;
+   projected.copy(angler.position);projected.y+=2.8;projected.project(camera);
+   label.hidden=projected.z< -1||projected.z>1||Math.abs(projected.x)>1||Math.abs(projected.y)>1;
+   if(!label.hidden){
+    label.style.left=((projected.x+1)*50)+'%';label.style.top=((1-projected.y)*50)+'%';
+   }
+  }
   water.update(camera,time);
   renderer.render(scene,camera);
  }
  size();
- return {draw,size,setFish,showCatch};
+ return {draw,size,setFish,showCatch,configureRoom};
 }

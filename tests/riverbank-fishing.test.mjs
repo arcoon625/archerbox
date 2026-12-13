@@ -6,6 +6,11 @@ import {riverWallet} from '../public/games/riverbank-fishing/save.js';
 import {makeFish} from '../public/games/riverbank-fishing/fish.js';
 import {riverBounds,RIVER_END} from '../public/games/riverbank-fishing/river.js';
 
+import {RIVER_GAME,RIVER_BOUNDS,riverStations} from '../public/games/riverbank-fishing/shared-river.js';
+import {RIVER_IDLE_MS} from '../server/riverbank-match.js';
+import {makeRoom,publicRoom,tickRoom} from '../server/matches.js';
+import {applyRoomCommand} from '../server/room-commands.js';
+
 test('the map extends past Legendary with the shop, training yard and base in place',()=>{
  const [dock,rods,training,base]=STATIONS;
  assert.equal(dock.x,0);
@@ -132,4 +137,48 @@ test('two open games share a single balance and cannot get an eleventh tank slot
  const [paid,duplicate]=await Promise.all([a.update(state=>buyWeight(state,0)),b.update(state=>buyWeight(state,0))]);
  assert(paid.result.ok);assert(!duplicate.result.ok);assert.equal(b.state.fish.length,10);assert.equal(b.state.weight,0);
  assert(b.state.coins>=100&&b.state.coins<3900);
+});
+
+test('four friends get their own docks and bases, and only their public fishing activity is shared',()=>{
+ const now=Date.now(),profiles=['Archer','Rin','Tess','Nova'].map((name,i)=>({id:'private-'+i,name,color:'#c0f16b'}));
+ const room=makeRoom('river',profiles[0],profiles[1],0,now,RIVER_GAME,'coop',profiles.slice(2));
+ const tabs=profiles.map(()=>crypto.randomUUID());
+ const send=(seat,action,input,seq=1,at=now)=>applyRoomCommand(room,profiles[seat].id,{action,clientId:tabs[seat],input,seq},at);
+ assert.equal(room.status,'playing');
+ const stations=profiles.map((_,seat)=>riverStations(seat,profiles.length));
+ assert.equal(new Set(stations.map(s=>s[0].x)).size,4);
+ assert.equal(new Set(stations.map(s=>s[3].x)).size,4);
+ for(const [i,places] of stations.entries())send(i,'input',{x:places[0].x,z:4.6,heading:0});
+ send(1,'input',{x:1,z:-90,heading:2,rod:3,coins:9900,reach:150,moving:true,
+  cast:{zone:1,x:1,age:700,phase:'bite',fish:{id:77}},
+  tanks:[{id:30,species:0,trophy:true,price:600},null,{species:-1},...Array(15).fill({species:1})]},2);
+ send(1,'input',{x:-1,z:8,heading:0},1);
+
+ const view=publicRoom(room,profiles[0].id,tabs[0]),guest=view.match.actors[1];
+ assert.equal(view.seat,0);
+ assert.deepEqual(view.players.map(p=>p.name),profiles.map(p=>p.name));
+ assert.deepEqual(view.match.actors.map(a=>a.alive),[true,true,true,true]);
+ assert.equal(guest.z,RIVER_BOUNDS.minZ);
+ assert.equal(guest.x,1);
+ assert.deepEqual(guest.tanks[0],{species:0,trophy:true});
+ assert.equal(guest.tanks.length,8);
+ assert.equal(guest.cast.zone,1);
+ assert.equal(guest.cast.phase,'bite');
+ assert.equal(guest.cast.fish,undefined);
+ assert.equal(guest.coins,undefined);
+ assert.equal(guest.reach,undefined);
+ assert(!JSON.stringify(view).includes('private-'));
+ for(const seat of [0,2,3])assert.deepEqual(view.match.actors[seat].tanks,[]);
+ assert.throws(()=>applyRoomCommand(room,'outsider',{action:'input'},now),{status:403});
+
+ send(1,'leave');
+ const left=publicRoom(room,profiles[0].id,tabs[0]);
+ assert.equal(left.status,'playing');
+ assert.equal(left.match.actors[1].alive,false);
+ assert.equal(left.match.actors[1].cast,null);
+ assert.deepEqual(left.match.actors[1].tanks,guest.tanks,'leaving preserves the public display');
+ send(1,'input',{x:1,z:3,heading:0},3);
+ assert.equal(publicRoom(room,profiles[0].id,tabs[0]).match.actors[1].alive,true);
+ tickRoom(room,now+RIVER_IDLE_MS+1);
+ assert.equal(room.status,'left');
 });
