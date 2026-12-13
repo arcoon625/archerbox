@@ -5,7 +5,7 @@
  <meta name="viewport" content="width=device-width,initial-scale=1">
  <meta name="theme-color" content="#1c352d">
  <title>Riverbank Fishing · Archerbox</title>
- <link rel="stylesheet" href="./style.css?v=riverfriends1">
+ <link rel="stylesheet" href="./style.css?v=fishtrade1">
  <link rel="stylesheet" href="../touch-joystick.css?v=sticksize1">
 </head>
 <body>
@@ -25,6 +25,7 @@
    <button type="button" data-station="base"><span aria-hidden="true">↓</span>My base</button>
    <button type="button" data-station="rods">Rod shop<span aria-hidden="true">→</span></button>
    <button type="button" id="riverFriends">Play with friends</button>
+   <button type="button" id="tradeButton" hidden>Trade fish</button>
   </nav>
   <p id="riverRoster" hidden></p>
   <aside id="riverConnection" hidden></aside>
@@ -46,8 +47,24 @@
   <div id="list"></div>
   <p id="panelFeedback" role="status"></p>
  </dialog>
- <p id="error" role="alert" hidden>Riverbank Fishing needs a browser with 3D graphics enabled.</p>
+ <dialog id="tradePanel" aria-labelledby="tradeTitle" aria-describedby="tradeNote">
+  <header><div><h2 id="tradeTitle">Trade fish</h2><p id="tradeNote"></p></div><button type="button" id="tradeClose" aria-label="Close trade">×</button></header>
+  <dl id="tradeOfferDetails" hidden>
+   <div><dt id="tradeOfferLabels"></dt><dd id="tradeFishOut"></dd></div>
+   <div><dt id="tradeAnswerLabels"></dt><dd id="tradeFishBack"></dd></div>
+  </dl>
+  <form id="tradeForm" hidden>
+   <label id="tradeFriendField">Friend<select id="tradeFriend"></select></label>
+   <label>Your fish<select id="tradeFish"></select></label>
+  </form>
+  <div class="tradeActions">
+   <button id="tradeAction" class="primary" type="button" hidden>Send offer</button>
+   <button id="tradeCancel" type="button" hidden>Cancel trade</button>
+  </div>
+  <p id="tradeFeedback" role="status"></p>
+ </dialog>
+ <p id="error role="alert" hidden>Riverbank Fishing needs a browser with 3D graphics enabled.</p>
  <script type="module" src="../../bridge.js"></script>
- <script type="module" src="./game.js?v=riverfriends1"></script>
+ <script type="module" src="./game.js?v=fishtrade1"></script>
 </body>
 </html>

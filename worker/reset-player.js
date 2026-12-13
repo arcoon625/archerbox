@@ -1,3 +1,4 @@
+import {clearPlayerTrades} from '../server/river-trades.js';
 import {roomForPlayer} from '../server/group-party.js';
 
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status})};
@@ -54,7 +55,7 @@ async function leaveLeagues(db,publicId,username){
 export async function resetPlayer(db,user,rooms){
   const profile=await db.prepare('SELECT name FROM social_profiles WHERE id=?').bind(user).first();
   if(!profile)return true;
-  await db.batch([db.prepare('UPDATE browser_sessions SET resetting=1 WHERE user_id=?').bind(user),db.prepare('DELETE FROM social_invites WHERE sender=? OR recipient=?').bind(user,user),db.prepare('DELETE FROM social_friends WHERE a=? OR b=?').bind(user,user)]);
+  await db.batch([db.prepare('UPDATE browser_sessions SET resetting=1 WHERE user_id=?').bind(user),db.prepare('DELETE FROM social_invites WHERE sender=? OR recipient=?').bind(user,user),db.prepare('DELETE FROM social_friends WHERE a=? OR b=?').bind(user,user),...clearPlayerTrades(db,user)]);
   const fantasy=await db.prepare('SELECT public_id FROM fantasy_players WHERE user_id=?').bind(user).first();
   const matches=(await db.prepare(`SELECT id FROM social_rooms WHERE ${roomForPlayer} LIMIT 12`).bind(user,user,user).all()).results;
   if(rooms)for(let offset=0;offset<matches.length;offset+=4){

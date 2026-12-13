@@ -1,4 +1,5 @@
-export const SAVE_KEY='archerbox-riverbank-v1';
+export const LEGACY_SAVE_KEY='archerbox-riverbank-v1';
+export const SAVE_KEY='archerbox-riverbank-v2';
 export const CAPACITY=10;
 export const ZONES=[
  {name:'Common',center:-9,start:-3,end:-14,color:'#88cfab'},
@@ -77,7 +78,10 @@ export function restoreSave(raw,now=Date.now()){
   if(!Number.isSafeInteger(entry?.id)||entry.id<1||entry.id>1000000000||!Number.isInteger(entry.species)||!SPECIES[entry.species]||ids.has(entry.id))return false;
   ids.add(entry.id);return true;
  }).slice(0,CAPACITY).map(entry=>({id:entry.id,species:entry.species,trophy:entry.trophy===true}));
- return {version:1,coins:integer(raw.coins,0,LIMIT_CENTS),rod:integer(raw.rod,0,RODS.length-1),weight,
+ const hold=raw.tradeHold;
+ const savedHold=typeof hold?.id==='string'&&/^[a-f0-9-]{36}$/.test(hold.id)&&fish.some(entry=>entry.id===hold.fishId)&&['sender','recipient'].includes(hold.role)
+  ?{tradeHold:{id:hold.id,fishId:hold.fishId,role:hold.role}}:{};
+ return {version:1,...savedHold,coins:integer(raw.coins,0,LIMIT_CENTS),rod:integer(raw.rod,0,RODS.length-1),weight,
   reach:integer(raw.reach,14,weight<0?14:WEIGHTS[weight].limit),fish,catches:integer(raw.catches,0,1000000),
   serial:Math.max(0,integer(raw.serial,0,1000000000),...fish.map(f=>f.id)),
   lastIncome:integer(raw.lastIncome,0,now,now),incomeCarry:integer(raw.incomeCarry,0,msPerMinute-1),
@@ -145,6 +149,7 @@ export function landFish(state,fish){
  return {ok:true,entry,message:(entry.trophy?'Trophy ':'')+species.name+' went into your base!'};
 }
 export function sellFish(state,id){
+ if(state.tradeHold?.fishId===id)return reject('This fish is saved for a trade.');
  const index=state.fish.findIndex(fish=>fish.id===id);
  if(index===-1)return reject('That fish has already been sold.');
  const [fish]=state.fish.splice(index,1),amount=saleValue(fish);

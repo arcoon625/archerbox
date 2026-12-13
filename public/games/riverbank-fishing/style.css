@@ -108,3 +108,21 @@ dialog header p{margin:2px 0 8px;color:var(--muted);font-size:13px}
  #riverRoster{top:87px;left:8px}
  #riverConnection{top:91px;right:8px}
 }
+#tradeButton.tradeAttention{background:var(--main);color:#302b1b}
+#tradeClose{flex:0 0 35px;width:35px;height:35px;font-size:17px}
+#tradeForm{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#tradeForm label{display:grid;gap:4px;min-width:0;color:var(--bright);font-size:12px}
+#tradeForm select{width:100%;min-height:36px;padding:4px 6px;border:1px solid var(--border);border-radius:7px;background:#29443a;color:var(--paper);font:inherit}
+#tradeOfferDetails{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:3px 0 12px}
+#tradeOfferDetails div{padding:8px;background:#29443a;border:1px solid var(--border);border-radius:7px}
+#tradeOfferDetails dt{font-size:11px;color:var(--bright)}
+#tradeOfferDetails dd{margin:3px 0 0;font-size:14px;font-weight:750}
+.tradeActions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#tradeCancel{padding:7px 11px}
+#tradeFeedback{margin:8px 0 0;color:var(--main);font-size:13px}
+#tradeFeedback:empty{display:none}
+@media(max-width:380px){
+ .stations{gap:3px}
+ .stations button{padding-inline:5px}
+ #tradeForm{grid-template-columns:1fr}
+}

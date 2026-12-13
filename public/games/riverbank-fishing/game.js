@@ -1,6 +1,7 @@
 import {ZONES,STATIONS,SPECIES,RODS,WEIGHTS,CAPACITY,bankIncome,fishIncome,saleValue,castDistance,canCast,
- startCast,castPhase,landFish,buyRod,buyWeight,lift,sellFish} from './rules.js?v=waters1';
-import {riverWallet} from './save.js?v=waters1';
+ startCast,castPhase,landFish,buyRod,buyWeight,lift,sellFish} from './rules.js?v=fishtrade1';
+import {riverWallet} from './save.js?v=fishtrade1';
+import {createTradePanel} from './trade-panel.js?v=fishtrade1';
 import {createScene} from './scene.js?v=riverfriends1';
 import {RIVER_GAME,RIVER_BOUNDS,riverStations} from './shared-river.js?v=riverfriends1';
 import {connectMatch} from '../../multiplayer/client.js?v=riverfriends1';
@@ -21,13 +22,16 @@ let touch={x:0,z:0},yaw=0,pitch=.1,castNotice=-Infinity,previous=performance.now
 let lastPhase='idle',notice='',noticeEnd=0,liftEnd=0,haulEnd=0,landed=0,renderedPanel='',fishKey='',audio;
 let viewing=null,previewModule;
 const portraits=new Map();
-const enabled=()=>!!scene&&!panel.open&&(!net||net.running);
+const enabled=()=>!!scene&&!panel.open&&!trading.open&&(!net||net.running);
 const joystick=bindJoystick($('stick'),{enabled,onMove:(x,z)=>{touch={x,z};}});
 const distance=station=>Math.hypot(station.x-player.x,station.z-player.z);
 const near=station=>distance(station)<station.radius;
 const stationById=id=>stations.find(s=>s.id===id);
 
 const movementKeys=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'];
+const trading=createTradePanel({wallet,syncState,announce:say,room:roomId,canStart:()=>!!net?.running,
+ onOpen(){destination=null;clear();if(cast)cancelCast('You reeled in your line.');}
+});
 const panelInfo={
  rods:['Rod shop','Better rods improve your chance of catching the selected rarity and trophy fish.'],
  training:['Dumbbells','Buy a set and lift it to increase your casting range.'],
@@ -76,6 +80,7 @@ function syncState(next){
   publicTanks=state.fish.map(({species,trophy})=>({species,trophy}));
  }
  if(panel.open)renderPanel();
+ trading.render();
 }
 async function act(command,fromPanel=false){
  if(busy)return null;
@@ -175,7 +180,7 @@ function renderPanel(){
  if(mode==='help')$('panelStats').textContent='';
  const index=mode==='rods'?state.rod+1:mode==='training'?state.weight+1:null;
  const next=mode==='rods'?RODS[index]:mode==='training'?WEIGHTS[index]:null;
- const key=[mode,viewing,state.rod,state.weight,state.reach,state.fish.map(f=>f.id).join(','),busy,next?state.coins>=next.price*100:false].join('/');
+ const key=[mode,viewing,state.rod,state.weight,state.reach,state.fish.map(f=>f.id).join(','),state.tradeHold?.fishId,busy,next?state.coins>=next.price*100:false].join('/');
  if(key===renderedPanel)return;
  renderedPanel=key;
  const list=$('list');list.replaceChildren();
@@ -202,9 +207,10 @@ function renderPanel(){
    const species=SPECIES[fish.species],rarity=ZONES[species.tier];
    const row=buildRow((fish.trophy?'Trophy ':'')+species.name,rarity.name+' · Earns $'+fishIncome(fish)+'/min',
     'sell/'+fish.id,'Sell $'+saleValue(fish),rarity.color);
+   const held=state.tradeHold?.fishId===fish.id;
    const sell=row.querySelector('button'),actions=document.createElement('div'),view=document.createElement('button');
    actions.className='fishActions';view.type='button';view.dataset.action='view/'+fish.id;
-   view.textContent='View';view.setAttribute('aria-label','View '+species.name);sell.disabled=busy;
+   view.textContent='View';view.setAttribute('aria-label','View '+species.name);sell.disabled=busy||held;if(held)sell.textContent='In trade';
    actions.append(view,sell);row.append(actions);list.append(row);
   }
  }else{
@@ -391,7 +397,10 @@ try{
  }
 
  new ResizeObserver(scene.size).observe(canvas);
- coinRun.begin();syncState(wallet.state);drawHud(performance.now());void collect();
+ coinRun.begin();syncState(wallet.state);drawHud(performance.now());
+ void collect().then(trading.refresh);
+ setInterval(trading.refresh,2000);
+ $('tradePanel').addEventListener('close',()=>canvas.focus());
  canvas.focus();requestAnimationFrame(frame);
 }catch(error){
  console.error(error);$('error').hidden=false;$('cast').disabled=true;

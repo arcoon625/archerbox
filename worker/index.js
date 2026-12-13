@@ -2,6 +2,7 @@ import {resetPlayer,resetConfirmation} from './reset-player.js';
 import {privateResponse,savedPlayer,registrationBody,gateDocument} from './onboarding.js';
 import {handleSocial} from '../server/social.js';
 import {handleFantasy} from '../server/fantasy.js';
+import {handleRiverTrade} from '../server/river-trades.js';
 import {handleCharts} from '../server/charts.js';
 export {MatchRoom} from './match-room.js';
 
@@ -44,7 +45,8 @@ export default {
     if (!env.DB) return json({error:'The online database is not connected yet.'},503);
     const handler = url.pathname.startsWith('/api/social/') ? handleSocial
       : url.pathname.startsWith('/api/fantasy/') ? handleFantasy
-      : url.pathname.startsWith('/api/charts/') ? handleCharts : null;
+      : url.pathname.startsWith('/api/charts/') ? handleCharts
+      : url.pathname==='/api/river-trade' ? handleRiverTrade : null;
     if (!handler && !['/api/session','/api/session/reset'].includes(url.pathname)) return json({error:'Unknown API route.'},404);
     try {
       // Only an explicit username submission may create a new browser profile.
