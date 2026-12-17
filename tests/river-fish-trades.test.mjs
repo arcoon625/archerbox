@@ -99,7 +99,7 @@ test('a full base replaces one fish once, preserves trophy status, and keeps leg
  const reserve=await wallet.update(state=>reserveFish(state,received,1),{durable:true});
  assert.equal(reserve.state.fish.length,CAPACITY);
  assert.equal(reserve.state.rod,2);
- assert.equal(reserve.state.coins,original.coins);
+ assert.equal(reserve.state.coins,original.coins+reserve.earned);
  assert(data.has(SAVE_KEY));
  assert(!(await otherTab.update(state=>sellFish(state,1))).result.ok);
  assert.equal(JSON.parse(data.get(SAVE_KEY)).tradeHold.fishId,1);

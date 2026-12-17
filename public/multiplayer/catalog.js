@@ -7,7 +7,7 @@ export const FRIEND_GAMES=[
  {id:RIVER_GAME,name:'Riverbank Fishing',arenas:['Riverbank'],detail:'2–4 players · Fish together with your own base and upgrades',groupSize:RIVER_PLAYERS},
  {id:'skyline-chase',name:'Skyline Chase',arenas:DISTRICTS.map(d=>d.name),detail:'2–4 friends · CPUs fill the city · 14 players total',groupSize:4},
  {id:'breakaway-tag',name:'Breakaway Tag',arenas:['Training Field'],detail:'2 friends + 17 CPUs · Shared walkable lobby'},
- {id:'hide-and-seek',name:'Hide and Seek',arenas:['After-school Hideout','Maplewood Mansion','Sunset City Park'],detail:'1 friend seeks, 1 hides + 4 CPU hiders'},
+ {id:'hide-and-seek',name:'Hide and Seek',arenas:['After-school Hideout','Maplewood Mansion','Sunset City Park','Oakwood House'],detail:'1 friend seeks, 1 hides + 4 CPU hiders'},
  {id:'shark-racing',name:'Shark Racing',arenas:['Coral Cove','Shipwreck Run','Glow Trench'],detail:'2 friends + 4 CPU sharks'},
  {id:'color-rush',name:'Color Rush',arenas:['Prism Plaza','Neon Night','Skyline Deck'],detail:'2 friends + 6 CPU rivals'},
  {id:'touchdown-rush',name:'NFL Football 27',arenas:['Sunday Field','Friday Lights','Harbor Stadium'],detail:'Opposing teams · 11v11 · CPU teammates'},

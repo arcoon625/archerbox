@@ -1,4 +1,5 @@
 import * as THREE from '../../vendor/three.module.js';
+import {makeHouse} from './house-scene.js?v=house1';
 const material=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 function box(root,w,h,d,x,y,z,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;root.add(m);return m}
 function cylinder(root,r1,r2,h,x,y,z,mat,n=16){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,n),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;root.add(m);return m}
@@ -36,7 +37,7 @@ export function makeAvatar(color='#efa451',seeker=false){
   }};
  return g;
 }
-export function makeWorld(map){const root=new THREE.Group(),walls=[],spotModels=[];const grass=material('#d6dbc7');grass.map=texture('grass');box(root,120,.18,120,0,-.12,0,grass);const stone=material('#d0ccbd'),wood=material('#f7e6cb');wood.map=texture('wood');const tile=material('#e4e1cd');tile.map=texture('tile');if(map.id!=='park'){box(root,map.id==='school'?26:32,.13,28,map.id==='school'?-5:0,.02,0,map.id==='school'?tile:wood);box(root,4,.03,12,0,.02,17,stone)}else{box(root,5,.03,42,0,.02,0,stone);box(root,40,.03,3,0,.024,8,stone)}
+export function makeWorld(map){if(map.stairs)return makeHouse(map);const root=new THREE.Group(),walls=[],spotModels=[];const grass=material('#d6dbc7');grass.map=texture('grass');box(root,120,.18,120,0,-.12,0,grass);const stone=material('#d0ccbd'),wood=material('#f7e6cb');wood.map=texture('wood');const tile=material('#e4e1cd');tile.map=texture('tile');if(map.id!=='park'){box(root,map.id==='school'?26:32,.13,28,map.id==='school'?-5:0,.02,0,map.id==='school'?tile:wood);box(root,4,.03,12,0,.02,17,stone)}else{box(root,5,.03,42,0,.02,0,stone);box(root,40,.03,3,0,.024,8,stone)}
  const mats={wood:material('#85694e'),edge:material('#e9ddbc'),metal:material('#516e79',.45,.45),green:material('#397a50'),white:material('#e9e5d9'),dark:material('#303c40'),blue:material('#719fb2'),red:material('#bb795d'),leaf:material('#458357'),seat:material('#729383')};
  for(const o of map.obstacles){if(o.kind==='hidespot')continue;const group=new THREE.Group();group.position.set(o.x,0,o.z);root.add(group);if(o.kind==='wall'){const mat=material(map.wall);const m=box(group,o.w,o.h,o.d,0,o.h/2,0,mat);walls.push({mesh:m,rect:o});box(group,o.w+.05,.14,o.d+.05,0,.13,0,mats.wood);box(group,o.w+.05,.13,o.d+.05,0,o.h,0,mats.edge);
  if(o.w>7){for(let x=-o.w/2+2;x<o.w/2-1;x+=4){box(group,1.65,1.05,.035,x,2.2,o.d/2+.02,mats.blue);box(group,1.78,.09,.06,x,1.64,o.d/2+.025,mats.white);box(group,.07,1.15,.065,x,2.2,o.d/2+.035,mats.white)}}
