@@ -16,7 +16,7 @@ export const GAMES=[
   controls:[['WASD / ARROWS','Move'],['DRAG','Look around'],['SPACE','Jump or wall-run'],['SHIFT','Sprint'],['Q / C','Dash / slide'],['E','Ride a nearby zipline'],['T / F','Tag / pulse as a hunter'],['TOUCH JOYSTICK','Move on a phone or tablet']],
   label:'Solo or with friends',emoji:'↗'},
  {id:'breakaway-tag',name:'Breakaway Tag',category:'Party',format:'3D',accent:'#d3fc86',
-  image:'assets/breakaway-tag-gameplay.jpg',imageAlt:'Runners and taggers crossing the turf in Breakaway Tag',
+  image:'assets/breakaway-tag-crowd.jpg',imageAlt:'Fans fill both grandstands as runners and taggers cross the turf in Breakaway Tag',
   tag:'OUTRUN THE TAGGERS',summary:'Seventeen runners, two taggers, and one field to cross. Go first as Hero or run with the pack.',
   description:'Choose the lead tagger, including yourself. Each round the lead calls a runner, who can pick Hero to cross alone before everyone else or Chicken to run with the whole group. Chain spin jukes and bring a shop ability from the Training Lobby. If you get tagged or run out of time in the group crossing, switch to the tagging team. The last runner to cross safely wins. Play solo with 18 CPUs or invite a friend into the same lobby and match with 17 CPUs.',
   features:['17 runners','Two starting taggers','Hero or Chicken','15 shop abilities','Unlockable chests'],
