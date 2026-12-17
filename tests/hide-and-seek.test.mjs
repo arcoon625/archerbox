@@ -18,8 +18,13 @@ const caught=createGame({role:'hider',seed:132}),spot=caught.map.spots.find(s=>!
 
 
 const house=MAPS.find(map=>map.id==='house');
-assert.equal(house.spots.length,22);
-assert.equal(new Set(house.spots.map(spot=>spot.id)).size,22);
+assert.equal(house.spots.length,32);
+assert.equal(new Set(house.spots.map(spot=>spot.id)).size,32);
+const newHouseSpots=house.spots.slice(22);
+for(const room of house.rooms){
+ assert(newHouseSpots.some(spot=>spot.floor===room.floor&&
+  Math.abs(spot.x-room.x)<room.w/2&&Math.abs(spot.z-room.z)<room.d/2),room.label+' has a new hiding place');
+}
 for(const spot of house.spots){
  assert(free(house,spot.x,spot.z,.34,spot.floor),spot.label+' is walkable');
  const actor={...house.spawn};
@@ -56,4 +61,4 @@ for(let frame=0;frame<1200&&!player.found;frame++){
 }
 assert(usedStairs,'The seeker climbs the stairs to a hiding spot');
 assert(player.found,'The seeker searches an upstairs hiding spot');
-console.log('Oakwood House has 22 usable hiding places, working stairs in both directions, and floor-aware CPU searches.');
+console.log('Oakwood House has 32 usable hiding places, working stairs in both directions, and floor-aware CPU searches.');

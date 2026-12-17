@@ -1,5 +1,5 @@
-import {MAPS,mapById} from './maps.js?v=house1';
-import {floorOf,STAIR_FLOOR} from './house-plan.js?v=house1';
+import {MAPS,mapById} from './maps.js?v=house2';
+import {floorOf,STAIR_FLOOR} from './house-plan.js?v=house2';
 export {MAPS};
 export const NAMES=['VOLT','NOVA','ECHO','BLAZE','AXEL'];
 export const RADIUS=.34,ROUND_TIME=100;

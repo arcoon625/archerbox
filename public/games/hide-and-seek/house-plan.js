@@ -121,8 +121,39 @@ prop(1,'boxes',10.26,-12.79,2.44,1.52,1.91);
 prop(1,'sideboard',6.37,-12.72,2.27,1.18,1.47);
 hide(1,10.27,-11.49,'Behind the storage boxes');
 
+// Additional furniture keeps the original hiding spot IDs stable for friend rooms.
+prop(0,'display-hutch',-10.95,3.10,1.18,2.55,2.37,Math.PI/2);
+hide(0,-9.87,3.10,'Inside the dining display cabinet',{x:-10.86,y:.99,z:3.10});
+
+prop(0,'blanket-chest',5.20,4.21,1.78,.92,.91,Math.PI);
+hide(0,5.22,5.16,'Inside the living-room blanket chest',{x:5.24,y:.52,z:4.25});
+
+prop(0,'broom-cupboard',-4.44,-11.03,1.50,1.48,2.56,-Math.PI/2);
+hide(0,-5.59,-10.99,'Inside the broom cupboard',{x:-4.44,y:1.13,z:-11.03});
+
+prop(0,'towel-cabinet',4.83,-1.13,1.45,1.20,2.35,Math.PI);
+hide(0,4.83,-2.23,'Inside the downstairs towel cabinet',{x:4.83,y:1.06,z:-1.20});
+
+prop(0,'ironing-board',8.42,-10.11,1.96,.77,1.20);
+hide(0,8.39,-9.25,'Under the ironing board',{x:8.47,y:.61,z:-10.09});
+
+prop(1,'toy-chest',-10.73,2.07,1.53,.91,.89);
+hide(1,-10.73,3.02,'Inside the toy chest',{x:-10.71,y:.54,z:2.08});
+
+prop(1,'window-bench',5.36,4.16,2.54,1.05,1.10);
+hide(1,5.39,5.15,'Inside the window bench',{x:5.37,y:.57,z:4.22});
+
+prop(1,'bathtub',-6.50,-11.35,2.75,1.36,.93);
+hide(1,-6.52,-10.15,'Inside the upstairs bathtub',{x:-6.48,y:.72,z:-11.13});
+
+prop(1,'file-cabinet',10.88,-2.72,1.14,1.03,1.55,-Math.PI/2);
+hide(1,9.89,-2.76,'Beside the study filing cabinet',{x:10.91,y:.99,z:-3.29});
+
+prop(1,'covered-rack',10.75,-9.07,1.28,2.55,2.43,-Math.PI/2);
+hide(1,9.66,-9.11,'Behind the storage shelves’ canvas cover',{x:10.8,y:1.2,z:-8.91});
+
 export const HOUSE={
- id:HOUSE_ID,name:'Oakwood House',short:'Two-floor House',detail:'STAIRCASE + 22 HIDING SPOTS',
+ id:HOUSE_ID,name:'Oakwood House',short:'Two-floor House',detail:'STAIRCASE + '+spots.length+' HIDING SPOTS',
  description:'Explore two floors of a furnished family home. Hide under the dining table, in a bunk bed, behind the arcade machine, or inside a closet.',
  sky:0xb5c4bd,size:32,limits:{x:11.85,z:13.85},spawn:{x:-1.42,z:11,floor:0},
  rooms,obstacles:[...walls,...props],spots,zones:[],stairs:STAIRS,hideTime:30,seekTime:140

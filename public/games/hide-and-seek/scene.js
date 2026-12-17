@@ -1,5 +1,5 @@
 import * as THREE from '../../vendor/three.module.js';
-import {makeHouse} from './house-scene.js?v=house1';
+import {makeHouse} from './house-scene.js?v=house2';
 const material=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 function box(root,w,h,d,x,y,z,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;root.add(m);return m}
 function cylinder(root,r1,r2,h,x,y,z,mat,n=16){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,n),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;root.add(m);return m}

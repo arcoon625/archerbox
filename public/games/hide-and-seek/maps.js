@@ -1,4 +1,4 @@
-import {HOUSE} from './house-plan.js?v=house1';
+import {HOUSE} from './house-plan.js?v=house2';
 // Every obstacle is shared by the renderer, collision, visibility and CPU navigation.
 const wall=(x,z,w,d)=>({x,z,w,d,h:3.5,kind:'wall'});
 const prop=(x,z,w,d,h,kind)=>({x,z,w,d,h,kind});
