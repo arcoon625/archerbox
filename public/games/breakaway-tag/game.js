@@ -2,7 +2,7 @@ import {NAMES,TAG_COOLDOWN,canUseAbility,playerAbility,createGame,callRunner,cho
 import {connectMatch} from '../../multiplayer/client.js?v=tagretry1';
 import {initLobby} from './lobby.js?v=tagfriends1';
 import {createTrainingField,stationNear,walkTrainingField} from './lobby-field.js?v=tagfriends1';
-import {makeArena} from './arena.js?v=playavatar1';
+import {makeArena} from './arena.js?v=tagcrowd1';
 import {readSavedLook} from '../../avatar/catalog.js?v=emotes1';
 import {bindJoystick} from '../bearwatch/touch-controls.js?v=forest1';
 import {createCoinRun} from '../../economy/wallet.js?v=taglobby1';

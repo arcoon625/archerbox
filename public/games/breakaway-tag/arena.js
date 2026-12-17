@@ -1,5 +1,6 @@
 import * as T from '../../vendor/three.module.js';
 import {avatarSlot} from '../../avatar/world-avatar.js?v=playavatar1';
+import {makeCrowd} from './crowd.js?v=tagcrowd1';
 import {STATIONS} from './lobby-field.js?v=tagfriends1';
 import {FIELD} from './rules.js?v=tagfriends1';
 
@@ -92,6 +93,7 @@ function makeField(root){
 }
 
 function makeStands(root){
+ const sections=[];
  const steel=material(0x24344a),rail=material(0x526b82,.45),trim=paint(0x62d7c1);
  const seats=[0x2c5367,0x37556c,0x4a6681,0x436071].map(color=>material(color));
  for(const side of [-1,1]){
@@ -104,7 +106,10 @@ function makeStands(root){
    box(root,steel,x,y-.28,0,1.53,.5,61);
    for(let section=-2;section<=2;section++){
     const z=section*11.6;
-    box(root,seats[(section+6+tier)%seats.length],x,y+.14,z,1.08,.43,9.6);
+    const seat=seats[(section+6+tier)%seats.length];
+    box(root,seat,x+side*.14,y+.29,z,.64,.13,9.6);
+    for(const zOffset of [-4.35,0,4.35])box(root,rail,x+side*.15,y+.105,z+zOffset,.35,.30,.09);
+    sections.push({side,x,y:y-.03,z,firstRow:tier===0});
    }
   }
   for(const z of [-24,0,24]){
@@ -129,6 +134,9 @@ function makeStands(root){
   const peak=shape(root,mountain,m,Math.cos(turn)*73,2,Math.sin(turn)*73,13+i%3*4,10+i%5*3,13+i%3*3);
   peak.rotation.y=i;
  }
+ const crowd=makeCrowd(sections);
+ root.add(crowd.root);
+ return crowd;
 }
 
 function makeLobbyProps(parent){
@@ -302,7 +310,7 @@ export function makeArena(canvas,friendLabel){
  rim.position.set(18,12,11);scene.add(rim);
  const root=new T.Group();scene.add(root);
  const zones=makeField(root);
- makeStands(root);
+ const crowd=makeStands(root);
  const lobby=makeLobbyProps(root);
  const models=Array.from({length:19},(_,id)=>makeActor(root,id));
  const cameraGoal=new T.Vector3(),lookGoal=new T.Vector3(),look=new T.Vector3(0,0,0);
@@ -321,6 +329,7 @@ export function makeArena(canvas,friendLabel){
    lobby.root.visible=inLobby;
   }
   if(inLobby)lobby.animate(chestStates);
+  crowd.update(time,g);
   const player=g.actors[seat]||g.actors[0],direction=g.direction,z=player.z;
   const selected=g.phase==='crossing'||g.phase==='countdown'?g.stage==='hero'?g.called:null:g.called;
   for(const [id,model] of models.entries()){
