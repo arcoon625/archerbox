@@ -110,7 +110,7 @@ function renderGameSearch(){
 function openGameSearch(){
  searchInput.value='';renderGameSearch();searchDialog.showModal();searchInput.focus();
 }
-$('gameSearchButton').onclick=openGameSearch;
+$('gameSearchButton').onclick=$('sidebarGameSearch').onclick=openGameSearch;
 $('closeGameSearch').onclick=()=>searchDialog.close();
 searchInput.addEventListener('input',renderGameSearch);
 $('gameSearchForm').addEventListener('submit',event=>{

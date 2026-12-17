@@ -34,3 +34,7 @@
 #gameSearchResults strong{font-size:13px}
 #gameSearchResults small{font-size:10px;color:#bdccb8;margin-top:2px}
 .searchPlay{margin-left:auto;color:var(--lime);font-size:12px}
+
+#sidebarGameSearch svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;flex:none}
+@media(max-width:800px){#sidebarGameSearch svg{width:21px;height:21px}}
+@media(max-width:520px){#sidebarGameSearch{display:none}}
