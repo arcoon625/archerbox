@@ -15,7 +15,7 @@ const acceptedPlayer=await requirePlayer();
 window.addEventListener('pageshow',event=>{if(event.persisted)void requirePlayer()});
 const $=id=>document.getElementById(id),KEY='archerbox-lobby-v1',COLORS=['#c0f16b','#b9a2fb','#77d9dc','#f4ae81'];
 const reloadNotice=createReloadNotice({show:()=>{$('loadError').hidden=false;},hide:()=>{$('loadError').hidden=true;}});
-const validIds=new Set(GAMES.map(g=>g.id));let favorites=[],recent=[],profile={name:'Archer',color:COLORS[0]},view='discover',category='All games',query='',detailId=null,activeGame=null,gameFaulted=false,frame=null,loadingTimer=null,profileColor=profile.color;
+const validIds=new Set(GAMES.map(g=>g.id));let favorites=[],recent=[],profile={name:'Archer',color:COLORS[0]},view='discover',category='All games',detailId=null,activeGame=null,gameFaulted=false,frame=null,loadingTimer=null,profileColor=profile.color;
 try{const saved=JSON.parse(localStorage.getItem(KEY)||'{}');favorites=[...new Set((Array.isArray(saved.favorites)?saved.favorites:[]).filter(id=>validIds.has(id)))];recent=[...new Set((Array.isArray(saved.recent)?saved.recent:[]).filter(id=>validIds.has(id)))].slice(0,5);if(typeof saved.profile?.name==='string'&&saved.profile.name.trim())profile.name=saved.profile.name.trim().slice(0,16);if(COLORS.includes(saved.profile?.color))profile.color=saved.profile.color}catch{}
 profile={name:acceptedPlayer.name,color:COLORS.includes(acceptedPlayer.color)?acceptedPlayer.color:COLORS[0]};profileColor=profile.color;
 const playerLevels=initPlayerLevels({games:GAMES,onProfile:()=>{$('profileButton').click();$('profileTab').click()}});
@@ -30,11 +30,11 @@ function render(){
  const chartView=['trending','leaderboards'].includes(view),eventView=view==='events';$('arcadeHome').hidden=chartView||eventView;$('chartsPage').hidden=!chartView;if(!chartView)charts.close();
  if(eventView)events.open();else events.close();
  document.querySelectorAll('[data-view]').forEach(b=>{const selected=b.dataset.view===view;b.classList.toggle('active',selected);selected?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});if(chartView||eventView)return;
- const games=findGames({query,category,view,favorites,recent});$('sectionTitle').textContent=view==='favorites'?'Your favorites':view==='recent'?'Recently played':query.trim()?'Search results':'Made for your next adventure';$('resultCount').textContent=games.length+(games.length===1?' EXPERIENCE':' EXPERIENCES');$('favoriteCount').textContent=favorites.length;
+ const games=findGames({category,view,favorites,recent});$('sectionTitle').textContent=view==='favorites'?'Your favorites':view==='recent'?'Recently played':'Made for your next adventure';$('resultCount').textContent=games.length+(games.length===1?' EXPERIENCE':' EXPERIENCES');$('favoriteCount').textContent=favorites.length;
  document.querySelectorAll('[data-view]').forEach(b=>{const selected=b.dataset.view===view;b.classList.toggle('active',selected);selected?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
  $('filters').innerHTML=CATEGORIES.map(c=>`<button class="filter ${category===c?'active':''}" aria-pressed="${category===c}" data-category="${c}">${c}</button>`).join('');$('filters').querySelectorAll('button').forEach(b=>b.onclick=()=>{category=b.dataset.category;render()});
- $('games').innerHTML=games.map(card).join('');$('empty').hidden=games.length>0;if(!games.length){$('emptyTitle').textContent=query?'No games found':view==='favorites'?'Save your favorites':view==='recent'?'Your next adventure starts here':'No games in this category';$('emptyText').textContent=query?'Try another game name or choose a different category.':view==='favorites'?'Tap the star on a game card to keep it here.':view==='recent'?'Play a game and it will show up here for next time.':'Choose All games to see your whole arcade.'}
- $('featured').hidden=view!=='discover'||!!query.trim()||category!=='All games';$('recentSection').hidden=view!=='discover'||!!query.trim()||category!=='All games'||recent.length===0;
+ $('games').innerHTML=games.map(card).join('');$('empty').hidden=games.length>0;if(!games.length){$('emptyTitle').textContent=view==='favorites'?'Save your favorites':view==='recent'?'Your next adventure starts here':'No games in this category';$('emptyText').textContent=view==='favorites'?'Tap the star on a game card to keep it here.':view==='recent'?'Play a game and it will show up here for next time.':'Choose All games to see your whole arcade.'}
+ $('featured').hidden=view!=='discover'||category!=='All games';$('recentSection').hidden=view!=='discover'||category!=='All games'||recent.length===0;
  $('recentStrip').innerHTML=recent.slice(0,3).map(id=>{const g=GAMES.find(g=>g.id===id);return `<button class="recentCard" data-play="${g.id}" aria-label="Play ${g.name} again"><img src="${g.image}" alt=""><div><strong>${g.name}</strong><small>${g.category} · Jump back in</small></div><b>↗</b></button>`}).join('');
  document.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>launch(b.dataset.play));document.querySelectorAll('[data-details]').forEach(b=>b.onclick=()=>showDetails(b.dataset.details));document.querySelectorAll('[data-favorite]').forEach(b=>b.onclick=()=>toggleFavorite(b.dataset.favorite));
 }
@@ -54,7 +54,7 @@ const gameProfile=initGameProfile({button:$('playerAvatarButton'),dialog:$('game
   await showAvatar();
  }});
 $('gameAvatarDialog').addEventListener('close',()=>frame?.focus());
-function closeDialogs(){for(const id of ['details','controlsDialog','friendAvatarDialog','friendChatDialog','profileDialog','coinGuide'])if($(id)?.open)$(id).close()}
+function closeDialogs(){for(const id of ['gameSearchDialog','details','controlsDialog','friendAvatarDialog','friendChatDialog','profileDialog','coinGuide'])if($(id)?.open)$(id).close()}
 function removeGame({keepRoom=false}={}){gameProfile.close();gameEmotes.reset();presence.set(null);gameFaulted=false;reloadNotice.reset();clearTimeout(loadingTimer);try{frame?.contentDocument?.exitPointerLock?.()}catch{}if(document.pointerLockElement)document.exitPointerLock?.();if(frame){if(!keepRoom&&frame.dataset.room&&activeGame!=='fruit-seas'){socialApi('room/'+frame.dataset.room,{action:'leave'}).catch(()=>{});}if(!keepRoom&&frame.dataset.room)document.dispatchEvent(new CustomEvent('archerbox:race-left',{detail:{roomId:frame.dataset.room}}));frame.onload=null;frame.remove();frame=null}$('frameMount').replaceChildren();$('loadError').hidden=true;activeGame=null;}
 function launch(id,{recordHistory=true,roomId=null}={}){events.close();charts.close();closeFantasy();
  const g=GAMES.find(g=>g.id===id);if(!g)return false;avatarEditor?.closeEditor();if(activeGame===id&&frame&&frame.dataset.room===(roomId||'')){frame.focus();return true}closeDialogs();removeGame();activeGame=id;recent=[id,...recent.filter(r=>r!==id)].slice(0,5);save();$('lobby').hidden=true;$('player').hidden=false;document.body.classList.add('playing');$('playingName').textContent=g.name;$('playingCategory').textContent=g.category+' · '+(g.format||'3D');$('loadingName').textContent='Launching '+g.name+'…';$('loading').hidden=false;
@@ -78,7 +78,7 @@ initCoinUI({onShop:()=>showAvatar()});
 
 window.addEventListener('popstate',route);window.addEventListener('hashchange',route);
 window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==frame?.contentWindow)return;gameEmotes.message(e.data);if(e.data?.type==='archerbox:xp-sync')playerLevels.refresh();if(e.data?.type==='archerbox:lobby')lobby();if(e.data?.type==='archerbox:river-friends'&&activeGame==='riverbank-fishing'&&!frame.dataset.room)openGameFriends('riverbank-fishing');if(e.data?.type==='archerbox:city-friends'&&activeGame==='skyline-chase'&&!frame.dataset.room)openGameFriends('skyline-chase');if(e.data?.type==='archerbox:tag-friends'&&activeGame==='breakaway-tag'&&!frame.dataset.room)openGameFriends('breakaway-tag');if(e.data?.type==='archerbox:golf-friends'&&activeGame==='mini-golf'&&!frame.dataset.room)openGameFriends('mini-golf');if(e.data?.type==='archerbox:forest-friends'&&activeGame==='bearwatch'&&!frame.dataset.room)openGameFriends('bearwatch');if(e.data?.type==='archerbox:fruit-friends'&&activeGame==='fruit-seas'&&!frame.dataset.room)openGameFriends('fruit-seas');if(e.data?.type==='archerbox:fantasy')showFantasy();if(e.data?.type==='archerbox:game-error'){gameFaulted=true;presence.set(null);clearTimeout(loadingTimer);$('loading').hidden=true;reloadNotice.fault(activeGame==='touchdown-rush');}if(e.data?.type==='archerbox:game-recovered'&&activeGame==='touchdown-rush'){gameFaulted=false;presence.set(activeGame);clearTimeout(loadingTimer);$('loading').hidden=true;reloadNotice.recovered();}});
-$('search').addEventListener('input',e=>{if(['trending','leaderboards','events'].includes(view)){view='discover';document.title='Archerbox — Your Game Universe';history.pushState({},'',location.pathname+location.search)}query=e.target.value;render()});document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{if(b.dataset.view==='events'){showEvents();return}if(['trending','leaderboards'].includes(b.dataset.view)){showCharts(b.dataset.view==='trending'?'#charts':'#leaderboards');return}if(['trending','leaderboards','events'].includes(view))history.pushState({},'',location.pathname+location.search);document.title='Archerbox — Your Game Universe';view=b.dataset.view;category='All games';query='';$('search').value='';render()});$('homeLogo').onclick=()=>{if(['trending','leaderboards','events'].includes(view))history.pushState({},'',location.pathname+location.search);document.title='Archerbox — Your Game Universe';view='discover';category='All games';query='';$('search').value='';render();window.scrollTo({top:0,behavior:'smooth'})};$('resetFilters').onclick=()=>{view='discover';category='All games';query='';$('search').value='';render()};
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{if(b.dataset.view==='events'){showEvents();return}if(['trending','leaderboards'].includes(b.dataset.view)){showCharts(b.dataset.view==='trending'?'#charts':'#leaderboards');return}if(['trending','leaderboards','events'].includes(view))history.pushState({},'',location.pathname+location.search);document.title='Archerbox — Your Game Universe';view=b.dataset.view;category='All games';render()});$('homeLogo').onclick=()=>{if(['trending','leaderboards','events'].includes(view))history.pushState({},'',location.pathname+location.search);document.title='Archerbox — Your Game Universe';view='discover';category='All games';render();window.scrollTo({top:0,behavior:'smooth'})};$('resetFilters').onclick=()=>{view='discover';category='All games';render()};
 $('featurePlay').onclick=()=>launch('tennis-rally');$('featureDetails').onclick=()=>showDetails('tennis-rally');$('detailPlay').onclick=()=>launch(detailId);$('detailFavorite').onclick=()=>toggleFavorite(detailId);$('closeDetails').onclick=()=>$('details').close();$('backLobby').onclick=()=>lobby();$('errorBack').onclick=()=>lobby();$('retryGame').onclick=()=>{
  const id=activeGame,roomId=['breakaway-tag','skyline-chase','riverbank-fishing'].includes(id)?frame?.dataset.room:null;
  removeGame({keepRoom:!!roomId});
@@ -87,7 +87,46 @@ $('featurePlay').onclick=()=>launch('tennis-rally');$('featureDetails').onclick=
 $('controlsButton').onclick=()=>{const g=GAMES.find(g=>g.id===activeGame);if(!g)return;$('controlsTitle').textContent=g.name+' controls';$('playingControls').innerHTML=controlsHtml(g);$('controlsDialog').showModal()};function closeControls(){$('controlsDialog').close();frame?.focus()}$('closeControls').onclick=closeControls;$('closeControlsBottom').onclick=closeControls;$('fullscreenButton').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('player').requestFullscreen()}catch{$('fullscreenButton').hidden=true}};if(!document.fullscreenEnabled)$('fullscreenButton').hidden=true;document.addEventListener('fullscreenchange',()=>$('fullscreenButton').setAttribute('aria-label',document.fullscreenElement?'Exit fullscreen':'Enter fullscreen'));
 function showProfileColors(){$('profileColors').innerHTML=COLORS.map((c,i)=>`<button type="button" class="${c===profileColor?'selected':''}" style="--color:${c}" data-color="${c}" aria-label="${['Lime','Violet','Aqua','Peach'][i]} profile color" aria-pressed="${c===profileColor}">${c===profileColor?'✓':''}</button>`).join('');$('profileColors').querySelectorAll('button').forEach(b=>b.onclick=()=>{profileColor=b.dataset.color;showProfileColors()})}
 $('profileButton').onclick=()=>{$('nickname').value=profile.name;profileColor=profile.color;showProfileColors();$('profileDialog').showModal();document.dispatchEvent(new Event('archerbox:profile-open'))};$('closeProfile').onclick=()=>$('profileDialog').close();$('profileForm').onsubmit=e=>{e.preventDefault();const name=$('nickname').value.trim().slice(0,16);if(!name)return;profile={name,color:profileColor};save();updateProfile();updateAvatarPortrait();document.dispatchEvent(new Event('archerbox:profile-save'));$('profileDialog').close()};
-window.addEventListener('keydown',e=>{if(e.key==='/'&&!activeGame&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)&&!document.querySelector('dialog[open]')){e.preventDefault();$('search').focus()}});updateProfile();updateAvatarPortrait();render();
+const searchDialog=$('gameSearchDialog'),searchInput=$('search'),searchResults=$('gameSearchResults');
+function renderGameSearch(){
+ const query=searchInput.value.trim().toLowerCase();
+ let matches=[];
+ if(query){
+  const rank=game=>{
+   const name=game.name.toLowerCase();
+   return name===query?0:name.startsWith(query)?1:name.includes(query)?2:3;
+  };
+  matches=findGames({query}).sort((a,b)=>rank(a)-rank(b));
+ }
+ const shown=matches.slice(0,6);
+ $('gameSearchStatus').textContent=!query?'':!matches.length?'No games found. Try a different name.':
+  matches.length>shown.length?'Showing '+shown.length+' of '+matches.length+' games. Keep typing to narrow it down.':
+  matches.length+(matches.length===1?' game found':' games found');
+ searchResults.innerHTML=shown.map(game=>`<li><button type="button" data-search-game="${game.id}">
+  <img src="${game.image}" alt=""><span><strong>${escape(game.name)}</strong><small>${escape(game.category)}</small></span>
+  <span class="searchPlay" aria-hidden="true">▶</span>
+ </button></li>`).join('');
+}
+function openGameSearch(){
+ searchInput.value='';renderGameSearch();searchDialog.showModal();searchInput.focus();
+}
+$('gameSearchButton').onclick=openGameSearch;
+$('closeGameSearch').onclick=()=>searchDialog.close();
+searchInput.addEventListener('input',renderGameSearch);
+$('gameSearchForm').addEventListener('submit',event=>{
+ event.preventDefault();
+ searchResults.querySelector('button')?.click();
+});
+searchResults.addEventListener('click',event=>{
+ const result=event.target.closest('[data-search-game]');
+ if(result)launch(result.dataset.searchGame);
+});
+window.addEventListener('keydown',event=>{
+ if(event.key==='/'&&!$('lobby').hidden&&!event.target.matches?.('input, textarea, select, [contenteditable]')&&!document.querySelector('dialog[open]')){
+  event.preventDefault();openGameSearch();
+ }
+});
+updateProfile();updateAvatarPortrait();render();
 if(document.modelContext?.registerTool){try{document.modelContext.registerTool({name:'open_archerbox_game',description:'Launch a bundled Archerbox game inside this website.',inputSchema:{type:'object',properties:{game:{type:'string',enum:GAMES.map(g=>g.name)}},required:['game'],additionalProperties:false},execute({game}){const g=GAMES.find(g=>g.name===game);if(!g)throw Error('Unknown game');launch(g.id);return{game:g.name,path:'games/'+g.id+'/index.html',insideArcherbox:true}}});document.modelContext.registerTool({name:'return_to_archerbox_lobby',description:'Leave the current game and return to the Archerbox game catalog.',inputSchema:{type:'object',properties:{},additionalProperties:false},execute(){lobby();return{location:'Archerbox lobby',games:GAMES.length}}})}catch{}}
 
 
