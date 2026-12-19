@@ -145,7 +145,7 @@ export async function handleSocial(request,db){
    if(body.action!=='leave'&&!connection)fail('Reconnect to the race.',400);
    const room=await editRoom(db,path[1],id,connection,async (r,t)=>{
     if(r.game===WILDLIFE){applyRoomCommand(r,id,await verifyWildlifeReady(db,r.game,id,body),t);return;}
-    if(body.action==='emote'||r.game==='skyline-chase'||r.game==='breakaway-tag'||r.game==='mini-golf'||r.game==='bearwatch'||r.game==='fruit-seas'||r.game==='riverbank-fishing'){applyRoomCommand(r,id,body,t);return;}
+    if(body.action==='emote'||r.game==='alpine-archery'||r.game==='skyline-chase'||r.game==='breakaway-tag'||r.game==='mini-golf'||r.game==='bearwatch'||r.game==='fruit-seas'||r.game==='riverbank-fishing'){applyRoomCommand(r,id,body,t);return;}
     const p=r.players.find(p=>p.id===id);
     if(!p.connection||body.action==='claim'||(body.action==='ready'&&r.status==='waiting')){p.connection=connection;p.seq=-1;}
     const controlling=p.connection===connection;if(controlling)p.seen=t;

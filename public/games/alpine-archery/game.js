@@ -1,3 +1,4 @@
+import {connectMatch} from '../../multiplayer/client.js?v=archduel1';
 import {rivals,arrows,windFor,shot,botShot,outcome} from './rules.js';
 import {draw,resize,layout} from './range.js';
 import {createCoinRun} from '../../economy/wallet.js?v=archery1';
@@ -6,7 +7,8 @@ const $=id=>document.getElementById(id);
 const canvas=document.querySelector('canvas'), hud=document.querySelector('main');
 const reward=createCoinRun('alpine-archery');
 let level=1,wind=5,rounds=[],phase='menu',pointer=null,aim,player,bot,flight,timer,audio;
-const rival=()=>rivals[level-1];
+let opponent='',snapshot;
+const rival=()=>opponent||rivals[level-1];
 function tone(freq,duration){
  if(!audio)return;
  const osc=audio.createOscillator(),gain=audio.createGain();
@@ -49,17 +51,21 @@ function scores(){
  }
 }
 function next(){
- phase='aim';player=bot=null;aim={x:0,y:0};wind=windFor(level);scores();
+ phase='aim';player=bot=null;aim={x:0,y:0};wind=snapshot?.match.wind??windFor(level);scores();
  canvas.style.cursor='none';
  $('speed').textContent=(wind<0?'← ':'→ ')+Math.abs(wind)+' m/s';
  $('turn').textContent=rounds.length>=arrows?'SHOOT-OFF':'ARROW '+(rounds.length+1)+' / '+arrows;
  $('hint').textContent=rounds.length>=arrows?'Tie! Closest to the center wins.':
  'Aim '+(wind<0?'right':'left')+' • Drag and release'+(level<=3?' • Green dot shows impact':' • 2 m/s moves one ring');
 }
-function shoot(cpu=false){
+function shoot(cpu=false,otherHit){
+ if(duel&&!cpu){
+  if(!duel.running||phase!=='aim')return;
+  duel.event('shoot',{round:rounds.length,...aim});
+ }
  if(!cpu&&phase!=='aim')return;
  phase='flight';pointer=null;canvas.style.cursor='default';
- flight={hit:cpu?botShot(level,wind):shot(aim.x,aim.y,wind),cpu,start:performance.now(),t:0};
+ flight={hit:otherHit??(cpu?botShot(level,wind):shot(aim.x,aim.y,wind)),cpu,start:performance.now(),t:0};
  $('hint').textContent=cpu?rival()+' shoots…':'Arrow away!';
  tone(175,.18);
 }
@@ -69,7 +75,11 @@ function land(){
  if(!cpu){
   player=hit;
   $('hint').textContent=hit.points===10?'Bullseye! +10':hit.points?'You scored '+hit.points:'Miss!';
-  timer=setTimeout(()=>shoot(true),700);
+  if(duel){
+   phase='waiting';
+   $('hint').textContent+=' • Waiting for '+opponent;
+   reveal();
+  }else timer=setTimeout(()=>shoot(true),700);
   return;
  }
  bot=hit;rounds.push([player,bot]);scores();
@@ -78,9 +88,10 @@ function land(){
  'You +'+player.points+'   •   '+rival()+' +'+bot.points;
  if(result>0)reward.once('win');
  timer=setTimeout(()=>{
-  if(!result)return next();
+  if(!result)return duel?resumeRound():next();
   const title=result>0?'You win!':rival()+' wins!';
   tone(result>0?660:130,.45);
+  if(duel)return finishDuel(title);
   menu(title+'  '+total(0)+' – '+total(1)+(rounds.length>arrows?' • Shoot-off':'')+'  ·  Level '+level);
  },1350);
 }
@@ -114,3 +125,71 @@ function frame(time){
  requestAnimationFrame(frame);
 }
 window.addEventListener('resize',resize);resize();requestAnimationFrame(frame);
+
+
+$('invite').onclick=()=>{
+ if(parent===window)location.assign('../../#friends/alpine-archery');
+ else parent.postMessage({type:'archerbox:archery-friends'},location.origin);
+};
+function finishDuel(title){
+ menu(title+' You '+total(0)+' – '+total(1)+' '+opponent+(rounds.length>arrows?' • Shoot-off':''));
+ $('start').hidden=true;
+ $('invite').hidden=false;
+}
+function reveal(){
+ const pair=snapshot.match.rounds[rounds.length];
+ if(phase!=='waiting'||!pair)return;
+ player=pair[snapshot.seat];
+ shoot(true,pair[1-snapshot.seat]);
+}
+function resumeRound(){
+ const {match,seat}=snapshot;
+ // Restore completed pairs from the server in local scoreboard order on reload.
+ rounds=match.rounds.map(pair=>[pair[seat],pair[1-seat]]);
+ if(match.winner!==null){
+  finishDuel(match.winner===seat?'You win!':opponent+' wins!');
+  return;
+ }
+ next();
+ if(match.pending[seat]){
+  player=match.pending[seat];phase='waiting';canvas.style.cursor='default';
+  $('hint').textContent='Waiting for '+opponent;
+ }
+}
+function showRoom(data){
+ snapshot=data;
+ level=data.track+1;
+ opponent=data.players.find(p=>!p.you).name;
+ if(data.status==='waiting'||data.status==='countdown'||(!data.controlling&&data.status!=='finished')){
+  menu('You vs '+opponent+' · Level '+level+' · Six arrows each');
+  $('start').textContent=data.status==='countdown'?'Starting…':!data.controlling?'Connecting…':data.players[data.seat].ready?'Waiting for '+opponent:'Ready to play';
+  $('start').disabled=data.status!=='waiting'||data.players[data.seat].ready||!data.controlling;
+  return;
+ }
+ if(phase==='menu'){
+  $('menu').hidden=true;hud.hidden=false;
+  $('cpu').textContent=opponent;
+  reward.begin();resumeRound();
+ }else reveal();
+}
+const duel=connectMatch({
+ game:'alpine-archery',mount:$('connection'),resumeOnReload:true,
+ onWaiting:showRoom,onRoom:showRoom,
+ onClosed:data=>{
+  menu(data.message||'Your friend left the range.');
+  $('start').hidden=true;$('invite').hidden=false;
+ },
+ onError:message=>{$('hint').textContent=message}
+});
+if(duel){
+ $('menu').classList.add('duel');
+ $('connection').hidden=false;$('invite').hidden=true;
+ $('intro').textContent='Connecting to the range…';
+ $('start').addEventListener('click',()=>{
+  if(window.AudioContext)audio??=new AudioContext();
+  audio?.resume();
+ });
+ $('back').textContent='Leave match';
+ $('back').setAttribute('aria-label','Leave friend match');
+ $('back').onclick=()=>duel.leave();
+}

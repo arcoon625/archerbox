@@ -1,3 +1,4 @@
+import {ARCHERY,createDuel,advanceDuel,submitArrow,duelView} from './archery-match.js';
 import {prepareBreakawayRoom,readyBreakaway,advanceBreakaway,breakawayAction,breakawayView} from './breakaway-match.js';
 import {prepareRiverRoom,advanceRiver,riverView} from './riverbank-match.js';
 import {roomEmotes} from './match-emotes.js';
@@ -50,6 +51,7 @@ export function readyPlayer(room,user,raw,now){if(isKart(room)){readyKart(room,u
   const g=football.createGame(a.config.difficulty,{teamIds:teams.map(t=>t.id),teamNames:teams.map(t=>t.name),teamRosters:rosters,offenseNumbers:[a.config.numbers||rosters[0].offense.map(p=>p.number),b.config.numbers||rosters[1].offense.map(p=>p.number)],injuries:a.config.injuries,injurySeed:room.seed,weather:rollWeather(seededRandom(room.seed)),playerTraits:a.config.playerTraits});g.homeTeamId=room.players[a.config.homeSide===1?1:0].config.team;g.multiplayer=true;g.statsByTeam=[g.stats,{passes:0,tackles:0,touchdowns:0}];football.lineup(g);room.match=g;
  }
  if(room.game==='neon-clash')room.match=createRivals(room);
+ if(room.game===ARCHERY)room.match=createDuel(room.track);
  if(room.game==='mini-golf')room.match=createGolfMatch(room.track);
  if(room.game==='bearwatch')room.match=createForestCamp(room.id);
  if(room.game==='fruit-seas')room.match=createCrewVoyage(room.id);
@@ -59,6 +61,7 @@ function restore(room){const g=room.match;if(room.game==='color-rush'){g.random=
 export function tickRoom(room,now){
  if(isKart(room))return tickKartRoom(room,now);
  if(['left','finished'].includes(room.status))return;
+ if(room.game===ARCHERY)return advanceDuel(room,now);
  if(room.game===WILDLIFE){advanceWildlife(room,now);return;}
  if(room.game==='riverbank-fishing'){advanceRiver(room,now);return;}
  if(room.game==='skyline-chase'){advanceSkyline(room,now);return;}
@@ -118,6 +121,7 @@ export function tickRoom(room,now){
  }room.updatedAt=now;
 }
 export function event(room,seat,type,args={},now=Date.now()){if(isKart(room))return;restore(room);if(room.status!=='playing')return;const g=room.match;
+ if(room.game===ARCHERY){if(type==='shoot')submitArrow(room,seat,args);return;}
  if(room.game===WILDLIFE){wildlifeMove(room,seat,type,args,now);return;}
  if(room.game==='breakaway-tag'){breakawayAction(room,seat,type,args);return;}
  if(room.game==='bearwatch'){forestCampAction(g,seat,type,args);return;}
@@ -138,6 +142,7 @@ export function event(room,seat,type,args={},now=Date.now()){if(isKart(room))ret
 }
 function footballView(room,seat){const g=clone(room.match);g.viewDirection=football.direction(g.phase==='kick'?g.ball.receivingTeam:g.offense);g.control=g.controls[seat];g.stats=g.statsByTeam[seat];g.defenseCalls=[g.defenseCalls?.[seat]??'man'];if(seat===1){const remap=id=>id<11?id+11:id-11;g.actors=g.actors.map(a=>({...a,id:remap(a.id),team:1-a.team,blocking:a.blocking==null?null:remap(a.blocking),blockedBy:a.blockedBy==null?null:remap(a.blockedBy)})).sort((a,b)=>a.id-b.id);g.carrier=remap(g.carrier);g.control=remap(g.control);g.selected=remap(g.selected);if(g.finishContact){g.finishContact.carrier=remap(g.finishContact.carrier);g.finishContact.defender=remap(g.finishContact.defender);}if(g.runnerMove){g.runnerMove.carrier=remap(g.runnerMove.carrier);if(g.runnerMove.defender!=null)g.runnerMove.defender=remap(g.runnerMove.defender);}if(g.tacklePose){g.tacklePose.carrier=remap(g.tacklePose.carrier);g.tacklePose.tackler=remap(g.tacklePose.tackler);}if(g.placeKick){g.placeKick.team=1-g.placeKick.team;g.placeKick.kicker=remap(g.placeKick.kicker);g.placeKick.holder=remap(g.placeKick.holder);if(Number.isInteger(g.placeKick.longSnapper))g.placeKick.longSnapper=remap(g.placeKick.longSnapper);}if(g.ball){if(Number.isInteger(g.ball.target))g.ball.target=remap(g.ball.target);if(g.ball.receivingTeam!==undefined)g.ball.receivingTeam=1-g.ball.receivingTeam;}if(g.passResult){g.passResult.fromTeam=1-g.passResult.fromTeam;for(const key of ['receiver','defender'])if(Number.isInteger(g.passResult[key]))g.passResult[key]=remap(g.passResult[key]);}if(g.returnPlay)g.returnPlay.team=1-g.returnPlay.team;if(g.specialTeams)g.specialTeams.kickingTeam=1-g.specialTeams.kickingTeam;if(g.medical){for(const e of g.medical.events)e.team=1-e.team;if(g.medical.notice)g.medical.notice.team=1-g.medical.notice.team;}g.offense=1-g.offense;g.nextOffense=g.nextOffense===undefined?undefined:1-g.nextOffense;g.scores.reverse();g.teamNames.reverse();g.teamIds?.reverse();g.teamRosters.reverse();g.offenseNumbers.reverse();}if(g.phase==='ready'&&g.twoPointTry!=='active'){g.event=g.offense===0?'YOUR BALL':'DEFEND YOUR END ZONE';g.detail=g.offense===0?'Choose a play, or press P to punt.':g.teamNames[1]+' are choosing a play. Get ready!';}if(g.returnPlay&&['PUNT RETURN!','KICK RETURN!'].includes(g.event))g.detail=g.offense===0?'Run it back · Shift to sprint · Space to juke. A return touchdown scores six!':'Touch the returner and press Space to tackle · E switches defender.';return g;}
 export function publicRoom(room,user,connection){const now=Date.now(),emotes=roomEmotes(room,now);if(isKart(room))return {...kartPublic(room,user,connection),game:'turbo-kart-racing',now,emotes};const seat=room.players.findIndex(p=>p.id===user),me=room.players[seat],data={id:room.id,game:room.game,variant:room.variant,track:room.track,status:room.status,time:room.time,startAt:room.startAt,now,emotes,message:room.message,controlling:me?.connection===connection,seat,players:room.players.map((p,i)=>({seat:i,name:p.name,color:p.color,config:p.config,ready:p.ready,you:i===seat,...(room.game==='skyline-chase'?{away:!!p.away||now-p.seen>=45000}:{})})),celebration:room.celebration?{id:room.celebration.id,elapsed:room.celebration.elapsed,own:room.celebration.seat===seat}:null};if(room.game===WILDLIFE)return wildlifeView(data,room,seat);if(!room.match)return data;
+ if(room.game===ARCHERY)return {...data,match:duelView(room.match,seat)};
  if(room.game==='breakaway-tag')return {...data,match:breakawayView(room.match,seat)};
  if(room.game==='riverbank-fishing')return {...data,match:riverView(room,now)};
  if(room.game==='skyline-chase')return {...data,match:skylineView(room,seat)};

@@ -61,7 +61,7 @@ export class MatchRoom {
   this.timer=setInterval(()=>{
    try{const status=this.room.status;tickRoom(this.room,Date.now());this.broadcast();this.checkpoint(terminal(this.room)||this.room.game==='fruit-seas'&&status!==this.room.status);if(terminal(this.room)||!this.sockets.size)this.stop();}
    catch(error){console.error('Match tick failed:',error);}
-  },this.room.game===WILDLIFE?250:isCoopAdventure(this.room.game)||this.room.game==='riverbank-fishing'?100:50);
+  },[WILDLIFE,'alpine-archery'].includes(this.room.game)?250:isCoopAdventure(this.room.game)||this.room.game==='riverbank-fishing'?100:50);
  }
  stop(){if(this.timer)clearInterval(this.timer);this.timer=null;}
  disconnect(socket){this.sockets.delete(socket);if(this.retired)return;if(!this.sockets.size){this.stop();this.checkpoint(true);}}
@@ -70,8 +70,8 @@ export class MatchRoom {
   const status=this.room.status;
   tickRoom(this.room,Date.now());
   const connection=applyRoomCommand(this.room,user,body,Date.now());
-  const wildlifeAction=this.room.game===WILDLIFE&&['ready','event'].includes(body.action);
-  this.checkpoint(terminal(this.room)||wildlifeAction||this.room.game==='fruit-seas'&&(body.action==='leave'||status!==this.room.status)||['skyline-chase','riverbank-fishing'].includes(this.room.game)&&body.action==='leave');
+  const turnAction=[WILDLIFE,'alpine-archery'].includes(this.room.game)&&['ready','event'].includes(body.action);
+  this.checkpoint(terminal(this.room)||turnAction||this.room.game==='fruit-seas'&&(body.action==='leave'||status!==this.room.status)||['skyline-chase','riverbank-fishing'].includes(this.room.game)&&body.action==='leave');
   return respond?this.view(user,connection,body.requestId):null;
  }
  async forgetPlayer(id,user){

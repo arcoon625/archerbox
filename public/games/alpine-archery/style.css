@@ -19,3 +19,12 @@ header{top:14px;padding:10px 18px;width:min(94%,520px)}
 #back{left:12px;bottom:12px;padding:9px 13px;font-size:13px}
 @media(max-width:660px){section{top:auto;bottom:3%;transform:translateX(-50%);left:50%;width:min(94%,360px)}h1{font-size:32px;margin:12px 0}h1 br{display:none}h1 i{margin-left:6px}p{margin:8px 0 14px}#hint{bottom:68px;font-size:14px}header{padding:9px 6px}.score strong{font-size:20px}.wind b{font-size:17px}header span{letter-spacing:.6px;font-size:10px}}
 @media(max-height:530px){section{top:50%;bottom:auto;left:3%;transform:translateY(-50%);padding:12px;width:min(330px,49vw);max-height:98vh;overflow:auto}h1{font-size:28px;margin:8px 0}h1 br,.eyebrow{display:none}h1 i{margin-left:6px}button{padding:6px 0}p,#levels{margin:7px 0}header{top:4px;padding:3px 8px}#hint{bottom:8px;font-size:12px;padding:9px;max-width:65%}}
+#invite{margin-top:12px;width:100%;background:#115447;color:#fff}
+section{max-height:96vh;overflow:auto}
+.duel .line,.duel #levels,#connection.compact,#connection b{display:none}
+#connection{font-size:13px;margin-top:14px}
+#connection span{display:block;margin-bottom:8px;overflow-wrap:anywhere}
+#connection button{font-size:13px;padding:8px}
+#start:disabled{opacity:.65;cursor:default}
+#cpu{display:inline-block;max-width:min(130px,22vw);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+@media(max-width:600px){.score{max-width:29%}.score strong{display:block;margin:0}.score div{font-size:10px;letter-spacing:0}#invite{padding:7px 0}}

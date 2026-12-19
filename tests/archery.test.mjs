@@ -27,3 +27,28 @@ test('Six arrows, then closest to center for ties',()=>{
  assert.equal(outcome(rounds),0);
  assert.equal(outcome([...rounds,[b,a]]),-1);
 });
+
+import {makeRoom,readyPlayer,tickRoom,event,publicRoom,encodeRoom} from '../server/matches.js';
+test('Friend duel shares wind, locks private shots, reloads, and resolves a shoot-off',()=>{
+ let room=makeRoom('test',{id:'a',name:'A'},{id:'b',name:'B'},9,1000,'alpine-archery');
+ readyPlayer(room,'a',{},1000);
+ assert.equal(room.status,'waiting');
+ readyPlayer(room,'b',{},1000);
+ tickRoom(room,room.startAt);
+ const view=id=>publicRoom(room,id,id).match;
+ const fire=(seat,round,y)=>event(room,seat,'shoot',{round,x:-room.match.wind*.05,y,points:100});
+ for(let i=0;i<7;i++){
+  assert.equal(view('a').wind,view('b').wind);
+  fire(0,i,NaN);fire(0,i-1,0);
+  assert.equal(view('a').pending[0],null);
+  fire(0,i,.08);fire(0,i,1);
+  room=JSON.parse(encodeRoom(room));
+  assert.equal(view('a').pending[0].points,10);
+  assert.equal(view('b').pending[0],true);
+  fire(1,i,0);
+  assert.equal(room.match.rounds.length,i+1);
+ }
+ assert.equal(room.status,'finished');
+ assert.equal(view('a').winner,1);
+ assert.deepEqual(view('a').rounds,view('b').rounds);
+});
