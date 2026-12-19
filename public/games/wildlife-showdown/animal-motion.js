@@ -38,8 +38,25 @@ const motions={
  'void-squid':     ['swirl',0xd349df,'shadow',[.08,.7,.39,-1.2],[.63,.38,-.28,1.8],[.46,.4,.14,5.5]]
 };
 
-export const ANIMAL_ATTACKS=new Map(Object.entries(motions).map(([id,[name,color,effect,...frames]])=>[id,{name,color,effect,frames}]));
+const newMotions={
+ 'capybara':          ['splash',0x94cdd2,'reed',[.10,-.13,.28,.24],[.66,.16,-.16,-.42],[.49,.08,.05,.21]],
+ 'red-panda':         ['zigzag',0xfec871,'zigzag',[.32,.18,.02,-.94],[.90,.56,-.36,.43],[.51,.20,.24,-.52]],
+ 'cassowary':         ['kick',0x7fd4ed,'kick',[.10,.20,.59,.27],[.79,.59,-.31,-.09],[.62,.24,.17,.41]],
+ 'hippo':             ['chomp',0x82acf6,'chomp',[.05,.07,.47,-.15],[.77,.13,-.35,.18],[.63,.04,.20,.05]],
+ 'velociraptor':      ['sickle',0xfec878,'sickle',[.22,.21,-.22,-.26],[.98,.89,-.19,.62],[.67,.28,.22,-.19]],
+ 'stegosaurus':       ['sweep',0xe99556,'sweep',[.21,.02,-.08,-1.17],[.74,.15,.09,2.31],[.60,.04,.09,5.82]],
+ 'ankylosaurus':      ['club',0xdfc182,'club',[.15,.05,.22,1.37],[.78,.10,-.11,-2.42],[.55,.04,.05,-5.71]],
+ 'brachiosaurus':     ['stomp',0xefd19b,'stomp',[.11,.13,.46,.025],[.68,-.14,-.49,-.025],[.56,.05,.04,.08]],
+ 'spinosaurus':       ['surge',0x72d9fb,'surge',[.15,.09,.17,-.46],[.88,.41,-.46,.79],[.61,.12,.11,-.29]],
+ 'carnotaurus':       ['blitz',0xff8051,'blitz',[.31,.06,-.19,.23],[.97,.20,-.59,-.11],[.75,.05,.12,.19]],
+ 'parasaurolophus':   ['echo',0xb2ffbd,'echo',[.025,.04,.31,-.21],[.24,.07,.63,.14],[.33,.1,.08,-.11]],
+ 'pachycephalosaurus':['headbutt',0xe8b8ff,'headbutt',[.18,.27,.16,.40],[.93,.13,-.72,-.19],[.58,.08,.30,.10]]
+};
+export const ANIMAL_ATTACKS=new Map(Object.entries({...motions,...newMotions}).map(([id,[name,color,effect,...frames]])=>[
+ id,{name,color,effect,frames,custom:Object.hasOwn(newMotions,id)}
+]));
 const zero=[0,0,0,0];
+const quickStrike=[[.10,.035,.06,0],[.76,.19,-.19,.09],[.54,.035,.06,.025]];
 const lerp=(a,b,s)=>a+(b-a)*s;
 const smooth=x=>x*x*(3-2*x);
 
@@ -49,8 +66,9 @@ export function turnPose(id,move,t,damaged,fainted){
  const segment=times.findIndex(time=>t<time)-1;
  let go=0,air=0,pitch=0,twist=0;
  if(move!=='guard'&&segment>=0){
-  const endTwist=Math.round(attack.frames[2][3]/(Math.PI*2))*Math.PI*2;
-  const frames=[zero,...attack.frames,[0,0,0,endTwist]];
+  const track=attack.custom&&move==='strike'?quickStrike:attack.frames;
+  const endTwist=Math.round(track[2][3]/(Math.PI*2))*Math.PI*2;
+  const frames=[zero,...track,[0,0,0,endTwist]];
   const s=smooth((t-times[segment])/(times[segment+1]-times[segment]));
   [go,air,pitch,twist]=frames[segment].map((v,i)=>lerp(v,frames[segment+1][i],s));
   if(move==='strike'){air*=.77;pitch*=.74;}

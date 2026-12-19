@@ -56,6 +56,7 @@ main:has(.battle-panel){padding-top:10px}
 .card-copy h3{font-size:clamp(14px,2.8vw,20px);line-height:1.08;overflow-wrap:anywhere}
 .card-copy p{color:var(--soft);font-size:11px;margin-block:4px}
 .card-stats{display:flex;flex-wrap:wrap;gap:7px;font-size:11px;font-weight:730;color:#e7ebd9}
+.card-copy .signature-name{color:var(--gold);font-weight:690}
 .card-actions{margin:3px 5px 5px;display:flex;align-items:center;justify-content:space-between;gap:7px}
 .card-actions button{font-size:12px;min-height:32px;padding:4px 7px}
 .card-actions small{color:var(--soft)}
@@ -83,7 +84,7 @@ main:has(.battle-panel){padding-top:10px}
 .opponent-side .reserve{justify-content:flex-end}
 .fighter-name{display:flex;align-items:baseline;gap:4px 8px;flex-wrap:wrap}
 .opponent-side .fighter-name{justify-content:flex-end}
-.fighter-name h3{font-size:clamp(14px,3vw,22px)}
+.fighter-name h3{font-size:clamp(14px,3vw,22px);overflow-wrap:anywhere}
 .fighter-name span{font-size:10px;font-weight:750}
 .health{height:8px;background:#131e17;border-radius:8px;overflow:hidden}
 .health i{display:block;height:100%;width:var(--health);background:#a7d696}
@@ -97,6 +98,8 @@ main:has(.battle-panel){padding-top:10px}
 .arena-portraits{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#111c16}
 .arena-portraits img{width:100%;height:100%;min-height:0;object-fit:cover;object-position:50% 39%;filter:brightness(.83)}
 .arena-view.is-3d .arena-portraits{display:none}
+.arena-specials{position:absolute;z-index:1;inset:8px 5px auto;display:flex;justify-content:center;gap:5px;pointer-events:none}
+.arena-specials span{color:#ffe7ae;background:#122519e8;border:1px solid #eed29288;border-radius:6px;padding:3px 8px;text-align:center;font-size:clamp(9px,2.2vw,13px);font-weight:850}
 .reserve{display:flex;align-items:center;min-width:0;gap:5px}
 .reserve img{width:clamp(23px,5vw,37px);aspect-ratio:1;object-fit:cover;border-radius:4px;border:1px solid var(--edge)}
 .reserve img[data-active=true]{outline:1px solid var(--gold)}

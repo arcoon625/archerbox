@@ -1,4 +1,4 @@
-import {CARDS,CARD_BY_ID,PACK_BY_ID,OPPONENT_BY_ID} from './cards.js';
+import {CARDS_BY_RARITY,CARD_BY_ID,PACK_BY_ID,OPPONENT_BY_ID} from './cards.js?v=fossils1';
 export const MOVES=['strike','guard','signature'];
 export const TEAM_SIZE=3;
 export const SIGNATURE_CHARGE=2;
@@ -19,8 +19,7 @@ export function openPack(club,id,random=Math.random){
  for(let i=pulled.length;i<pack.count;i++){
   let roll=random()*100,rarity=pack.first;
   for(const chance of pack.odds){if(roll<chance)break;roll-=chance;rarity++;}
-  const pool=CARDS.filter(card=>card.rarity===rarity).map(card=>card.id);
-  pulled.push(seededPick(pool,random));
+  pulled.push(seededPick(CARDS_BY_RARITY[rarity],random).id);
  }
  club.cash-=pack.cost;
  if(free){club.cash+=32;club.team=[...starter];}
@@ -43,8 +42,10 @@ function impact(attacker,defender,action,reaction){
  if(action==='guard')return 0;
  const a=CARD_BY_ID.get(attacker.id),d=CARD_BY_ID.get(defender.id);
  let force=a.attack;
- if(action==='signature')force+=a.style==='strike'?15:11;
- if(reaction==='guard')force=Math.round(force*(a.style==='swift'&&action==='signature'?.61:.41))-d.bonus;
+ const special=action==='signature'?a.special:null;
+ if(action==='signature')force+=special?.bonus??(a.style==='strike'?15:11);
+ if(special?.against===reaction)force+=special.extra;
+ if(reaction==='guard')force=Math.round(force*(special?.guard??(a.style==='swift'&&action==='signature'?.61:.41)))-d.bonus;
  if(reaction==='signature'&&d.style==='guard')force-=4;
  return Math.max(2,force);
 }

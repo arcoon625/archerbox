@@ -121,9 +121,9 @@ function surfaceTextures(pattern) {
 }
 
 export function animalMaterial(color, pattern, options = {}) {
- const textures = pattern ? surfaceTextures(pattern) : {};
+ const textures = pattern ? surfaceTextures(pattern) : null;
  return new T.MeshStandardMaterial({
-  color, map:textures.map, bumpMap:textures.bumpMap,
+  color, map:textures?.map ?? null, bumpMap:textures?.bumpMap ?? null,
   bumpScale:pattern === 'hide' ? .070 : pattern === 'marine' ? .014 : .032,
   roughness:.83, ...options
  });

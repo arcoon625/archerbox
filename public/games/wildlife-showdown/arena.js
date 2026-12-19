@@ -1,7 +1,7 @@
 import * as T from '../../vendor/three.module.js';
-import {activeAnimal} from './rules.js?v=arena1';
-import {createAnimal,poseAnimal} from './animal-models.js?v=anatomy1';
-import {ANIMAL_ATTACKS,turnPose} from './animal-motion.js?v=arena1';
+import {activeAnimal} from './rules.js?v=fossils1';
+import {createAnimal,poseAnimal} from './animal-models.js?v=fossils1';
+import {ANIMAL_ATTACKS,turnPose} from './animal-motion.js?v=fossils1';
 
 const TAU=Math.PI*2;
 const white=new T.Color(0xffffff);
@@ -12,6 +12,9 @@ const stone=[0x788680,0x869286,0x616f6d,0x9b9a81,0x62705b];
 const moss=[0x4c694a,0x5c7958,0x71885d,0x728457];
 const leaf=[0x486753,0x4f735a,0x66805c,0x758c60,0x8e9665];
 const lightGold=0xffdfab;
+const rangedEffects=new Set(['wave','wind','stars','echo','surge','reed']);
+const groundEffects=new Set(['quake','dust','water','stomp','club','surge','reed']);
+const sliceEffects=new Set(['slashes','ice','sickle','sweep','kick','blitz','zigzag','chomp','headbutt']);
 function seeded(){
  let n=107131;
  return ()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296);
@@ -151,17 +154,18 @@ function showEffects(fx,rig,attack,move,t,wasHit,sig,index,targetX){
  guard.position.set(x,.98,z);guard.scale.set(1.54,1.46,1.34);
  guard.material.opacity=(wasHit?.26:.14)*Math.sin(Math.PI*clamp((t-.16)/.61));
  const p=clamp((t-.46)/.39),open=move&&move!=='guard'&&t>.46&&t<.85;
- const effect=attack.effect;
+ const effect=attack.custom&&!sig?'dust':attack.effect;
  circle.visible=!!open;
- orb.visible=!!open&&sig&&['wave','shadow','stars'].includes(effect);
+ orb.visible=!!open&&sig&&['wave','shadow','stars','echo','headbutt'].includes(effect);
  burst.visible=!!open;
  if(!open)return;
  const strength=sig?1.16:.71,fade=(1-p)*strength;
- const direction=index===0?1:-1,range=['wave','wind','stars'].includes(effect);
- const shock=effect==='quake'||effect==='dust'||effect==='water';
+ const direction=index===0?1:-1,range=rangedEffects.has(effect);
+ const shock=groundEffects.has(effect);
  const xHit=range?T.MathUtils.lerp(x,targetX,.28+p*.65):(x+targetX)/2+direction*.14;
  burst.position.set(xHit,shock?.19:.83,z*.42);
- circle.position.set(xHit,shock?.073:.82,z*.61);circle.scale.setScalar((.37+p*1.19)*strength);
+ circle.position.set(xHit,shock?.073:.82,z*.61);
+ circle.scale.setScalar((.37+p*(effect==='stomp'?2.36:1.19))*strength);
  circle.rotation.set(shock?-Math.PI/2:.06,shock?0:direction*Math.PI/2,.1);
  circle.material.color.set(attack.color);circle.material.opacity=fade*(shock?.70:.38);
  if(orb.visible){
@@ -175,14 +179,23 @@ function showEffects(fx,rig,attack,move,t,wasHit,sig,index,targetX){
   bit.position.set(Math.cos(a)*power+direction*p*.25,shock?Math.max(0,Math.sin(Math.PI*p)*(.26+i%4*.15)):Math.sin(a)*power*.68,Math.sin(a*.91)*power*.47);
   bit.rotation.set(a+p*4,p*3,a);
   const s=(1-p*.56)*strength*(i%4*.018+.037);
-  bit.scale.set(s,effect==='ice'?s*3.8:effect==='water'?s*1.7:s,effect==='wind'?s*3.9:s);
+  const spray=['water','surge','reed'].includes(effect);
+  bit.scale.set(s,effect==='ice'?s*3.8:spray?s*2.25:s,['wind','blitz','zigzag'].includes(effect)?s*3.9:s);
  });
  sweeps.forEach((arc,i)=>{
-  arc.visible=effect==='slashes'||effect==='ice'||(sig&&effect==='wind');
+  const ripples=['echo','surge','stomp','club','reed'].includes(effect);
+  arc.visible=sliceEffects.has(effect)||ripples||(sig&&effect==='wind');
   arc.material.color.set(attack.color);arc.material.opacity=fade*.91;
-  arc.position.set(direction*(i-.9)*.23,(i-1)*.18,.11);
-  arc.rotation.set(.48+i*.21,direction*(.65+i*.21),direction*(-1.36+p*2.45+i*.37));
-  arc.scale.setScalar(strength*(.78+p*.51));
+  if(ripples){
+   arc.position.set(direction*(i-1)*(.26+p*.48),effect==='echo'?.72:i*.09,.05);
+   arc.rotation.set(effect==='echo'?0:-Math.PI/2,effect==='echo'?direction*Math.PI/2:0,p*1.4+i*2.1);
+  }else{
+   const flat=effect==='sweep'||effect==='zigzag';
+   const vertical=effect==='kick'||effect==='sickle';
+   arc.position.set(direction*(i-.9)*.23,(i-1)*(vertical?.29:.18),.11);
+   arc.rotation.set(flat?1.46:vertical?.21:.48+i*.21,direction*(.65+i*.21),direction*(-1.36+p*2.45+i*.37));
+  }
+  arc.scale.setScalar(strength*(.78+p*.51+(ripples?i*.21:0)));
  });
 }
 
@@ -235,12 +248,16 @@ export function createArena(host,{onReady,onDone,onUnavailable}){
   const shots=[seat,1-seat].map((player,index)=>{
    const id=entry?.animals[player]??activeAnimal(battle,player).id;
    const rig=rigFor(index,id),move=entry?.moves[player];
+   const special=move==='signature'?ANIMAL_ATTACKS.get(id).name:'';
    const pose=entry?turnPose(id,move,p,entry.damage[1-player]>0,entry.fainted[player]):{};
    const direction=index===0?1:-1,mid=entry?.moves[1-player]==='guard'?3.9:1.62;
    rig.root.position.set(-direction*(OUTER-(pose.go||0)*mid+(pose.flinch||0)*.28),0,
-    (index===0?.18:-.18)+(pose.go||0)*direction*.29);
-   rig.root.rotation.y=direction*(Math.PI/2-.30)+(pose.twist||0)*.08;
+    (index===0?.18:-.18)+(pose.go||0)*direction*.29+(special==='zigzag'?Math.sin(p*4*Math.PI)*(pose.effort||0)*.52:0));
+   const tailSpin=special==='sweep'||special==='club';
+   rig.root.rotation.y=direction*(Math.PI/2-.30)+(tailSpin?0:(pose.twist||0)*.08);
    pose.anger=move&&move!=='guard'?Math.sin(Math.PI*clamp(p*1.25))*(move==='signature'?1.15:.8):0;
+   pose.special=special;
+   pose.impact=Math.sin(Math.PI*clamp((p-.30)/.40));
    if(!entry&&activeAnimal(battle,player).hp===0)pose.fall=1;
    poseAnimal(rig,pose,t);
    return {rig,move,id,player};

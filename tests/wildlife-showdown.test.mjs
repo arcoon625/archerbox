@@ -4,15 +4,18 @@ import test from 'node:test';
 import {fantasyDatabase} from './helpers/fantasy-db.mjs';
 import worker from '../worker/index.js';
 import {confirmWildlifeWin} from '../server/wildlife.js';
-import {CARDS,PACKS,RARITIES,OPPONENTS} from '../public/games/wildlife-showdown/cards.js';
+import {CARDS,CARD_BY_ID,PACKS,RARITIES,OPPONENTS} from '../public/games/wildlife-showdown/cards.js';
 import {freshClub,openPack,createBattle,selectMove,playBotRound,startBotBattle,activeAnimal,validTeam} from '../public/games/wildlife-showdown/rules.js';
 import {ANIMAL_ATTACKS,turnPose} from '../public/games/wildlife-showdown/animal-motion.js';
+import {createAnimal,poseAnimal} from '../public/games/wildlife-showdown/animal-models.js';
+import {Box3} from '../public/vendor/three.module.js';
 
 const origin='https://wildlife.test';
 test('all 25 packs have valid odds, all portraits exist, and prehistoric cards begin at Ancient',()=>{
  assert.equal(PACKS.length,25);
  assert.equal(new Set(PACKS.map(pack=>pack.id)).size,25);
- assert.equal(CARDS.length,36);
+ assert.equal(CARDS.length,48);
+ assert.equal(new Set(CARDS.map(card=>card.signature)).size,CARDS.length);
  assert.equal(RARITIES.length,9);
  for(const pack of PACKS){
   assert.equal(pack.odds.reduce((sum,n)=>sum+n,0),100,pack.name);
@@ -29,7 +32,16 @@ test('all 25 packs have valid odds, all portraits exist, and prehistoric cards b
   }
  }
  for(const card of CARDS)assert(existsSync(new URL('../public/games/wildlife-showdown/'+card.image,import.meta.url)),card.name);
- for(const id of ['trex','triceratops','smilodon','mammoth'])assert.equal(RARITIES[CARDS.find(card=>card.id===id).rarity].name,'Ancient');
+ for(const id of ['trex','triceratops','smilodon','mammoth','velociraptor','stegosaurus','ankylosaurus',
+  'brachiosaurus','spinosaurus','carnotaurus','parasaurolophus','pachycephalosaurus']){
+  assert.equal(RARITIES[CARD_BY_ID.get(id).rarity].name,'Ancient',id);
+ }
+ const club=freshClub();
+ openPack(club,'starter',()=>0);
+ club.cash=1620;
+ let roll=0;
+ assert(openPack(club,'fossil-crown',()=>roll++%2===0?.80:.999));
+ assert(club.owned.pachycephalosaurus>0);
 });
 
 test('all animals have distinct attack poses and packs take multiple bot wins to afford',()=>{
@@ -43,6 +55,41 @@ test('all animals have distinct attack poses and packs take multiple bot wins to
  openPack(club,'starter',()=>0);
  assert.equal(Math.ceil((PACKS[1].cost-club.cash)/OPPONENTS[0].reward),4);
  assert(PACKS.at(-1).cost>=12*OPPONENTS.at(-1).reward);
+});
+
+test('new dinosaur signatures have their own battle effects against Guard and Strike',()=>{
+ const raptor=['velociraptor','stegosaurus','brachiosaurus'];
+ const rivals=['ankylosaurus','carnotaurus','spinosaurus'];
+ const fight=createBattle([raptor,rivals],'fossil-fight');
+ assert(selectMove(fight,0,'guard',1)&&selectMove(fight,1,'guard',1));
+ assert(selectMove(fight,0,'guard',2)&&selectMove(fight,1,'guard',2));
+ assert(selectMove(fight,0,'signature',3)&&selectMove(fight,1,'guard',3));
+ assert.equal(fight.log[0].damage[0],24);
+ assert.equal(activeAnimal(fight,0).charge,0);
+ assert.notDeepEqual(turnPose('velociraptor','strike',.4,false,false),turnPose('velociraptor','signature',.4,false,false));
+
+ const counter=createBattle([['carnotaurus',...rivals.filter(id=>id!=='carnotaurus')],raptor],'counter');
+ selectMove(counter,0,'guard',1);selectMove(counter,1,'guard',1);
+ selectMove(counter,0,'guard',2);selectMove(counter,1,'guard',2);
+ selectMove(counter,0,'signature',3);selectMove(counter,1,'strike',3);
+ assert.equal(counter.log[0].damage[0],52);
+});
+
+test('every new animal has a 3D rig that can pose its special attack',t=>{
+ const gradient={addColorStop(){}};
+ const context=new Proxy({},{get(target,key){return target[key]??(()=>gradient);}});
+ const previousDocument=globalThis.document,previousImage=globalThis.Image;
+ t.after(()=>{globalThis.document=previousDocument;globalThis.Image=previousImage;});
+ globalThis.document={createElement:()=>({getContext:()=>context})};
+ globalThis.Image=class {};
+ for(const {id,special} of CARDS){
+  if(!special)continue;
+  const rig=createAnimal(id);
+  poseAnimal(rig,{...turnPose(id,'signature',.49,false,false),special:ANIMAL_ATTACKS.get(id).name,impact:1,anger:1},2);
+  const bounds=new Box3().setFromObject(rig.root);
+  assert(!bounds.isEmpty(),id);
+  assert([...bounds.min,...bounds.max].every(Number.isFinite),id);
+ }
 });
 
 test('a duel locks each move once, charges signatures and ends guarded standoffs',()=>{

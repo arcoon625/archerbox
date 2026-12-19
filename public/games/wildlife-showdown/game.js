@@ -1,5 +1,5 @@
-import {GAME,CARDS,CARD_BY_ID,RARITIES,PACKS,PACK_BY_ID,OPPONENTS,OPPONENT_BY_ID} from './cards.js?v=arena1';
-import {MOVES,activeAnimal,canMove,freshClub,SIGNATURE_CHARGE,validTeam} from './rules.js?v=arena1';
+import {GAME,CARDS,CARD_BY_ID,CARDS_BY_RARITY,RARITIES,PACKS,PACK_BY_ID,FOSSIL_PACK_COVERS,OPPONENTS,OPPONENT_BY_ID} from './cards.js?v=fossils1';
+import {MOVES,activeAnimal,canMove,freshClub,SIGNATURE_CHARGE,validTeam} from './rules.js?v=fossils1';
 import {connectMatch,escapeText} from '../../multiplayer/client.js?v=wildlife1';
 import {createCoinRun} from '../../economy/wallet.js?v=wildlife1';
 
@@ -17,7 +17,10 @@ arenaView.setAttribute('aria-label','3D battle arena');
 const arenaPortraits=document.createElement('div');
 arenaPortraits.className='arena-portraits';
 arenaPortraits.setAttribute('aria-hidden','true');
-arenaView.append(arenaPortraits);
+const arenaSpecials=document.createElement('div');
+arenaSpecials.className='arena-specials';
+arenaSpecials.setAttribute('aria-hidden','true');
+arenaView.append(arenaPortraits,arenaSpecials);
 let arena=null,arenaLoading=false,arenaPlaying=false,arenaBattle=null,shownBattle=null;
 
 function showArena(battle,seat){
@@ -27,6 +30,15 @@ function showArena(battle,seat){
  arenaPlaying=arena?.update(battle,seat)??false;
  if(!arenaPlaying)shownBattle=battle;
  else if(!wasPlaying)shownBattle=previous.battle;
+ if(arenaPlaying&&!wasPlaying){
+  const entry=battle.log[0];
+  arenaSpecials.replaceChildren(...[seat,1-seat].flatMap(index=>{
+   if(entry.moves[index]!=='signature')return [];
+   const label=document.createElement('span');
+   label.textContent=CARD_BY_ID.get(entry.animals[index]).signature;
+   return [label];
+  }));
+ }else if(!arenaPlaying)arenaSpecials.replaceChildren();
  const cards=[seat,1-seat].map(index=>CARD_BY_ID.get(activeAnimal(shownBattle,index).id));
  const ids=cards.map(card=>card.id).join(',');
  if(arenaPortraits.dataset.animals!==ids){
@@ -35,7 +47,7 @@ function showArena(battle,seat){
  }
  if(arenaLoading)return;
  arenaLoading=true;
- void import('./arena.js?v=anatomy1').then(({createArena})=>{
+ void import('./arena.js?v=fossils1').then(({createArena})=>{
   arena=createArena(arenaView,{
    onReady(){arenaView.classList.add('is-3d');},
    onDone(){arenaPlaying=false;render();},
@@ -100,7 +112,8 @@ function animalCard(card,actions=''){
  return '<article class="animal-card" style="--rarity:'+tier.color+'">'+
   '<img src="'+card.image+'" alt="" loading="lazy" decoding="async"><div class="card-copy"><div class="rarity">'+tier.name+'</div>'+
   '<h3>'+escapeText(card.name)+'</h3><p>'+escapeText(card.habitat)+' · '+card.trait+'</p>'+
-  '<div class="card-stats"><span>'+card.hp+' HP</span><span>'+card.attack+' ATK</span></div></div>'+actions+'</article>';
+  '<div class="card-stats"><span>'+card.hp+' HP</span><span>'+card.attack+' ATK</span></div>'+
+  '<p class="signature-name">Special · '+escapeText(card.signature)+'</p></div>'+actions+'</article>';
 }
 function range(pack){
  const min=RARITIES[pack.first].name,max=RARITIES[pack.first+pack.odds.length-1].name;
@@ -108,7 +121,8 @@ function range(pack){
 }
 function tile(pack,index){
  const tier=pack.first+pack.odds.length-1;
- const card=CARDS[tier*4+index%4];
+ const pool=CARDS_BY_RARITY[tier];
+ const card=CARD_BY_ID.get(FOSSIL_PACK_COVERS[pack.id])||pool[index%pool.length];
  return '<button class="pack" type="button" data-pack="'+pack.id+'"><div class="pack-image"><img src="'+card.image+
   '" alt="" loading="lazy"><span class="pack-range">'+range(pack)+'</span></div><div class="pack-copy"><div><h3>'+pack.name+
   '</h3><small>'+pack.count+' cards</small></div><strong>'+(pack.cost?currency(pack.cost):club.owned.squirrel?'Opened':'Free')+'</strong></div></button>';
@@ -116,7 +130,7 @@ function tile(pack,index){
 function packsPage(){
  const started=!!club.owned.squirrel;
  return '<section class="hero"><img src="../../assets/wildlife-showdown.webp" alt=""><div class="hero-copy"><h1>Wildlife Showdown</h1>'+
-  '<p>Collect animals, build a team of three, and battle in the arena.</p>'+
+  '<p>Collect '+CARDS.length+' animals, build a team of three, and battle in the arena.</p>'+
   (started?primary('Enter the arena','data-page="battle"'):primary('Open free starter pack','data-open="starter"'))+'</div></section>'+
   section('Pack Shop','25 packs · Win bot battles to save for your next pack',club.lastPack?quiet('Last pull','data-last-pack'):'')+
   '<div class="pack-grid">'+PACKS.map(tile).join('')+'</div>';
@@ -208,9 +222,12 @@ function battlePage(battle){
  const result=arenaPlaying?'Turn '+shownBattle.round:done?(battle.winner===seat?'You win!':battle.winner===-1?'Draw':'You lost'):countdown?'Get ready':'Turn '+battle.round;
  const liveStatus=arenaPlaying?'Resolving attacks':done?(friend?'Friend duel complete.':currency(battle.reward)+' Pack Cash earned.'):
   countdown?'Both teams are ready.':mine||sentRound===battle.round?'Move locked · Waiting for '+otherName:'Choose your move';
+ const specialCard=CARD_BY_ID.get(activeAnimal(shownBattle,seat).id);
+ const special=specialCard.special;
  const moveButtons=MOVES.map((move,i)=>{
-  const label=['Strike','Guard',CARD_BY_ID.get(activeAnimal(shownBattle,seat).id).signature][i];
-  const details=['Attack · +1 charge','Block damage · +1 charge','Needs 2 charge'][i];
+  const label=['Strike','Guard',specialCard.signature][i];
+  const detail=special?.guard?'Pierces Guard':special?.against==='strike'?'Stronger vs. Strike':special?.against==='signature'?'Stronger vs. specials':'Needs 2 charge';
+  const details=['Attack · +1 charge','Block damage · +1 charge',special&&canMove(battle,seat,move)?detail:'Needs 2 charge'][i];
   const disabled=arenaPlaying||countdown||sentRound===battle.round||!canMove(battle,seat,move)||(friend&&!net?.running);
   return '<button class="'+(i===2?'primary':'quiet')+'" data-move="'+move+'" '+(disabled?'disabled':'')+'><b>'+escapeText(label)+
    '</b><small>'+details+'</small></button>';
