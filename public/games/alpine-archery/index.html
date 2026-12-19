@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alpine Archery</title>
+<link rel="stylesheet" href="./style.css">
+<canvas aria-label="Mountain archery range"></canvas>
+<section id="menu">
+  <div class="eyebrow">▲ &nbsp; LAKE SUMMIT &nbsp; / &nbsp; RANGE 01</div>
+  <h1>Alpine<br><i>Archery</i></h1>
+  <p id="intro">Six arrows each. Highest score wins.</p>
+  <div class="line"><strong>Difficulty</strong><b id="rival"></b></div>
+  <div id="levels"></div>
+  <button id="start">Start match &nbsp; ➜</button>
+</section>
+<main hidden>
+ <header>
+  <div class="score"><span>YOU</span><strong id="you">0</strong><div id="left"></div></div>
+  <div class="wind"><span id="turn"></span><b id="speed"></b></div>
+  <div class="score bot"><span id="cpu"></span><strong id="them">0</strong><div id="right"></div></div>
+ </header>
+ <div id="hint" aria-live="polite"></div>
+ <button id="back" aria-label="Return to difficulty selection">‹ Levels</button>
+</main>
+<script type="module" src="../../bridge.js"></script>
+<script type="module" src="./game.js"></script>
+</html>

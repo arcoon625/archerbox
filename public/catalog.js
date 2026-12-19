@@ -1,4 +1,11 @@
 export const GAMES=[
+ {id:'alpine-archery',name:'Alpine Archery',category:'Sports',format:'2D',accent:'#ffb555',
+  image:'assets/alpine-archery.jpg',imageAlt:'An arrow aimed at a colorful target beside a mountain lake',
+  tag:'READ THE WIND',summary:'Face ten bot archers in a six-arrow showdown by an alpine lake.',
+  description:'Choose your rival, read the windsock and aim against the wind. Each archer gets six arrows. The gold center scores 10 points. If you tie, shoot for the closest arrow to the center. Higher levels bring stronger winds and sharper rivals.',
+  features:['10 bot levels','Changing crosswinds','Six-arrow matches','Closest-arrow tiebreaker'],
+  controls:[['DRAG','Aim the bow'],['RELEASE','Shoot'],['ARROWS','Adjust aim'],['SPACE','Shoot with keyboard']],
+  label:'Solo vs bot',emoji:'🏹'},
  {id:'wildlife-showdown',name:'Wildlife Showdown',category:'Cards',format:'3D',accent:'#e8ce8c',
   image:'assets/wildlife-showdown.webp',imageAlt:'A lion in a golden forest with a distant wolf, eagle, and prehistoric silhouette',
   tag:'ANIMAL CARD BATTLES',summary:'Open packs, collect 48 animal cards, and watch your team fight in a 3D arena.',

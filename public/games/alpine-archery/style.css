@@ -1,0 +1,21 @@
+*{box-sizing:border-box}body{margin:0;overflow:hidden;user-select:none;background:#78ccdc;color:#103c38;font:600 16px system-ui,sans-serif}
+canvas{position:fixed;inset:0;touch-action:none}
+section{position:absolute;left:7%;top:50%;transform:translateY(-50%);width:min(365px,43vw);background:#fffceeef;border:2px solid #fff;border-radius:26px;padding:clamp(18px,2.6vw,34px);box-shadow:0 18px 60px #082b3444;backdrop-filter:blur(12px)}
+.eyebrow,header span{font-size:11px;letter-spacing:1.6px;font-weight:900}
+h1{font:italic 1000 clamp(38px,min(6vw,10vh),68px)/.83 system-ui;letter-spacing:-.07em;text-transform:uppercase;margin:20px 0}
+i{color:#df5121}p{font-size:14px;margin:15px 0 24px}
+.line,header{display:flex;justify-content:space-between;align-items:center}#rival{font-size:13px}
+#levels{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0 16px}
+button{cursor:pointer;border:0;border-radius:11px;font:800 16px system-ui;color:inherit;background:#e1eadb;padding:11px 0;touch-action:manipulation}
+button:hover{filter:brightness(.93)}button[aria-pressed=true]{background:#115447;color:white}
+#start{background:#ffb339;width:100%;box-shadow:0 4px #c77523}
+header,#hint,#back{position:absolute;background:#082e32ee;color:white;box-shadow:0 4px 20px #09203430}
+header,#hint{left:50%;transform:translateX(-50%);border-radius:18px;pointer-events:none;text-align:center}
+header{top:14px;padding:10px 18px;width:min(94%,520px)}
+.score{color:#83f4d4;min-width:84px}.bot{color:#ffb477}.score strong{font-size:25px;margin-left:8px}
+.score div{font-size:12px;letter-spacing:1px;color:white}
+.wind{display:grid;gap:2px}.wind b{font-size:22px;color:#ffda72}
+#hint{bottom:6%;padding:12px 20px;max-width:94%;width:max-content}
+#back{left:12px;bottom:12px;padding:9px 13px;font-size:13px}
+@media(max-width:660px){section{top:auto;bottom:3%;transform:translateX(-50%);left:50%;width:min(94%,360px)}h1{font-size:32px;margin:12px 0}h1 br{display:none}h1 i{margin-left:6px}p{margin:8px 0 14px}#hint{bottom:68px;font-size:14px}header{padding:9px 6px}.score strong{font-size:20px}.wind b{font-size:17px}header span{letter-spacing:.6px;font-size:10px}}
+@media(max-height:530px){section{top:50%;bottom:auto;left:3%;transform:translateY(-50%);padding:12px;width:min(330px,49vw);max-height:98vh;overflow:auto}h1{font-size:28px;margin:8px 0}h1 br,.eyebrow{display:none}h1 i{margin-left:6px}button{padding:6px 0}p,#levels{margin:7px 0}header{top:4px;padding:3px 8px}#hint{bottom:8px;font-size:12px;padding:9px;max-width:65%}}

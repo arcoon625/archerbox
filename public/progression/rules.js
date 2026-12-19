@@ -1,5 +1,6 @@
 // XP comes from completed game achievements, never purchases or time spent in a menu.
 export const XP_REWARDS = [
+  ['alpine-archery','win',55],
   ['wildlife-showdown','win',75],
   ['riverbank-fishing','catch',25],
   ['skyline-chase','cross',25],
