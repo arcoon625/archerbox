@@ -1,4 +1,11 @@
 export const GAMES=[
+ {id:'dodgeball-arena',name:'Dodgeball Arena',category:'Sports',format:'2D',accent:'#ff985b',
+ image:'assets/dodgeball.jpg',imageAlt:'Blue and orange squads throwing dodgeballs on the gym floor',
+ tag:'8 ON 8',summary:'Throw, catch and dash in an 8v8 gym showdown.',
+ description:'Bring up to three friends or play solo. Team up or face off with CPUs filling both teams. Score a knockout by hitting a rival or catching their throw. Return after three seconds. Most knockouts in 90 seconds wins, with sudden death for ties.',
+ features:['8v8','Team up or face off','CPU teammates','Sudden death'],
+ controls:[['WASD','Move to line up your throw'],['SPACE','Throw at marked rival'],['C','Catch'],['SHIFT','Dash while moving']],
+ label:'Solo or with friends',emoji:'🏐'},
  {id:'alpine-archery',name:'Alpine Archery',category:'Sports',format:'2D',accent:'#ffb555',
   image:'assets/alpine-archery.jpg',imageAlt:'An arrow aimed at a colorful target beside a mountain lake',
   tag:'READ THE WIND',summary:'Face a friend or ten bot archers in a six-arrow showdown by an alpine lake.',

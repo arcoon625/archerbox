@@ -88,3 +88,23 @@ for(let map=0;map<7;map++){
  coop.match.time=.05;assert.equal(advance(coop,.1).status,'finished');
 }
 console.log('Multiplayer passed: all 5 new games, every arena, serialized authority, separate human controls, private hiding, shared boards, football passes/teams/celebrations, Rivals hits/walls/grenades/respawns/team-up and match completion.');
+
+for(const mode of [0,1]){
+ const game='dodgeball-arena';
+ let r=makeRoom(crypto.randomUUID(),{id:'a',name:'A'},{id:'b',name:'B'},mode,start,game,'versus',[{id:'c',name:'C'},{id:'d',name:'D'}]);
+ for(const p of r.players)readyPlayer(r,p.id,{},start);
+ tickRoom(r,r.startAt);
+ const actors=r.match.actors;
+ assert.equal(actors.length,16);
+ assert.equal(actors.filter(p=>p.team===0).length,8);
+ assert.equal(actors.filter(p=>p.seat>=0).length,4);
+ assert.equal(actors.find(p=>p.seat===1).team,mode);
+ for(let i=1;i<=600&&r.status==='playing';i++){
+  for(const p of r.players){p.seen=r.startAt+i*200;p.input={fire:true}}
+  tickRoom(r,r.startAt+i*200);
+  if(i===10)r=roundtrip(r);
+ }
+ assert.equal(r.status,'finished');
+ assert.notEqual(...r.match.score);
+ assert.deepEqual(publicRoom(r,'a').match.score,publicRoom(r,'b').match.score);
+}
