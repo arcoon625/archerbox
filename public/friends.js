@@ -63,10 +63,9 @@ let removingFriend=null;
 
 function confirmFriendRemoval(friend){
  const dialog=$('removeFriendDialog');
- if(busy||removingFriend||dialog.open)return;
+ if(busy||dialog.open)return;
  removingFriend=friend;
  $('removeFriendDescription').textContent='Remove '+friend.name+' from your friends list? You’ll also be removed from theirs.';
- dialog.returnValue='';
  dialog.showModal();
 }
 
@@ -195,17 +194,29 @@ export function initFriends(options){
  profile=options.profile;openRace=options.openRace;onProfile=options.onProfile;
  const removeDialog=$('removeFriendDialog');
  $('profileDialog').addEventListener('close',()=>{if(removeDialog.open)removeDialog.close();});
- removeDialog.addEventListener('close',async()=>{
+ async function finishRemoval(confirmed){
   const friend=removingFriend;
   removingFriend=null;
+  removeDialog.close();
   if(!friend)return;
-  if(removeDialog.returnValue==='remove'&&state.friends.some(f=>f.id===friend.id)){
+  if(confirmed&&state.friends.some(f=>f.id===friend.id)){
    await run(()=>socialApi('remove',{friend:friend.id}),'Removed '+friend.name+' from your friends.');
   }
   if($('profileDialog').open&&document.activeElement===document.body){
    const rowButton=$('friendsList').querySelector(`[data-remove="${CSS.escape(friend.id)}"]`);
    (rowButton||$('friendsTab')).focus({preventScroll:true});
   }
+ }
+ removeDialog.addEventListener('submit',event=>{
+  event.preventDefault();
+  void finishRemoval(event.submitter?.value==='remove');
+ });
+ removeDialog.addEventListener('cancel',event=>{
+  event.preventDefault();
+  void finishRemoval(false);
+ });
+ removeDialog.addEventListener('close',()=>{
+  if(!removeDialog.open)removingFriend=null;
  });
  const avatarDialog=$('friendAvatarDialog');
  $('closeFriendAvatar').onclick=()=>avatarDialog.close();
