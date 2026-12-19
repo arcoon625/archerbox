@@ -59,6 +59,17 @@ export function syncFriendAvatar(){
 }
 
 let viewedAvatar=null;
+let removingFriend=null;
+
+function confirmFriendRemoval(friend){
+ const dialog=$('removeFriendDialog');
+ if(busy||removingFriend||dialog.open)return;
+ removingFriend=friend;
+ $('removeFriendDescription').textContent='Remove '+friend.name+' from your friends list? You’ll also be removed from theirs.';
+ dialog.returnValue='';
+ dialog.showModal();
+}
+
 async function viewFriendAvatar(friend){
  const dialog=$('friendAvatarDialog'),stage=$('friendAvatarStage'),status=$('friendAvatarStatus');
  const view={id:friend.id,preview:null};
@@ -102,6 +113,7 @@ let relationshipKey='',stateRevision=0;
 function applyState(next){
  const changed=JSON.stringify(state)!==JSON.stringify(next);state=next;stateRevision++;if(changed)render();
  if(viewedAvatar&&!state.friends.some(f=>f.id===viewedAvatar.id))$('friendAvatarDialog').close();
+ if(removingFriend&&!state.friends.some(f=>f.id===removingFriend.id))$('removeFriendDialog').close();
  chat.refresh(state.friends);
  const key=JSON.stringify([state.friends.map(f=>f.id),state.friendRequests]);
  if(key!==relationshipKey){relationshipKey=key;document.dispatchEvent(new Event('archerbox:social-updated'));}
@@ -121,7 +133,7 @@ function render(){
   badge.textContent=unread?badgeText(unread):'';
   badge.setAttribute('aria-label',unreadLabel(unread));
  }
- $('yourFriendCode').textContent=state.profile.code;$('friendCount').textContent=state.friends.length;$('friendsList').innerHTML=state.friends.length?state.friends.map(f=>`<article class="friendRow"><button type="button" class="friendIdentity" data-friend-avatar="${escape(f.id)}" aria-label="View ${escape(f.name)}’s avatar"><span class="friendAvatar" style="--friend-color:${f.color}" aria-hidden="true">${escape(f.name.slice(0,2).toUpperCase())}</span><span class="friendIdentityText"><b>${escape(f.name)}</b><small class="${f.online?'online':''}">● ${f.online?'Online':'Offline'}</small><span>View avatar ↗</span></span></button><button type="button" class="friendChatButton" data-friend-chat="${escape(f.id)}" aria-label="Chat with ${escape(f.name)}${f.unread?', '+unreadLabel(f.unread):''}">Chat${f.unread?`<span class="friendChatBadge" aria-hidden="true">${badgeText(f.unread)}</span>`:''}</button><button type="button" data-invite="${escape(f.id)}">Invite to game ↗</button><label class="cityPick" hidden><input type="checkbox" data-city-pick="${escape(f.id)}" aria-label="Invite ${escape(f.name)} to the group"> Pick</label><button type="button" class="removeFriend" data-remove="${escape(f.id)}" aria-label="Remove ${escape(f.name)} from friends">×</button></article>`).join(''):'<p class="friendsEmpty">Your friends will appear here. Share your code or enter theirs!</p>';
+ $('yourFriendCode').textContent=state.profile.code;$('friendCount').textContent=state.friends.length;$('friendsList').innerHTML=state.friends.length?state.friends.map(f=>`<article class="friendRow"><button type="button" class="friendIdentity" data-friend-avatar="${escape(f.id)}" aria-label="View ${escape(f.name)}’s avatar"><span class="friendAvatar" style="--friend-color:${f.color}" aria-hidden="true">${escape(f.name.slice(0,2).toUpperCase())}</span><span class="friendIdentityText"><b>${escape(f.name)}</b><small class="${f.online?'online':''}">● ${f.online?'Online':'Offline'}</small><span>View avatar ↗</span></span></button><button type="button" class="friendChatButton" data-friend-chat="${escape(f.id)}" aria-label="Chat with ${escape(f.name)}${f.unread?', '+unreadLabel(f.unread):''}">Chat${f.unread?`<span class="friendChatBadge" aria-hidden="true">${badgeText(f.unread)}</span>`:''}</button><button type="button" data-invite="${escape(f.id)}">Invite to game ↗</button><label class="cityPick" hidden><input type="checkbox" data-city-pick="${escape(f.id)}" aria-label="Invite ${escape(f.name)} to the group"> Pick</label><button type="button" class="removeFriend" data-remove="${escape(f.id)}" aria-label="Remove ${escape(f.name)} from friends">Remove friend</button></article>`).join(''):'<p class="friendsEmpty">Your friends will appear here. Share your code or enter theirs!</p>';
  const friendIds=new Set(state.friends.map(f=>f.id));
  for(const id of cityPicks)if(!friendIds.has(id))cityPicks.delete(id);
  for(const input of $('friendsList').querySelectorAll('[data-city-pick]'))input.onchange=()=>{
@@ -138,7 +150,11 @@ function render(){
   const friend=state.friends.find(f=>f.id===button.dataset.friendChat);
   if(friend)chat.open(friend);
  });
- $('friendsList').querySelectorAll('[data-invite]').forEach(b=>b.onclick=()=>sendInvite(b.dataset.invite));$('friendsList').querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>run(()=>socialApi('remove',{friend:b.dataset.remove}),'Friend removed.'));
+ $('friendsList').querySelectorAll('[data-invite]').forEach(b=>b.onclick=()=>sendInvite(b.dataset.invite));
+ $('friendsList').querySelectorAll('[data-remove]').forEach(button=>button.onclick=()=>{
+  const friend=state.friends.find(f=>f.id===button.dataset.remove);
+  if(friend)confirmFriendRemoval(friend);
+ });
  const requests=state.friendRequests||{incoming:[],outgoing:[]};
  $('friendRequestCount').textContent=requests.incoming.length?' ('+requests.incoming.length+')':'';
  $('friendRequests').innerHTML=requests.incoming.length?'<h4>Friend requests</h4>'+requests.incoming.map(r=>`<article class="incomingInvite"><b>${escape(r.name)} wants to be friends</b><small>Accept to add each other to your friends lists.</small><div><button type="button" data-friend-accept="${escape(r.id)}">Accept</button><button type="button" data-friend-decline="${escape(r.id)}">Decline</button></div></article>`).join(''):'';
@@ -177,6 +193,20 @@ export function initFriends(options){
   cityPicks.clear();return next;
  });
  profile=options.profile;openRace=options.openRace;onProfile=options.onProfile;
+ const removeDialog=$('removeFriendDialog');
+ $('profileDialog').addEventListener('close',()=>{if(removeDialog.open)removeDialog.close();});
+ removeDialog.addEventListener('close',async()=>{
+  const friend=removingFriend;
+  removingFriend=null;
+  if(!friend)return;
+  if(removeDialog.returnValue==='remove'&&state.friends.some(f=>f.id===friend.id)){
+   await run(()=>socialApi('remove',{friend:friend.id}),'Removed '+friend.name+' from your friends.');
+  }
+  if($('profileDialog').open&&document.activeElement===document.body){
+   const rowButton=$('friendsList').querySelector(`[data-remove="${CSS.escape(friend.id)}"]`);
+   (rowButton||$('friendsTab')).focus({preventScroll:true});
+  }
+ });
  const avatarDialog=$('friendAvatarDialog');
  $('closeFriendAvatar').onclick=()=>avatarDialog.close();
  avatarDialog.addEventListener('close',()=>{

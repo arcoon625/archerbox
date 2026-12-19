@@ -9,7 +9,7 @@ import {initCharts} from './charts/app.js?v=wildlife1';
 import {createReloadNotice} from './game-errors.js?v=recovery1';
 import {coinButton,initCoinUI} from './economy/ui.js?v=wildlife1';
 import {openFantasy,closeFantasy} from './fantasy/app.js?v=football27';
-import {initFriends,socialApi,syncFriendAvatar} from './friends.js?v=wildlife1';
+import {initFriends,socialApi,syncFriendAvatar} from './friends.js?v=remove-friend';
 import {GAMES,CATEGORIES,findGames} from './catalog.js?v=wildlife-fossils';
 const acceptedPlayer=await requirePlayer();
 window.addEventListener('pageshow',event=>{if(event.persisted)void requirePlayer()});
@@ -54,7 +54,7 @@ const gameProfile=initGameProfile({button:$('playerAvatarButton'),dialog:$('game
   await showAvatar();
  }});
 $('gameAvatarDialog').addEventListener('close',()=>frame?.focus());
-function closeDialogs(){for(const id of ['gameSearchDialog','details','controlsDialog','friendAvatarDialog','friendChatDialog','profileDialog','coinGuide'])if($(id)?.open)$(id).close()}
+function closeDialogs(){for(const id of ['gameSearchDialog','details','controlsDialog','friendAvatarDialog','friendChatDialog','removeFriendDialog','profileDialog','coinGuide'])if($(id)?.open)$(id).close()}
 function removeGame({keepRoom=false}={}){gameProfile.close();gameEmotes.reset();presence.set(null);gameFaulted=false;reloadNotice.reset();clearTimeout(loadingTimer);try{frame?.contentDocument?.exitPointerLock?.()}catch{}if(document.pointerLockElement)document.exitPointerLock?.();if(frame){if(!keepRoom&&frame.dataset.room&&activeGame!=='fruit-seas'){socialApi('room/'+frame.dataset.room,{action:'leave'}).catch(()=>{});}if(!keepRoom&&frame.dataset.room)document.dispatchEvent(new CustomEvent('archerbox:race-left',{detail:{roomId:frame.dataset.room}}));frame.onload=null;frame.remove();frame=null}$('frameMount').replaceChildren();$('loadError').hidden=true;activeGame=null;}
 function launch(id,{recordHistory=true,roomId=null}={}){events.close();charts.close();closeFantasy();
  const g=GAMES.find(g=>g.id===id);if(!g)return false;avatarEditor?.closeEditor();if(activeGame===id&&frame&&frame.dataset.room===(roomId||'')){frame.focus();return true}closeDialogs();removeGame();activeGame=id;recent=[id,...recent.filter(r=>r!==id)].slice(0,5);save();$('lobby').hidden=true;$('player').hidden=false;document.body.classList.add('playing');$('playingName').textContent=g.name;$('playingCategory').textContent=g.category+' · '+(g.format||'3D');$('loadingName').textContent='Launching '+g.name+'…';$('loading').hidden=false;

@@ -19,6 +19,35 @@
   font-weight:700;
 }
 .friendIdentity:hover .friendIdentityText > span {text-decoration:underline}
+.friendRow .removeFriend {
+  flex-shrink:0;
+  padding:8px 9px;
+  font-size:11px;
+  font-weight:700;
+  color:#ffbaaa;
+  background:#c9593817;
+  border-color:#ff9d794d;
+}
+.friendRow .removeFriend:hover {background:#c9593830}
+#removeFriendDialog {
+  width:min(390px,calc(100% - 30px));
+  padding:23px;
+  background:#1b2920;
+}
+#removeFriendDialog h2 {font-size:23px;margin:0 0 10px}
+#removeFriendDescription {color:#d3ddd0;font-size:14px;line-height:1.55;overflow-wrap:anywhere;margin:0}
+.friendRemoveActions {display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:20px}
+.friendRemoveActions button {
+  min-height:44px;
+  padding:8px 13px;
+  border:1px solid #8899877a;
+  border-radius:8px;
+  background:#27392c;
+  font-size:13px;
+  font-weight:750;
+}
+.friendRemoveActions [value=remove] {background:#ffbaaa;border-color:#ffbaaa;color:#301710}
+.friendRemoveActions [value=remove]:hover {background:#ffcebf}
 #friendAvatarDialog {
   width:680px;
   padding:22px;
@@ -69,6 +98,8 @@
 #friendAvatarItems dt {font-size:11px;color:#b1bdaa}
 #friendAvatarItems dd {margin:3px 0 0;font-size:13px;font-weight:700}
 @media (max-width:520px) {
+  .friendRow {flex-wrap:wrap}
+  .friendRow .friendIdentity {flex-basis:100%}
   #friendAvatarDialog {padding:16px}
   .friendAvatarLayout {grid-template-columns:1fr}
   #friendAvatarItems {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
