@@ -1,3 +1,5 @@
+import {GAME as WILDLIFE} from '../public/games/wildlife-showdown/cards.js';
+import {verifyWildlifeReady} from './wildlife.js';
 import {friendRequests,requestFriend,answerFriendRequest,cancelFriendRequest} from './friend-requests.js';
 import {makeRoom,tickRoom,readyPlayer,safeInput,publicRoom,validGame,event,encodeRoom,FOREST_ROOM_IDLE_MS} from './matches.js';
 import {recordFantasyResult} from './fantasy.js';
@@ -141,7 +143,8 @@ export async function handleSocial(request,db){
   if(path[0]==='room'&&path[1]&&method==='POST'){
    const connection=typeof body.clientId==='string'&&/^[a-f0-9-]{36}$/.test(body.clientId)?body.clientId:null;
    if(body.action!=='leave'&&!connection)fail('Reconnect to the race.',400);
-   const room=await editRoom(db,path[1],id,connection,(r,t)=>{
+   const room=await editRoom(db,path[1],id,connection,async (r,t)=>{
+    if(r.game===WILDLIFE){applyRoomCommand(r,id,await verifyWildlifeReady(db,r.game,id,body),t);return;}
     if(body.action==='emote'||r.game==='skyline-chase'||r.game==='breakaway-tag'||r.game==='mini-golf'||r.game==='bearwatch'||r.game==='fruit-seas'||r.game==='riverbank-fishing'){applyRoomCommand(r,id,body,t);return;}
     const p=r.players.find(p=>p.id===id);
     if(!p.connection||body.action==='claim'||(body.action==='ready'&&r.status==='waiting')){p.connection=connection;p.seq=-1;}

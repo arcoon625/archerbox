@@ -1,3 +1,5 @@
+import {GAME as WILDLIFE} from '../public/games/wildlife-showdown/cards.js';
+import {verifyWildlifeReady} from '../server/wildlife.js';
 import {breakawayCrossings} from '../server/breakaway-match.js';
 import {skylineCrossings} from '../server/skyline-match.js';
 import {tickRoom,publicRoom,encodeRoom,isCoopAdventure} from '../server/matches.js';
@@ -59,7 +61,7 @@ export class MatchRoom {
   this.timer=setInterval(()=>{
    try{const status=this.room.status;tickRoom(this.room,Date.now());this.broadcast();this.checkpoint(terminal(this.room)||this.room.game==='fruit-seas'&&status!==this.room.status);if(terminal(this.room)||!this.sockets.size)this.stop();}
    catch(error){console.error('Match tick failed:',error);}
-  },(isCoopAdventure(this.room.game)||this.room.game==='riverbank-fishing')?100:50);
+  },this.room.game===WILDLIFE?250:isCoopAdventure(this.room.game)||this.room.game==='riverbank-fishing'?100:50);
  }
  stop(){if(this.timer)clearInterval(this.timer);this.timer=null;}
  disconnect(socket){this.sockets.delete(socket);if(this.retired)return;if(!this.sockets.size){this.stop();this.checkpoint(true);}}
@@ -68,7 +70,8 @@ export class MatchRoom {
   const status=this.room.status;
   tickRoom(this.room,Date.now());
   const connection=applyRoomCommand(this.room,user,body,Date.now());
-  this.checkpoint(terminal(this.room)||this.room.game==='fruit-seas'&&(body.action==='leave'||status!==this.room.status)||['skyline-chase','riverbank-fishing'].includes(this.room.game)&&body.action==='leave');
+  const wildlifeAction=this.room.game===WILDLIFE&&['ready','event'].includes(body.action);
+  this.checkpoint(terminal(this.room)||wildlifeAction||this.room.game==='fruit-seas'&&(body.action==='leave'||status!==this.room.status)||['skyline-chase','riverbank-fishing'].includes(this.room.game)&&body.action==='leave');
   return respond?this.view(user,connection,body.requestId):null;
  }
  async forgetPlayer(id,user){
@@ -103,7 +106,7 @@ export class MatchRoom {
     if(this.sockets.size>=8)return json({error:'Close other tabs for this match.'},429);
     const pair=new WebSocketPair(),client=pair[0],socket=pair[1];socket.accept();
     const state={user,connection,window:Date.now(),messages:0};this.sockets.set(socket,state);
-    socket.addEventListener('message',message=>{
+    socket.addEventListener('message',async message=>{
      let body;
      try{
       if(typeof message.data!=='string'||message.data.length>4096)throw Error('Match message is too large.');
@@ -111,6 +114,7 @@ export class MatchRoom {
       body=JSON.parse(message.data);
       // A socket's player and tab identity come only from its authenticated handshake.
       body.clientId=connection;
+      if(this.room.game===WILDLIFE&&body.action==='ready')body=await verifyWildlifeReady(this.env.DB,this.room.game,user,body);
       this.command(user,body,false);
       if(body.action!=='input'){this.sendSnapshot(socket,state,body.requestId);this.broadcast();}
      }catch(error){socket.send(JSON.stringify({error:error.message,ack:body?.requestId}));}
@@ -123,7 +127,8 @@ export class MatchRoom {
    if(request.headers.get('Origin')!==url.origin)return json({error:'Open this match from Archerbox.'},403);
    if(!request.headers.get('Content-Type')?.startsWith('application/json'))return json({error:'Send JSON.'},415);
    const raw=await request.text();if(raw.length>4096)return json({error:'Match message is too large.'},413);
-   return json(this.command(user,JSON.parse(raw)));
+   const body=JSON.parse(raw);
+   return json(this.command(user,this.room.game===WILDLIFE?await verifyWildlifeReady(this.env.DB,this.room.game,user,body):body));
   }catch(error){return json({error:error.message||'Could not connect to the match.'},error.status||400);}
  }
 }

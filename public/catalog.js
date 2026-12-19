@@ -1,4 +1,11 @@
 export const GAMES=[
+ {id:'wildlife-showdown',name:'Wildlife Showdown',category:'Cards',format:'Cards',accent:'#e8ce8c',
+  image:'assets/wildlife-showdown.webp',imageAlt:'A lion in a golden forest with a distant wolf, eagle, and prehistoric silhouette',
+  tag:'ANIMAL CARD BATTLES',summary:'Open packs, collect 36 animal cards, and send your best team into turn-based battles.',
+  description:'Open the free starter pack and build a team of three animals. Battle six computer opponents to earn Pack Cash for 25 packs. Collect photorealistic animal cards from Common through Uncommon, Rare, Super Rare, Legendary, Mythical, Ancient, Celestial, and Abyssal. Prehistoric creatures such as Tyrannosaurus Rex and Triceratops start at Ancient. Use Strike and Guard to charge each animal’s signature move. Invite an Archerbox friend to bring a team and battle head-to-head. Your collection and solo battles save to your Archerbox profile.',
+  features:['25 card packs','36 animal cards','9 rarities','6 bot opponents','1v1 friend battles'],
+  controls:[['TAP','Open packs and choose cards'],['1','Strike'],['2','Guard'],['3','Use a charged signature move'],['FRIENDS','Invite a friend to duel']],
+  label:'Collect and duel',emoji:'◈'},
  {id:'riverbank-fishing',name:'Riverbank Fishing',category:'Sports',format:'3D',accent:'#bce2b4',
   image:'assets/riverbank-fishing-gameplay.jpg',imageAlt:'An angler casting from the dock into the colored sections of the river',
   tag:'CAST FARTHER',

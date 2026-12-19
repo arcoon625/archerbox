@@ -3,6 +3,7 @@ import {RIVER_GAME,RIVER_PLAYERS} from '../games/riverbank-fishing/shared-river.
 import {COURSES} from '../games/mini-golf/rules.js?v=golf-friends1';
 
 export const FRIEND_GAMES=[
+ {id:'wildlife-showdown',name:'Wildlife Showdown',arenas:['Forest Arena'],detail:'1v1 card duel · Bring three animals from your collection'},
  {id:'turbo-kart-racing',name:'Turbo Kart Racing',arenas:['Neon City','Desert Dash','Glacier Circuit','Volcano Valley'],detail:'2 friends + 4 CPU racers'},
  {id:RIVER_GAME,name:'Riverbank Fishing',arenas:['Riverbank'],detail:'2–4 players · Fish together with your own base and upgrades',groupSize:RIVER_PLAYERS},
  {id:'skyline-chase',name:'Skyline Chase',arenas:DISTRICTS.map(d=>d.name),detail:'2–4 friends · CPUs fill the city · 14 players total',groupSize:4},

@@ -1,6 +1,7 @@
 import {holidayForItem,holidayOffer} from '../events/holidays.js?v=emotes1';
 // Every reward is earned by playing. Avatar items and Ranger Supply purchases share one wallet.
 export const REWARDS=[
+ ['wildlife-showdown','Wildlife Showdown','win','Bot battle won','Win a three-animal battle against a computer opponent.',24],
  ['riverbank-fishing','Riverbank Fishing','catch','Fish caught','Reel in a fish at the river dock.',90],
  ['skyline-chase','Skyline Chase','cross','City crossing','Reach the far transit zone during a crossing.',60],
  ['gridiron-dream-team','Build an NFL Dream Team','win','CPU game won','Win a four-drive football game with your card lineup.',20],

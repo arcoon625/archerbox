@@ -1,6 +1,6 @@
 import {createPlayback} from './playback.js';
 import {createMatchTransport} from './transport.js?v=gameemotes1';
-import {friendGame} from './catalog.js?v=riverfriends1';
+import {friendGame} from './catalog.js?v=wildlife1';
 export const escapeText=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function matchClientId(id,resumeOnReload){
  const fresh=crypto.randomUUID();
@@ -13,7 +13,7 @@ function matchClientId(id,resumeOnReload){
  }catch{}
  return fresh;
 }
-export function connectMatch({game,onRoom,onWaiting,input=()=>({}),ready=()=>({}),startButton='start',mount=null,onClosed=()=>{},resumeOnReload=false}){
+export function connectMatch({game,onRoom,onWaiting,input=()=>({}),ready=()=>({}),startButton='start',mount=null,onClosed=()=>{},onError=()=>{},resumeOnReload=false}){
  const id=new URLSearchParams(location.search).get('room');if(!id||!/^[a-f0-9-]{36}$/.test(id))return null;
  const clientId=matchClientId(id,resumeOnReload),button=document.getElementById(startButton),meta=friendGame(game),panel=mount||document.createElement('aside');
  if(!mount)panel.id='friendMatchPanel';panel.setAttribute('aria-label','Friend match');panel.innerHTML='<b></b><span role="status"></span><button type="button" hidden>Play in this tab</button><button type="button">Leave match</button>';if(!mount)document.body.append(panel);
@@ -38,6 +38,6 @@ export function connectMatch({game,onRoom,onWaiting,input=()=>({}),ready=()=>({}
    }
    else if(data.status==='left'){api.closed=true;transport.stop();onClosed(data);}else {onRoom(data);if(data.status==='finished')transport.stop();}
  }
- const transport=createMatchTransport({id,clientId,input:()=>last?.controlling?input():{},onRoom:receive,onError:message=>{if(++failures>=2){panel.classList.remove('compact');status.textContent=message+' Reconnecting…';}}});
+ const transport=createMatchTransport({id,clientId,input:()=>last?.controlling?input():{},onRoom:receive,onError:message=>{onError(message);if(++failures>=2){panel.classList.remove('compact');status.textContent=message+' Reconnecting…';}}});
  return api;
 }

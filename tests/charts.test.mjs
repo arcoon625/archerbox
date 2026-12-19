@@ -45,7 +45,17 @@ b=await call('leaderboard?game=neon-clash&period=monthly');assert.equal(b.yourEn
 b=await call('leaderboard?game=neon-clash&period=all-time');assert.equal(b.yourEntry.score,13);
 trend=await call('trending');assert.equal(trend.games[0].players,1);assert.equal(trend.games[0].daily.reduce((a,b)=>a+b),1);
 // Every game accepts its own fitting stat, and all four periods return a valid board.
-for(const m of METRICS){const session=await play(m.game,users[2]),event=Object.keys(m.events)[0];assert.equal((await score(session,1,{id:users[2],game:m.game,event,run:'fresh'})).status,200);for(const p of ['all-time','monthly','weekly','daily'])assert.equal((await call(`leaderboard?game=${m.game}&period=${p}`)).status,200)}
+for(const m of METRICS){
+ const session=await play(m.game,users[2]),event=Object.keys(m.events)[0];
+ let run='fresh';
+ if(m.game==='wildlife-showdown'){
+  const win=crypto.randomUUID();run='discovery:'+win;
+  assert.equal((await score(session,1,{id:users[2],game:m.game,event,run})).status,400);
+  sqlite.prepare('INSERT INTO wildlife_clubs (user_id,data) VALUES (?,?)').run(users[2],JSON.stringify({wonBattles:[win]}));
+ }
+ assert.equal((await score(session,1,{id:users[2],game:m.game,event,run})).status,200);
+ for(const p of ['all-time','monthly','weekly','daily'])assert.equal((await call(`leaderboard?game=${m.game}&period=${p}`)).status,200);
+}
 // One-time discoveries and cumulative counters survive fresh sessions without duplicating.
 const cv=await play('creature-vault');assert.equal((await score(cv,1,{game:'creature-vault',event:'discovery',run:'discovery:emberfox'})).added,1);
 const cv2=await play('creature-vault');assert.equal((await score(cv2,1,{game:'creature-vault',event:'discovery',run:'discovery:emberfox'})).added,0);

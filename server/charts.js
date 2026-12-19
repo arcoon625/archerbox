@@ -1,3 +1,4 @@
+import {confirmWildlifeWin} from './wildlife.js';
 import {breakawayCrossings} from './breakaway-match.js';
 import {skylineCrossings} from './skyline-match.js';
 import {xpEvent,pullDay,arcadeEvents} from './arcade-events.js';
@@ -75,6 +76,7 @@ async function progress(db,id,body,t,getRoomScore){
  if(!active)fail('Open this game to start tracking.',403);
  if(t-active.started>12*60*60*1000)fail('Start a fresh tracking session.',410);
  await checkRoom(db,id,game,run,incoming,getRoomScore);
+ if(game==='wildlife-showdown'&&!await confirmWildlifeWin(db,id,run,incoming))fail('Win a bot battle to post this score.');
  const keys=[id,game,run,event],old=await db.prepare('SELECT progress FROM chart_progress WHERE user_id=? AND game=? AND run=? AND event=?').bind(...keys).first();
  if(incoming<=(old?.progress||0))return {ok:true,added:0};
  // Generous sanity limits for browser-reported solo results. Friend Rivals kills also use the saved match above.
