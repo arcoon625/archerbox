@@ -30,14 +30,14 @@ export const CARD_BY_ID=new Map(CARDS.map(card=>[card.id,card]));
 
 const packRows=[
  ['Field Starter',0,4,0,[58,32,10]],
- ['Forest Floor',24,3,0,[72,24,4]],['River Trail',29,3,0,[59,32,9]],['Rocky Hollow',34,3,0,[48,37,14,1]],
- ['Dusk Patrol',40,3,0,[36,42,19,3]],['Pine Ridge',44,3,0,[26,44,24,6]],['Skywatch',52,3,1,[64,29,7]],
- ['Grasslands',59,4,1,[57,32,10,1]],['Brush Hunters',66,4,1,[45,36,17,2]],['Hidden Estuary',73,4,1,[39,34,22,5]],
- ['Island Giants',82,4,1,[33,32,28,7]],['Rainforest Apex',93,4,2,[53,31,13,3]],['Golden Savanna',104,4,2,[44,33,18,5]],
- ['Frozen Frontier',119,4,2,[36,34,22,8]],['Big Cat Territory',132,4,2,[26,35,27,12]],['Ocean Titans',150,4,3,[49,30,18,3]],
- ['Bone Bed',168,4,3,[38,32,21,9]],['Ice Age Expedition',183,4,4,[52,34,13,1]],['Cretaceous Valley',205,4,4,[44,32,21,3]],
- ['Fossil Crown',229,5,4,[35,30,29,6]],['Aurora Summit',255,5,4,[29,28,30,12,1]],['Moonlit Peaks',281,5,5,[48,32,17,3]],
- ['Starfall',312,5,5,[40,29,24,7]],['Midnight Trench',354,5,5,[32,29,25,14]],['Abyssal Crown',399,5,6,[45,33,22]]
+ ['Forest Floor',190,3,0,[72,24,4]],['River Trail',225,3,0,[59,32,9]],['Rocky Hollow',255,3,0,[48,37,14,1]],
+ ['Dusk Patrol',300,3,0,[36,42,19,3]],['Pine Ridge',335,3,0,[26,44,24,6]],['Skywatch',390,3,1,[64,29,7]],
+ ['Grasslands',445,4,1,[57,32,10,1]],['Brush Hunters',490,4,1,[45,36,17,2]],['Hidden Estuary',540,4,1,[39,34,22,5]],
+ ['Island Giants',605,4,1,[33,32,28,7]],['Rainforest Apex',675,4,2,[53,31,13,3]],['Golden Savanna',755,4,2,[44,33,18,5]],
+ ['Frozen Frontier',850,4,2,[36,34,22,8]],['Big Cat Territory',945,4,2,[26,35,27,12]],['Ocean Titans',1080,4,3,[49,30,18,3]],
+ ['Bone Bed',1200,4,3,[38,32,21,9]],['Ice Age Expedition',1320,4,4,[52,34,13,1]],['Cretaceous Valley',1460,4,4,[44,32,21,3]],
+ ['Fossil Crown',1620,5,4,[35,30,29,6]],['Aurora Summit',1790,5,4,[29,28,30,12,1]],['Moonlit Peaks',1980,5,5,[48,32,17,3]],
+ ['Starfall',2210,5,5,[40,29,24,7]],['Midnight Trench',2490,5,5,[32,29,25,14]],['Abyssal Crown',2800,5,6,[45,33,22]]
 ];
 export const PACKS=packRows.map(([name,cost,count,first,odds],i)=>({id:i===0?'starter':name.toLowerCase().replaceAll(' ','-'),name,cost,count,first,odds}));
 export const PACK_BY_ID=new Map(PACKS.map(pack=>[pack.id,pack]));

@@ -1,5 +1,5 @@
-import {GAME,CARDS,CARD_BY_ID,RARITIES,PACKS,PACK_BY_ID,OPPONENTS,OPPONENT_BY_ID} from './cards.js?v=wildlife1';
-import {MOVES,activeAnimal,canMove,freshClub,SIGNATURE_CHARGE,validTeam} from './rules.js?v=wildlife1';
+import {GAME,CARDS,CARD_BY_ID,RARITIES,PACKS,PACK_BY_ID,OPPONENTS,OPPONENT_BY_ID} from './cards.js?v=arena1';
+import {MOVES,activeAnimal,canMove,freshClub,SIGNATURE_CHARGE,validTeam} from './rules.js?v=arena1';
 import {connectMatch,escapeText} from '../../multiplayer/client.js?v=wildlife1';
 import {createCoinRun} from '../../economy/wallet.js?v=wildlife1';
 
@@ -11,6 +11,39 @@ const currency=value=>'$'+value.toLocaleString('en-US');
 let club=freshClub(),loaded=false,busy=false,page='packs',net=null,room=null;
 let editTeam=[],slot=0,search='',rarityFilter='',resultsKey='',sentRound=null,noticeTimer;
 let retryAction=null;
+const arenaView=document.createElement('div');
+arenaView.className='arena-view';
+arenaView.setAttribute('aria-label','3D battle arena');
+const arenaPortraits=document.createElement('div');
+arenaPortraits.className='arena-portraits';
+arenaPortraits.setAttribute('aria-hidden','true');
+arenaView.append(arenaPortraits);
+let arena=null,arenaLoading=false,arenaPlaying=false,arenaBattle=null,shownBattle=null;
+
+function showArena(battle,seat){
+ const previous=arenaBattle;
+ arenaBattle={battle,seat};
+ const wasPlaying=arenaPlaying;
+ arenaPlaying=arena?.update(battle,seat)??false;
+ if(!arenaPlaying)shownBattle=battle;
+ else if(!wasPlaying)shownBattle=previous.battle;
+ const cards=[seat,1-seat].map(index=>CARD_BY_ID.get(activeAnimal(shownBattle,index).id));
+ const ids=cards.map(card=>card.id).join(',');
+ if(arenaPortraits.dataset.animals!==ids){
+  arenaPortraits.dataset.animals=ids;
+  arenaPortraits.innerHTML=cards.map(card=>'<img src="'+card.image+'" alt="">').join('');
+ }
+ if(arenaLoading)return;
+ arenaLoading=true;
+ void import('./arena.js?v=arena1').then(({createArena})=>{
+  arena=createArena(arenaView,{
+   onReady(){arenaView.classList.add('is-3d');},
+   onDone(){arenaPlaying=false;render();},
+   onUnavailable(){arenaView.classList.remove('is-3d');}
+  });
+  if(arenaBattle)arena.update(arenaBattle.battle,arenaBattle.seat);
+ }).catch(()=>arenaView.classList.remove('is-3d'));
+}
 
 async function api(body){
  const response=await fetch('/api/wildlife',{
@@ -62,9 +95,9 @@ function quiet(label,attrs=''){return '<button class="quiet" type="button" '+att
 function section(title,note='',actions=''){
  return '<div class="section-head"><div><h2>'+escapeText(title)+'</h2>'+(note?'<p>'+escapeText(note)+'</p>':'')+'</div>'+actions+'</div>';
 }
-function animalCard(card,actions='',animate=false){
+function animalCard(card,actions=''){
  const tier=RARITIES[card.rarity];
- return '<article class="animal-card'+(animate?' hit':'')+'" style="--rarity:'+tier.color+'">'+
+ return '<article class="animal-card" style="--rarity:'+tier.color+'">'+
   '<img src="'+card.image+'" alt="" loading="lazy" decoding="async"><div class="card-copy"><div class="rarity">'+tier.name+'</div>'+
   '<h3>'+escapeText(card.name)+'</h3><p>'+escapeText(card.habitat)+' · '+card.trait+'</p>'+
   '<div class="card-stats"><span>'+card.hp+' HP</span><span>'+card.attack+' ATK</span></div></div>'+actions+'</article>';
@@ -85,7 +118,7 @@ function packsPage(){
  return '<section class="hero"><img src="../../assets/wildlife-showdown.webp" alt=""><div class="hero-copy"><h1>Wildlife Showdown</h1>'+
   '<p>Collect animals, build a team of three, and battle in the arena.</p>'+
   (started?primary('Enter the arena','data-page="battle"'):primary('Open free starter pack','data-open="starter"'))+'</div></section>'+
-  section('Pack Shop','25 packs · 9 rarities',club.lastPack?quiet('Last pull','data-last-pack'):'')+
+  section('Pack Shop','25 packs · Win bot battles to save for your next pack',club.lastPack?quiet('Last pull','data-last-pack'):'')+
   '<div class="pack-grid">'+PACKS.map(tile).join('')+'</div>';
 }
 function showPack(id,reveal=false){
@@ -100,7 +133,8 @@ function showPack(id,reveal=false){
   const blocked=pack.id==='starter'?!!club.owned.squirrel:!club.owned.squirrel||club.cash<pack.cost;
   const label=pack.id==='starter'?(blocked?'Already opened':'Open free pack'):'Open · '+currency(pack.cost);
   const note=pack.id==='starter'?'Three starter animals plus one random card. Odds apply to the extra card.':
-   !club.owned.squirrel?'Open the free starter pack first.':club.cash<pack.cost?'Win bot battles for more Pack Cash.':'Odds per card';
+   !club.owned.squirrel?'Open the free starter pack first.':club.cash<pack.cost?
+    'Save '+currency(pack.cost-club.cash)+' more Pack Cash to open this pack.':'Odds per card';
   $('packContent').innerHTML='<p class="muted">'+note+'</p><dl class="pack-odds">'+pack.odds.map((odds,i)=>
    '<div><dt>'+RARITIES[pack.first+i].name+'</dt><dd>'+odds+'%</dd></div>').join('')+'</dl>'+
    primary(label,'data-open="'+pack.id+'" '+(blocked?'disabled':''));
@@ -149,10 +183,11 @@ function battleMenu(){
   primary('Battle · Win '+currency(bot.reward),'data-bot="'+bot.id+'" '+(ready?'':'disabled'))+'</article>').join('')+'</div>';
 }
 function fighter(battle,seat,name,opponent=false){
- const side=battle.sides[seat],animal=activeAnimal(battle,seat),card=CARD_BY_ID.get(animal.id),latest=battle.log[0];
- const hit=latest?.animals[seat]===animal.id&&latest.damage[1-seat]>0;
+ const side=battle.sides[seat],animal=activeAnimal(battle,seat),card=CARD_BY_ID.get(animal.id);
+ const tier=RARITIES[card.rarity];
  return '<section class="fighter '+(opponent?'opponent-side':'')+'"><b class="fighter-label">'+escapeText(name)+'</b>'+
-  animalCard(card,'',hit)+'<div class="health" role="meter" aria-label="'+escapeText(card.name)+' health" aria-valuemin="0" aria-valuemax="'+card.hp+
+  '<div class="fighter-name"><h3>'+escapeText(card.name)+'</h3><span style="color:'+tier.color+'">'+tier.name+'</span></div>'+
+  '<div class="health" role="meter" aria-label="'+escapeText(card.name)+' health" aria-valuemin="0" aria-valuemax="'+card.hp+
   '" aria-valuenow="'+animal.hp+'"><i style="--health:'+animal.hp/card.hp*100+'%"></i></div>'+
   '<small>'+animal.hp+' / '+card.hp+' HP · Charge '+animal.charge+'/'+SIGNATURE_CHARGE+'</small><div class="reserve">'+
   side.animals.map((state,i)=>{const c=CARD_BY_ID.get(state.id);return '<img src="'+c.image+'" alt="'+escapeText(c.name)+
@@ -170,22 +205,23 @@ function battlePage(battle){
  const friend=!!roomId,seat=friend?room.seat:0,other=1-seat;
  const otherName=friend?room.players.find(player=>!player.you)?.name||'Friend':OPPONENT_BY_ID.get(battle.opponent).name;
  const done=battle.winner!==null,countdown=friend&&room.status==='countdown',mine=battle.picks[seat];
- const result=done?(battle.winner===seat?'You win!':battle.winner===-1?'Draw':'You lost'):countdown?'Get ready':'Turn '+battle.round;
- const liveStatus=done?(friend?'Friend duel complete.':currency(battle.reward)+' Pack Cash earned.'):
+ const result=arenaPlaying?'Turn '+shownBattle.round:done?(battle.winner===seat?'You win!':battle.winner===-1?'Draw':'You lost'):countdown?'Get ready':'Turn '+battle.round;
+ const liveStatus=arenaPlaying?'Resolving attacks':done?(friend?'Friend duel complete.':currency(battle.reward)+' Pack Cash earned.'):
   countdown?'Both teams are ready.':mine||sentRound===battle.round?'Move locked · Waiting for '+otherName:'Choose your move';
  const moveButtons=MOVES.map((move,i)=>{
-  const label=['Strike','Guard',CARD_BY_ID.get(activeAnimal(battle,seat).id).signature][i];
+  const label=['Strike','Guard',CARD_BY_ID.get(activeAnimal(shownBattle,seat).id).signature][i];
   const details=['Attack · +1 charge','Block damage · +1 charge','Needs 2 charge'][i];
-  const disabled=countdown||sentRound===battle.round||!canMove(battle,seat,move)||(friend&&!net?.running);
+  const disabled=arenaPlaying||countdown||sentRound===battle.round||!canMove(battle,seat,move)||(friend&&!net?.running);
   return '<button class="'+(i===2?'primary':'quiet')+'" data-move="'+move+'" '+(disabled?'disabled':'')+'><b>'+escapeText(label)+
    '</b><small>'+details+'</small></button>';
  }).join('');
  return '<div class="battle-panel"><header class="battle-head"><h2>'+result+'</h2><p class="muted">'+(friend?'Friend duel':escapeText(otherName))+'</p></header>'+
-  '<div class="fighters">'+fighter(battle,seat,'Your team')+'<span class="versus" aria-hidden="true">VS</span>'+fighter(battle,other,otherName,true)+'</div>'+
-  (!done?'<div class="moves">'+moveButtons+'</div>':'')+
+  '<div class="fighters">'+fighter(shownBattle,seat,'Your team')+'<span class="versus" aria-hidden="true">VS</span>'+fighter(shownBattle,other,otherName,true)+'</div>'+
+  '<div id="arenaMount"></div>'+
+  (!done||arenaPlaying?'<div class="moves">'+moveButtons+'</div>':'')+
   '<p id="battle-status" role="status">'+escapeText(liveStatus)+(friend&&!done&&!countdown?' · <span id="turnTimer"></span>':'')+'</p>'+
-  (done?'<div class="team-actions">'+(friend?primary('Back to lobby','data-leave-friend'):primary('Choose another opponent','data-battle-menu')+
-   quiet('Open packs','data-page="packs"'))+'</div>':!friend?quiet('Leave battle','data-leave-bot'):'')+
+  (arenaPlaying?'':done?'<div class="team-actions">'+(friend?primary('Back to lobby','data-leave-friend'):primary('Choose another opponent','data-battle-menu')+
+   quiet('Open packs','data-page="packs"'))+'</div>':friend?quiet('Leave duel','data-leave-friend'):quiet('Leave battle','data-leave-bot'))+
   '<ol class="log">'+battle.log.map(entry=>'<li><b>Turn '+entry.round+'</b><br>'+moveLog(entry)+'</li>').join('')+'</ol></div>';
 }
 let showBotResult=true;
@@ -199,8 +235,11 @@ function render(){
  const match=room?.match??(!roomId&&showBotResult?club.battle:null);
  const live=roomId&&room?.status!=='waiting'&&!!match;
  const view=live?'battle':page;
+ if(view==='battle'&&match)showArena(match,room?.seat??0);
+ else if(arenaBattle){arena?.hide();arenaBattle=null;arenaPlaying=false;shownBattle=null;}
  screen.innerHTML=view==='packs'?packsPage():view==='collection'?collectionPage():match?battlePage(match):battleMenu();
- $('friendLobby').hidden=!roomId||room?.status==='finished';
+ $('arenaMount')?.append(arenaView);
+ $('friendLobby').hidden=!roomId||room?.status==='finished'||(room?.status==='playing'&&room.controlling);
  $('friendReady').hidden=!roomId||!!match||room?.status==='left';
  syncReady();
  updateTimer();
@@ -219,7 +258,7 @@ function updateTimer(){
 }
 function move(action){
  const match=room?.match??club.battle;
- if(!match||!canMove(match,room?.seat??0,action)||sentRound===match.round||busy)return;
+ if(!match||arenaPlaying||!canMove(match,room?.seat??0,action)||sentRound===match.round||busy)return;
  if(roomId){
   if(!net?.running)return;
   sentRound=match.round;net.event('move',{move:action,round:match.round});render();return;

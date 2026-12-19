@@ -21,6 +21,7 @@ nav button{padding:9px 16px;background:transparent;border:0;border-radius:6px 6p
 nav button[aria-current="page"]{background:#344033;color:var(--text);box-shadow:inset 0 -2px var(--gold)}
 nav small{margin-left:3px;color:var(--gold)}
 main{padding-block:24px 36px;min-height:64vh}
+main:has(.battle-panel){padding-top:10px}
 .hero{min-height:305px;position:relative;isolation:isolate;display:flex;align-items:center;overflow:hidden;margin-bottom:25px;border:1px solid #9dac7e5c;border-radius:14px;background:#212e22}
 .hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 46%;z-index:-2}
 .hero::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#121b14fa 3%,#18251bea 35%,#17241932 74%);z-index:-1}
@@ -71,31 +72,42 @@ main{padding-block:24px 36px;min-height:64vh}
 .opponent p{font-size:12px;color:var(--soft);min-height:33px}
 .opponent .primary{margin-top:4px}
 .battle-panel{padding:12px clamp(8px,4vw,25px);background:linear-gradient(132deg,#293b2c,#1e2a23 48%,#272536);border:1px solid var(--edge);border-radius:14px}
-.battle-head{text-align:center;margin:0 0 11px}
-.battle-head h2{font-size:clamp(24px,4vw,38px)}
-.fighters{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:clamp(4px,3vw,21px);max-width:710px;margin:auto;align-items:center}
+.battle-head{display:flex;justify-content:center;align-items:baseline;gap:7px 13px;flex-wrap:wrap;margin:0 0 7px}
+.battle-head h2{font-size:clamp(21px,3.5vw,31px)}
+.battle-head p{margin:0}
+.fighters{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:clamp(7px,3vw,24px);margin:0 auto 9px;align-items:center}
 .versus{color:var(--gold);font-weight:850;font-size:clamp(13px,3vw,23px)}
-.fighter{display:grid;gap:5px;justify-items:stretch;min-width:0}
-.fighter .animal-card img{aspect-ratio:1.7}
-.fighter .card-copy h3{min-height:1.1em}
+.fighter{display:grid;gap:3px;min-width:0}
 .fighter-label{font-size:12px;color:#d4e2cd;line-height:1.2;overflow-wrap:anywhere}
+.opponent-side{text-align:right}
+.opponent-side .reserve{justify-content:flex-end}
+.fighter-name{display:flex;align-items:baseline;gap:4px 8px;flex-wrap:wrap}
+.opponent-side .fighter-name{justify-content:flex-end}
+.fighter-name h3{font-size:clamp(14px,3vw,22px)}
+.fighter-name span{font-size:10px;font-weight:750}
 .health{height:8px;background:#131e17;border-radius:8px;overflow:hidden}
 .health i{display:block;height:100%;width:var(--health);background:#a7d696}
 .fighter.opponent-side .health i{background:#e3a286}
 .fighter small{font-size:11px;color:var(--soft)}
+.fighter .reserve img{width:26px}
+.arena-view{position:relative;height:clamp(194px,calc(100dvh - 375px),342px);overflow:hidden;border:1px solid #acbda75e;border-radius:10px;background:#26382c}
+.arena-view canvas,.arena-portraits{position:absolute;inset:0;width:100%;height:100%}
+.arena-view canvas{visibility:hidden;display:block}
+.arena-view.is-3d canvas{visibility:visible}
+.arena-portraits{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#111c16}
+.arena-portraits img{width:100%;height:100%;min-height:0;object-fit:cover;object-position:50% 39%;filter:brightness(.83)}
+.arena-view.is-3d .arena-portraits{display:none}
 .reserve{display:flex;align-items:center;min-width:0;gap:5px}
 .reserve img{width:clamp(23px,5vw,37px);aspect-ratio:1;object-fit:cover;border-radius:4px;border:1px solid var(--edge)}
 .reserve img[data-active=true]{outline:1px solid var(--gold)}
 .reserve img[data-out=true]{filter:grayscale(1);opacity:.36}
-.moves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:13px auto 0;max-width:710px}
-.moves button{display:grid;justify-items:center;align-content:center;gap:2px;min-height:60px;padding:5px;font-size:14px}
+.moves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:9px auto 0;max-width:710px}
+.moves button{display:grid;justify-items:center;align-content:center;gap:2px;min-height:51px;padding:5px;font-size:14px}
 .moves small{font-size:11px;font-weight:600}
 #battle-status{text-align:center;color:var(--soft);font-size:13px;margin:9px 0}
 .log{padding:0;list-style:none;margin:10px auto 0;max-width:710px;color:#d1dbcd;font-size:12px}
 .log li{border-top:1px solid var(--edge);padding:6px 3px}
 .log b{color:var(--gold)}
-.hit{animation:shake .34s ease-out}
-@keyframes shake{30%{transform:translateX(3px);filter:brightness(1.2)}65%{transform:translateX(-3px)}}
 #friendLobby{padding:10px 0 0}
 #friendPanel{padding:9px 11px;border:1px solid var(--edge);border-radius:8px;background:#243428;margin:0 0 7px}
 #friendPanel span{display:block;font-size:12px;color:var(--soft)}
@@ -125,6 +137,6 @@ dialog [data-close]{height:36px;min-height:36px;padding:3px 10px}
  .section-head{align-items:start}
  .moves button{font-size:12px}
  .moves small{font-size:10px}
- .fighter .card-copy p{display:none}
+ .arena-view{height:clamp(180px,54vw,255px)}
+ .fighter .reserve img{width:22px}
 }
-@media(prefers-reduced-motion:reduce){.hit{animation:none}}

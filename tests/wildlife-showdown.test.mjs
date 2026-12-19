@@ -6,6 +6,7 @@ import worker from '../worker/index.js';
 import {confirmWildlifeWin} from '../server/wildlife.js';
 import {CARDS,PACKS,RARITIES,OPPONENTS} from '../public/games/wildlife-showdown/cards.js';
 import {freshClub,openPack,createBattle,selectMove,playBotRound,startBotBattle,activeAnimal,validTeam} from '../public/games/wildlife-showdown/rules.js';
+import {ANIMAL_ATTACKS,turnPose} from '../public/games/wildlife-showdown/animal-motion.js';
 
 const origin='https://wildlife.test';
 test('all 25 packs have valid odds, all portraits exist, and prehistoric cards begin at Ancient',()=>{
@@ -20,10 +21,28 @@ test('all 25 packs have valid odds, all portraits exist, and prehistoric cards b
   assert(openPack(club,'starter',()=>.42));
   assert.equal(Object.values(club.owned).reduce((sum,n)=>sum+n,0),4);
   assert(!openPack(club,'starter'));
-  if(pack.cost){club.cash=500;assert(openPack(club,pack.id,()=>.999));assert.equal(club.lastPack.cards.length,pack.count);}
+  if(pack.cost){
+   assert(!openPack(club,pack.id));
+   club.cash=pack.cost;
+   assert(openPack(club,pack.id,()=>.999));assert.equal(club.lastPack.cards.length,pack.count);
+   assert.equal(club.cash,0);
+  }
  }
  for(const card of CARDS)assert(existsSync(new URL('../public/games/wildlife-showdown/'+card.image,import.meta.url)),card.name);
  for(const id of ['trex','triceratops','smilodon','mammoth'])assert.equal(RARITIES[CARDS.find(card=>card.id===id).rarity].name,'Ancient');
+});
+
+test('all animals have distinct attack poses and packs take multiple bot wins to afford',()=>{
+ assert.equal(ANIMAL_ATTACKS.size,CARDS.length);
+ assert.equal(new Set(CARDS.map(({id})=>JSON.stringify(ANIMAL_ATTACKS.get(id).frames))).size,CARDS.length);
+ for(const {id} of CARDS){
+  const pose=turnPose(id,'signature',.49,true,false);
+  assert(pose.go>0&&Object.values(pose).every(Number.isFinite),id);
+ }
+ const club=freshClub();
+ openPack(club,'starter',()=>0);
+ assert.equal(Math.ceil((PACKS[1].cost-club.cash)/OPPONENTS[0].reward),4);
+ assert(PACKS.at(-1).cost>=12*OPPONENTS.at(-1).reward);
 });
 
 test('a duel locks each move once, charges signatures and ends guarded standoffs',()=>{
@@ -74,6 +93,8 @@ test('registered friends can use only owned teams and each private move stays hi
   assert.equal((await request(null,'/api/wildlife')).status,401);
   assert((await act(a,{action:'pack',pack:'starter'})).body.club.owned.raccoon);
   assert((await act(b,{action:'pack',pack:'starter'})).body.club.owned.raccoon);
+  assert.equal((await act(a,{action:'pack',pack:'forest-floor'})).status,409);
+  sqlite.prepare("UPDATE wildlife_clubs SET data=json_set(data,'$.cash',200) WHERE user_id=(SELECT id FROM social_profiles WHERE name='LionFan')").run();
   const replay=crypto.randomUUID();
   const purchase=await act(a,{action:'pack',pack:'forest-floor',request:replay});
   assert.equal(purchase.status,200);
