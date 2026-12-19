@@ -26,11 +26,11 @@ function mergePieces(pieces){
  return geometry;
 }
 
-function spectatorParts(pose){
+export function spectatorParts(pose,{distant=false}={}){
  const groups={shirt:[],skin:[],pants:[],shoes:[],hair:[],cap:[]};
- const body=new T.SphereGeometry(1,9,6),detail=new T.SphereGeometry(1,6,4);
- const hair=new T.SphereGeometry(1,8,4,0,Math.PI*2,0,Math.PI*.7);
- const limb=new T.CylinderGeometry(1,.79,1,6,1,true);
+ const body=new T.SphereGeometry(1,distant?6:9,distant?4:6),detail=new T.SphereGeometry(1,distant?4:6,distant?3:4);
+ const hair=new T.SphereGeometry(1,distant?5:8,distant?3:4,0,Math.PI*2,0,Math.PI*.7);
+ const limb=new T.CylinderGeometry(1,.79,1,distant?4:6,1,true);
  const box=new T.BoxGeometry(1,1,1);
  const transform=new T.Object3D(),up=new T.Vector3(0,1,0);
  const from=new T.Vector3(),delta=new T.Vector3();
@@ -55,21 +55,25 @@ function spectatorParts(pose){
  const standing=pose==='standing',clapping=pose==='clapping';
  const hip=standing?.86:.46,shoulder=hip+.43;
  oval('shirt',body,0,hip+.25,.005,.218,.31,.138);
- oval('pants',body,0,hip,0,.177,.12,.134);
- oval('skin',detail,0,shoulder+.15,0,.065,.113,.066);
+ if(!distant||standing)oval('pants',body,0,hip,0,.177,.12,.134);
+ if(!distant)oval('skin',detail,0,shoulder+.15,0,.065,.113,.066);
  oval('skin',body,0,shoulder+.305,.012,.112,.147,.106);
- oval('skin',detail,0,shoulder+.291,.111,.034,.034,.030);
+ if(!distant)oval('skin',detail,0,shoulder+.291,.111,.034,.034,.030);
  oval('hair',hair,0,shoulder+.35,-.01,.117,.12,.124);
  oval('cap',hair,0,shoulder+.37,0,.122,.092,.116);
  oval('cap',box,0,shoulder+.364,.134,.177,.018,.126);
  for(const side of [-1,1]){
-  oval('skin',detail,side*.102,shoulder+.297,.014,.024,.038,.024);
-  oval('hair',box,side*.043,shoulder+.326,.109,.019,.013,.008);
+  if(!distant){
+   oval('skin',detail,side*.102,shoulder+.297,.014,.024,.038,.024);
+   oval('hair',box,side*.043,shoulder+.326,.109,.019,.013,.008);
+  }
   const thigh=[side*.103,hip,0],knee=[side*.111,standing?.45:.40,standing?.056:.36];
   const ankle=[side*.123,.09,standing?.025:.49];
-  link('pants',thigh,knee,.095);
-  link('pants',knee,ankle,.07);
-  oval('shoes',detail,side*.123,.056,ankle[2]+.042,.078,.054,.135);
+  if(!distant||standing){
+   link('pants',thigh,knee,.095);
+   link('pants',knee,ankle,.07);
+  }
+  if(!distant)oval('shoes',detail,side*.123,.056,ankle[2]+.042,.078,.054,.135);
   const elbow=standing?[side*.29,shoulder+.18,.093]:
    clapping?[side*.25,shoulder-.11,.22]:[side*.25,shoulder-.238,.103];
   const wrist=standing?[side*.35,shoulder+.53,.17]:
@@ -77,9 +81,9 @@ function spectatorParts(pose){
   const motion=standing?1:clapping?.64:0;
   link('shirt',[side*.169,shoulder,.002],elbow,.078,motion*.46);
   link('skin',elbow,wrist,.047,motion);
-  oval('skin',detail,...wrist,.051,.064,.052,motion);
+  if(!distant)oval('skin',detail,...wrist,.051,.064,.052,motion);
  }
- const result=Object.fromEntries(Object.entries(groups).map(([part,pieces])=>[part,mergePieces(pieces)]));
+ const result=Object.fromEntries(Object.entries(groups).filter(([,pieces])=>pieces.length).map(([part,pieces])=>[part,mergePieces(pieces)]));
  for(const geometry of [body,detail,hair,limb,box])geometry.dispose();
  return result;
 }
