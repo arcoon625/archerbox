@@ -1,6 +1,6 @@
 import * as T from '../../vendor/three.module.js';
 import {activeAnimal} from './rules.js?v=arena1';
-import {createAnimal,poseAnimal} from './animal-models.js?v=arena1';
+import {createAnimal,poseAnimal} from './animal-models.js?v=anatomy1';
 import {ANIMAL_ATTACKS,turnPose} from './animal-motion.js?v=arena1';
 
 const TAU=Math.PI*2;
@@ -64,13 +64,17 @@ function floorTexture(){
 function world(scene){
  const rnd=seeded(),rand=(a,b)=>a+rnd()*(b-a),pick=colors=>colors[Math.floor(rnd()*colors.length)];
  scene.background=new T.Color(0xa8c3b5);scene.fog=new T.FogExp2(0xa7c0ad,.033);
- const hemisphere=new T.HemisphereLight(0xeffcfc,0xa49976,1.25);scene.add(hemisphere);
- const sunlight=new T.DirectionalLight(lightGold,2.40);sunlight.position.set(-6,11,-5);scene.add(sunlight);
- const fill=new T.DirectionalLight(0xd3e8f6,.91);fill.position.set(5,4,8);scene.add(fill);
+ const hemisphere=new T.HemisphereLight(0xecf6ff,0xa3987d,1.08);scene.add(hemisphere);
+ const sunlight=new T.DirectionalLight(lightGold,2.48);sunlight.position.set(-4.9,8,4.2);
+ sunlight.castShadow=true;sunlight.shadow.mapSize.set(1024,1024);
+ Object.assign(sunlight.shadow.camera,{left:-6,right:6,top:5,bottom:-5,near:1,far:22});
+ sunlight.shadow.bias=-.0004;sunlight.shadow.normalBias=.025;
+ scene.add(sunlight);
+ const rimLight=new T.DirectionalLight(0xc5dbed,1.05);rimLight.position.set(2.5,5,-6);scene.add(rimLight);
  const ground=mesh(scene,new T.PlaneGeometry(164,160),material(0x485e47));
  ground.rotation.x=-Math.PI/2;ground.position.y=-.45;
  const rim=mesh(scene,new T.CylinderGeometry(5.99,6.31,.52,72),material(0x6f7466));rim.position.y=-.27;
- const surface=mesh(scene,new T.CircleGeometry(5.95,80),material(0xffffff,{map:floorTexture()}));surface.rotation.x=-Math.PI/2;
+ const surface=mesh(scene,new T.CircleGeometry(5.95,80),material(0xffffff,{map:floorTexture()}));surface.rotation.x=-Math.PI/2;surface.receiveShadow=true;
  const rocks=[],trees=[],canopies=[],pillars=[],gold=[],grass=[];
  for(let i=0;i<62;i++){
   const angle=i/62*TAU,r=rand(6.0,7.45),x=Math.cos(angle)*r,z=Math.sin(angle)*r;
@@ -188,6 +192,7 @@ export function createArena(host,{onReady,onDone,onUnavailable}){
  const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});
  renderer.setPixelRatio(Math.min(1.65,window.devicePixelRatio||1));
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
  renderer.domElement.setAttribute('aria-hidden','true');
  host.append(renderer.domElement);
  const dust=world(scene),effects=fighterEffects(scene),cache=[new Map(),new Map()];

@@ -35,7 +35,7 @@ function showArena(battle,seat){
  }
  if(arenaLoading)return;
  arenaLoading=true;
- void import('./arena.js?v=arena1').then(({createArena})=>{
+ void import('./arena.js?v=anatomy1').then(({createArena})=>{
   arena=createArena(arenaView,{
    onReady(){arenaView.classList.add('is-3d');},
    onDone(){arenaPlaying=false;render();},
