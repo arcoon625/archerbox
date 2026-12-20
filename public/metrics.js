@@ -1,6 +1,7 @@
 import {GAMES} from './catalog.js?v=metrics1';
 const $=id=>document.getElementById(id);
 const gameInfo=new Map(GAMES.map(g=>[g.id,g]));
+const nameFor=id=>gameInfo.get(id)?.name||id.replace(/(^|-)([a-z])/g,(_,sep,c)=>(sep?' ':'')+c.toUpperCase());
 const ranges=[[1,'Last 24 hours','day'],[7,'Last 7 days','week'],[30,'Last 30 days','month'],[0,'Lifetime','players']];
 const number=n=>n.toLocaleString();
 const date=t=>new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
@@ -57,7 +58,8 @@ function showGames(){
   if(info){
    const img=el('img');img.src='/'+info.image;img.alt='';img.loading='lazy';name.append(img);
   }
-  name.append(info?.name||game);
+  name.append(nameFor(game));
+  if(!info&&!Array.from($('filter').options).some(o=>o.value===game))$('filter').add(new Option(nameFor(game),game));
   button.className='row';
   button.dataset.game=game;
   button.append(name,el('b',number(players)),el('span',number(sessions)));
@@ -86,7 +88,7 @@ async function loadPeople(next){
   for(const p of people){
    const row=el('div'),copy=el('div');
    row.className='person';
-   const games=Object.entries(p.games).sort((a,b)=>b[1]-a[1]).map(([id,n])=>(gameInfo.get(id)?.name||id)+' × '+number(n));
+   const games=Object.entries(p.games).sort((a,b)=>b[1]-a[1]).map(([id,n])=>nameFor(id)+' × '+number(n));
    copy.append(el('b',p.name),el('small',games.join(' · ')));
    row.append(copy,el('strong',number(p.sessions)));
    list.append(row);
@@ -121,7 +123,7 @@ async function refresh(next=days){
   }
   $('live').textContent=number(live)+' playing now';
   $('stamp').textContent='Updated '+new Date(now).toLocaleTimeString();
-  $('note').textContent='Players are distinct browser profiles. Sessions count tracked game starts, including reopens, regardless of score. Playing now counts profiles with a visible game in the past 75 seconds. Each bar counts players separately. Times are local. Lifetime includes retained sessions'+(totals.first?' since '+date(totals.first):'')+'. Reset profiles are excluded.';
+  $('note').textContent='Players are distinct browser profiles. A session starts when a profile opens a game after at least 30 minutes without opening that game. Repeated reloads count once. A start does not require a score. Playing now counts profiles with a visible game in the past 75 seconds. Each bar counts players separately. Times are local. Lifetime includes retained sessions'+(totals.first?' since '+date(totals.first):'')+'. Reset profiles are excluded.';
   $('dashboard').hidden=false;$('status').textContent='';
   drawChart();showGames();await loadPeople(offset);
  }catch(e){if(v===version)$('status').textContent=e.message;}

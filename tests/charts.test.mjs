@@ -80,7 +80,7 @@ sqlite.close();console.log('Charts passed: '+GAMES.length+' games × 4 periods, 
  const read=q=>metrics(db,new URLSearchParams(q),clock);
  assert.equal((await read('days=0')).totals.players,0);
  for(const [i,id] of users.entries())sqlite.prepare('INSERT INTO social_profiles (id,code,name,color,seen,created) VALUES (?,?,?,?,?,?)').run(id,'testcode0'+i,['Archer','Nova','Volt'][i],'#c0f16b',clock,clock);
- for(const [i,[user,age,game='neon-clash']] of [[0,0],[0,1],[0,.2,'touchdown-rush'],[1,1.01],[2,30],[1,31]].entries())
+ for(const [i,[user,age,game='neon-clash']] of [[0,0],[0,0],[0,.001],[0,1],[0,.2,'touchdown-rush'],[1,1.01],[2,30],[1,31]].entries())
   sqlite.prepare('INSERT INTO chart_sessions VALUES (?,?,?,?)').run('s'+i,users[user],game,clock-age*DAY);
  for(const i of [0,1,2])sqlite.prepare('INSERT INTO chart_presence VALUES (?,?,?,?,?)').run(users[i===2?1:0],'tab'+i,'neon-clash',clock-(i===2?75000:0),1);
  const result=await read('');

@@ -1,13 +1,21 @@
-import {DAY,metricFor} from '../public/charts/rules.js';
+import {DAY} from '../public/charts/rules.js';
 
 const source='FROM chart_sessions s JOIN social_profiles p ON p.id=s.user_id';
 const counts='COUNT(DISTINCT s.user_id) players, COUNT(*) sessions';
-const windowed=source+' WHERE started BETWEEN ? AND ?';
+// A reload loop can generate thousands of starts. Count only the first
+// start after a 30-minute gap, looking back beyond the reporting window.
+const visit=`NOT EXISTS (
+ SELECT 1 FROM chart_sessions prior
+ WHERE prior.user_id=s.user_id AND prior.game=s.game
+ AND prior.started>s.started-1800000 AND prior.started<=s.started
+ AND (prior.started,prior.rowid)<(s.started,s.rowid)
+)`;
+const windowed=source+' WHERE started BETWEEN ? AND ? AND '+visit;
 
 export async function metrics(db,params,now=Date.now()){
  const days=Number(params.get('days')??1),game=params.get('game')||'';
  const offset=Number(params.get('offset')||0);
- if(![1,7,30,0].includes(days)||(game&&!metricFor(game))||!Number.isSafeInteger(offset)||offset<0)
+ if(![1,7,30,0].includes(days)||(game&&!/^[a-z0-9-]{1,80}$/.test(game))||!Number.isSafeInteger(offset)||offset<0)
   throw Object.assign(Error('Invalid metrics filter.'),{status:400});
  const start=days?now-days*DAY:0;
  const query=(sql,...args)=>db.prepare(sql).bind(...args).all().then(r=>r.results);
@@ -26,7 +34,7 @@ export async function metrics(db,params,now=Date.now()){
   COUNT(DISTINCT CASE WHEN started>=? THEN user_id END) day,
   COUNT(DISTINCT CASE WHEN started>=? THEN user_id END) week,
   COUNT(DISTINCT CASE WHEN started>=? THEN user_id END) month
-  ${source} WHERE started<=?`,now-DAY,now-7*DAY,now-30*DAY,now);
+  ${source} WHERE started<=? AND ${visit}`,now-DAY,now-7*DAY,now-30*DAY,now);
  const from=days?start:totals.first??now;
  const bins=days===1?24:days||Math.min(30,Math.max(1,Math.ceil((now-from)/DAY)));
  const width=Math.max(1,Math.ceil((now-from)/bins));
