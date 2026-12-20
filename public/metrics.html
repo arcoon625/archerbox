@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Game metrics · Archerbox</title>
+<link rel="stylesheet" href="/metrics.css">
+<script type="module" src="/metrics.js"></script>
+</head><body><main>
+<header><a href="/"><b>A</b> archerbox<span>✦</span></a><div><small id="stamp"></small> <button id="refresh">↻ Refresh</button></div></header>
+<div class="line"><h1>Game metrics</h1><strong id="live">Checking activity…</strong></div>
+<p id="status" role="status">Loading game sessions…</p>
+<div id="dashboard" hidden>
+<div id="ranges" aria-label="Unique players by time range"></div>
+<section>
+<div class="line"><h2 id="title"></h2><select id="measure" aria-label="Chart measure"><option value="players">Unique players</option><option value="sessions">Sessions</option></select></div>
+<p id="summary"></p>
+<div id="chart"></div>
+<div class="line axis"><span id="from"></span><span id="until"></span></div>
+<div id="readout" aria-live="polite"></div>
+</section>
+<div class="columns">
+<section><h2>Most popular games</h2><p>Ranked by players. Pick a game to see who played.</p>
+<div class="row labels"><span>Game</span><span>Players</span><span>Sessions</span></div>
+<div id="games"></div></section>
+<section id="roster"><h2>Who’s playing?</h2>
+<div class="line filters"><select id="filter" aria-label="Filter players by game"></select><input type="search" id="search" placeholder="Find a username" aria-label="Find a username" maxlength="64"></div>
+<div class="line labels"><span>Username &amp; games</span><span>Sessions</span></div>
+<div id="people" aria-live="polite"></div>
+<div class="line"><button id="prev">← Previous</button><small id="page"></small><button id="next">Next →</button></div>
+</section></div>
+<footer id="note"></footer>
+</div></main></body></html>

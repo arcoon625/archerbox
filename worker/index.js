@@ -1,3 +1,4 @@
+import {metrics} from '../server/metrics.js';
 import {resetPlayer,resetConfirmation} from './reset-player.js';
 import {privateResponse,savedPlayer,registrationBody,gateDocument} from './onboarding.js';
 import {handleSocial} from '../server/social.js';
@@ -36,6 +37,16 @@ export default {
     // Compatibility links open the browser-profile screen; no external sign-in.
     if (['/signin-with-chatgpt', '/signout-with-chatgpt'].includes(url.pathname)) {
       return Response.redirect(new URL('/#profile', url), 302);
+    }
+    if (url.pathname==='/api/metrics') {
+      if(request.method!=='GET')return json({error:'Use GET.'},405);
+      try {
+        const identity=await browserIdentity(request,env.DB,false);
+        if(identity.resetting||!await savedPlayer(env.DB,identity.id))return json({error:'Open Archerbox first.'},401);
+        return privateResponse(json(await metrics(env.DB,url.searchParams),200));
+      } catch(error) {
+        return json({error:error.status===400?error.message:'Metrics unavailable.'},error.status===400?400:503);
+      }
     }
     if (!url.pathname.startsWith('/api/')) {
       try {return await gateDocument(request,env,()=>browserIdentity(request,env.DB,false));}

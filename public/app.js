@@ -122,6 +122,9 @@ searchResults.addEventListener('click',event=>{
  if(result)launch(result.dataset.searchGame);
 });
 window.addEventListener('keydown',event=>{
+ if(event.metaKey&&event.shiftKey&&!event.ctrlKey&&!event.altKey&&event.code==='Digit9'&&!$('lobby').hidden){
+  event.preventDefault();location.assign('/metrics');return;
+ }
  if(event.key==='/'&&!$('lobby').hidden&&!event.target.matches?.('input, textarea, select, [contenteditable]')&&!document.querySelector('dialog[open]')){
   event.preventDefault();openGameSearch();
  }

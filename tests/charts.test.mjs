@@ -72,3 +72,26 @@ for(let n=0;n<55;n++){const id='rank-'+n;insertProfile.run(id,'rankcode'+String(
 b=await call('leaderboard?game=touchdown-rush&period=daily',{id:'rank-0'});assert.equal(b.entries.length,50);assert.equal(b.totalPlayers,56);assert.equal(b.yourEntry.rank,55);assert.equal(b.yourEntry.score,1);
 assert.equal(b.entries.some(e=>e.name==='Player 0'),false);
 sqlite.close();console.log('Charts passed: '+GAMES.length+' games × 4 periods, UTC resets, shared ranking, unique-player trends, identity checks, duplicate/reordered submissions, discovery deduplication, Rivals match validation, rate limits and own rank beyond top 50.');
+
+// Rolling metrics count profiles once across games and retain repeat sessions.
+{
+ const {metrics}=await import('../server/metrics.js');
+ const {db,sqlite}=fantasyDatabase();
+ const read=q=>metrics(db,new URLSearchParams(q),clock);
+ assert.equal((await read('days=0')).totals.players,0);
+ for(const [i,id] of users.entries())sqlite.prepare('INSERT INTO social_profiles (id,code,name,color,seen,created) VALUES (?,?,?,?,?,?)').run(id,'testcode0'+i,['Archer','Nova','Volt'][i],'#c0f16b',clock,clock);
+ for(const [i,[user,age,game='neon-clash']] of [[0,0],[0,1],[0,.2,'touchdown-rush'],[1,1.01],[2,30],[1,31]].entries())
+  sqlite.prepare('INSERT INTO chart_sessions VALUES (?,?,?,?)').run('s'+i,users[user],game,clock-age*DAY);
+ for(const i of [0,1,2])sqlite.prepare('INSERT INTO chart_presence VALUES (?,?,?,?,?)').run(users[i===2?1:0],'tab'+i,'neon-clash',clock-(i===2?75000:0),1);
+ const result=await read('');
+ assert.deepEqual(['day','week','month','players'].map(k=>result.totals[k]),[1,2,3,3]);
+ assert.equal(result.live,1);
+ assert.equal(result.previous.players,1);
+ assert.equal(result.games[0].sessions,2);
+ assert.equal(result.trend.reduce((sum,r)=>sum+r.sessions,0),3);
+ assert.equal((await read('days=0')).games[0].sessions,5);
+ const roster=await read('people=1&days=7&game=neon-clash&q=arch');
+ assert.deepEqual(roster.people,[{name:'Archer',sessions:2,games:{'neon-clash':2}}]);
+ await assert.rejects(read('days=2'));
+ sqlite.close();
+}
