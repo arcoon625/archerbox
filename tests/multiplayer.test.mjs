@@ -169,3 +169,31 @@ for(let mode=4;mode<10;mode++){
  }
  if(mode===9){const first=g.effect;g.change=.001;step();assert.notEqual(g.effect,first)}
 }
+
+import {create as createBay,tick as swim,OPEN} from '../public/games/shark-attack/rules.js';
+for(const role of [0,1,2]){
+ const r=room('shark-attack',role);
+ assert.equal(r.match.actors[0].seat,role-1);
+ assert.equal(r.match.actors.length,6);
+ event(r,0,'boost');
+ tickRoom(r,r.updatedAt+100);
+ assert(r.match.actors.find(p=>p.seat===0).boost>0);
+ assert.deepEqual(publicRoom(r,'a').match,publicRoom(r,'b').match);
+}
+{
+ const g=createBay([]);
+ g.actors.forEach((p,i)=>p.seat=i);
+ const [shark,boat]=g.actors;
+ const step=(fire=false)=>swim(g,i=>({fire:!i&&fire}),1/60);
+ Object.assign(shark,{x:boat.x,z:boat.z});
+ step(true);assert.equal(boat.hp,1);
+ step(true);assert.equal(boat.hp,1);
+ for(let i=0;i<160;i++)step();
+ step(true);assert.equal(boat.hp,0);
+ for(let i=0;i<100;i++)step();
+ Object.assign(boat,{x:g.crates[0].x,z:g.crates[0].z});
+ step();assert.equal(boat.hp,2);assert(g.crates[0].cool>0);
+ for(const p of g.actors.slice(1,4))Object.assign(p,{x:0,z:-10});
+ step();assert.equal(g.saved,0);g.time=OPEN;step();
+ assert.equal(g.saved,3);assert.equal(g.sharkWon,false);
+}

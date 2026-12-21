@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shark Attack</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;background:#063453;color:white;font:700 15px system-ui;overflow:hidden}
+canvas{width:100vw;height:100dvh;object-fit:contain;display:block}
+section{position:absolute;inset:0;display:grid;place-items:center start;padding-left:5%;background:#07153377;backdrop-filter:blur(1px)}
+article{width:min(94%,430px);max-height:97dvh;overflow:auto;touch-action:pan-y;background:#062f44fa;border:2px solid #607495;border-radius:24px;text-align:center;padding:24px;box-shadow:0 16px 55px #06132b88}
+h1{font:italic 1000 clamp(35px,7vw,55px)/.9 system-ui;letter-spacing:-.06em;margin:15px 0}i,small{color:#42eada}small{letter-spacing:3px}p{line-height:1.5;color:#d2e5ff}
+button{background:#ffe167;color:#142042;border:none;border-radius:12px;padding:13px 18px;font:bold 16px system-ui;cursor:pointer}
+article button{width:100%;margin-top:7px}#invite,aside button{background:#147680;color:white}button:disabled{opacity:.6}
+aside b,aside span{display:block;margin:8px}#exit{position:absolute;top:5px;left:6px;padding:6px;font-size:11px;background:#152341;color:white}
+#touch{position:absolute;bottom:8px;left:3%;right:3%;display:flex;align-items:end;gap:7px}
+#stick{width:105px;height:105px;background:#122947aa;border:2px solid #fff9;border-radius:50%;display:grid;place-items:center;margin-right:auto}
+#nub{width:44px;height:44px;border-radius:50%;background:white}
+#touch button{border-radius:50%;width:64px;height:64px;padding:0;font-size:14px;box-shadow:0 3px 0 #0006}
+#touch button:nth-child(2){background:#86e1ff}#touch button:nth-child(3){background:#85ffc1}
+[hidden]{display:none!important}
+@media(max-height:490px){article{padding:10px}h1{font-size:31px;margin:6px}p{margin:5px}button{padding:7px}}
+@media(pointer:coarse) and (orientation:landscape){#stick{width:84px;height:84px}#touch button{width:54px;height:54px}canvas{height:83dvh}}
+select{width:100%;font:800 18px system-ui;color:white;background:#264d89;border:2px solid #91bfff;border-radius:12px;padding:10px}
+#rules{font-size:14px}#info{color:#ffe167}#touch #pass{background:#ffe167}
+@media(max-width:430px){#touch button{width:49px;height:49px;font-size:12px}#stick{width:80px;height:80px}}
+article{width:min(92%,365px)}#roles{display:flex;gap:6px}#roles button{font-size:14px;padding:12px;background:#15516a;color:white}#roles [aria-pressed=true]{background:#52ebce;color:#062639}#help{font-size:13px}#info{overflow-wrap:anywhere}
+@media(max-width:600px){section{place-items:center;padding:0}}
+</style>
+<canvas width="1100" height="650"></canvas><canvas id="hud" width="1100" height="650" style="position:absolute;inset:0;pointer-events:none"></canvas>
+<button id="exit" hidden>Leave</button>
+<div id="touch" hidden><div id="stick"><div id="nub"></div></div><button data-act="boost">Boost</button><button id="bite" data-act="fire">Bite</button></div>
+<section><article>
+<small>REEF BAY &nbsp; / &nbsp; 60 SECONDS</small>
+<h1>SHARK <i>ATTACK</i></h1>
+<div id="roles"><button id="boat">Survivor</button><button id="shark">Shark</button></div>
+<p id="rules"></p><p id="info" hidden></p><p id="help">WASD or arrows to steer · Shift to boost<br>Space to bite or boost your boat</p>
+<button id="start">Start solo</button><button id="invite">Play with friends</button><aside id="panel"></aside>
+</article></section>
+<script type="module" src="../../bridge.js"></script><script type="module" src="./game.js"></script></html>

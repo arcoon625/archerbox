@@ -1,6 +1,7 @@
 export const DAY=86400000;
 export const PERIODS=[{id:'all-time',name:'All-time'},{id:'monthly',name:'Monthly'},{id:'weekly',name:'Weekly'},{id:'daily',name:'Daily'}];
 export const METRICS=[
+ ['shark-attack','Matches won',{win:1},5,2],
  ['dodgeball-arena','Matches won',{win:1},4,2],
  ['alpine-archery','Matches won',{win:1},6,2],
  ['wildlife-showdown','Bot battles won',{win:1},8,2],

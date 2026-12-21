@@ -71,7 +71,7 @@ export class MatchRoom {
   tickRoom(this.room,Date.now());
   const connection=applyRoomCommand(this.room,user,body,Date.now());
   const turnAction=[WILDLIFE,'alpine-archery'].includes(this.room.game)&&['ready','event'].includes(body.action);
-  this.checkpoint(terminal(this.room)||turnAction||this.room.game==='fruit-seas'&&(body.action==='leave'||status!==this.room.status)||['dodgeball-arena','skyline-chase','riverbank-fishing'].includes(this.room.game)&&body.action==='leave');
+  this.checkpoint(terminal(this.room)||turnAction||this.room.game==='fruit-seas'&&(body.action==='leave'||status!==this.room.status)||['shark-attack','dodgeball-arena','skyline-chase','riverbank-fishing'].includes(this.room.game)&&body.action==='leave');
   return respond?this.view(user,connection,body.requestId):null;
  }
  async forgetPlayer(id,user){

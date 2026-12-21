@@ -10,7 +10,7 @@ export function applyRoomCommand(room,user,body,now){
  if(body.action!=='leave'&&!connection)fail('Reconnect to the match.');
  if(!['input','ready','claim','event','recover','emote','leave'].includes(body.action))fail('Unknown match action.');
  const river=room.game==='riverbank-fishing';
- const reconnecting=(isCoopAdventure(room.game)||['dodgeball-arena','skyline-chase'].includes(room.game)||river)&&room.status==='playing'&&body.action==='input'&&now-player.seen>=FOREST_PRESENCE_MS;
+ const reconnecting=(isCoopAdventure(room.game)||['shark-attack','dodgeball-arena','skyline-chase'].includes(room.game)||river)&&room.status==='playing'&&body.action==='input'&&now-player.seen>=FOREST_PRESENCE_MS;
  if(!player.connection||reconnecting||body.action==='claim'||(body.action==='ready'&&room.status==='waiting')){player.connection=connection;player.seq=-1;player.emoteSeq=0;}
  const controlling=player.connection===connection;
  if(controlling)player.seen=now;
@@ -22,7 +22,7 @@ export function applyRoomCommand(room,user,body,now){
    }else if(river){
     player.away=true;player.connection=null;player.riverAt=0;player.river.cast=null;
     if(room.players.every(p=>p.away)){room.status='left';room.message='Everyone left the river.';}
-   }else if(['dodgeball-arena','skyline-chase'].includes(room.game)){
+   }else if(['shark-attack','dodgeball-arena','skyline-chase'].includes(room.game)){
     player.away=true;player.ready=false;player.connection=null;player.input={};player.actions={};
     if(room.players.every(p=>p.away)){room.status='left';room.message='Everyone left the match.';}
    }else{room.status='left';room.message=player.name+' left the match.';}
@@ -40,7 +40,7 @@ export function applyRoomCommand(room,user,body,now){
   return connection;
  }
  if(body.action==='emote'){playRoomEmote(room,player,body,now);return connection;}
- if(room.game==='fruit-seas'||['dodgeball-arena','skyline-chase'].includes(room.game))player.away=false;
+ if(room.game==='fruit-seas'||['shark-attack','dodgeball-arena','skyline-chase'].includes(room.game))player.away=false;
  if(Number.isSafeInteger(body.seq)&&body.seq>player.seq&&body.input){player.seq=body.seq;player.input=safeInput(body.input,room.game);}
  if(body.action==='ready')readyPlayer(room,user,room.game&&room.game!=='turbo-kart-racing'?body.config:body.kart,now);
  if(body.action==='recover'&&room.status==='racing'){
