@@ -1,5 +1,5 @@
-import {GAME,create,tick} from './rules.js?v=helm1';
-import {draw} from './render.js?v=helm1';
+import {GAME,create,tick,fleet,species} from './rules.js?v=fleet1';
+import {draw,portrait} from './render.js?v=fleet1';
 import {connectMatch} from '../../multiplayer/client.js?v=sharkattack1';
 import {createCoinRun} from '../../economy/wallet.js';
 const $=id=>document.getElementById(id),menu=document.querySelector('section'),keys=new Set(),reward=createCoinRun(GAME);
@@ -17,8 +17,20 @@ surface.onpointermove=e=>{
  heading-=(e.clientX-drag)*.008;drag=e.clientX;
 };
 surface.onlostpointercapture=()=>drag=null;
+const choices=[0,0];
+function preview(){
+ const id=choices[role],name=(role?species:fleet)[id];
+ $('picture').src=portrait(role,id);
+ $('picture').alt=name;
+ $('modelName').textContent=name;
+ draw(create([{name:'You',config:{model:id}}],role),0,0,true);
+}
+for(const [key,step] of [['prev',-1],['next',1]]){
+ $(key).onclick=()=>{choices[role]=(choices[role]+step+4)%4;preview()};
+}
 function select(i){
- role=i;
+ if(role===i&&$('picture').src)return;
+ role=i;preview();
  $('boat').setAttribute('aria-pressed',i===0);
  $('shark').setAttribute('aria-pressed',i===1);
  $('rules').textContent=i?'Stop three survivors. Get close and bite twice to sink a boat, then catch the swimmer.':'Get three survivors to the dock in the last 22 seconds. Green crates repair your boat, even if you’re swimming!';
@@ -45,17 +57,18 @@ function finish(){
  if(won)reward.once('win');
  stop((won?'You win! ':'You lost! ')+g.saved+' rescued · '+g.lost+' caught');
 }
-$('start').onclick=()=>{g=create([{name:'You'}],role);play()};
+$('start').onclick=()=>{g=create([{name:'You',config:{model:choices[role]}}],role);play()};
 $('invite').onclick=()=>parent===window?location.assign('../../#friends/'+GAME):parent.postMessage({type:'archerbox:shark-friends'},location.origin);
 $('exit').onclick=()=>client?client.leave():stop('Back at the dock');
-const client=connectMatch({game:GAME,mount:$('panel'),input,resumeOnReload:true,
+const client=connectMatch({game:GAME,mount:$('panel'),input,ready:()=>({model:choices[role]}),resumeOnReload:true,
  onWaiting:r=>{
+  $('prev').disabled=$('next').disabled=r.players[r.seat].ready;
   select(Number(r.track===1&&r.seat===0||r.track===2&&r.seat===1));
   $('info').hidden=false;$('info').textContent=(role?'You are the shark':'You are a survivor')+' · '+r.players.length+' friends + '+(6-r.players.length)+' CPUs';
  },
  onClosed:r=>stop(r.message||'Match closed'),
  onRoom:r=>{
-  if(r.status==='countdown'){$('start').disabled=true;$('start').textContent='Starting in '+Math.max(1,Math.ceil((r.startAt-r.now)/1000));return}
+  if(r.status==='countdown'){$('prev').disabled=$('next').disabled=true;$('start').disabled=true;$('start').textContent='Starting in '+Math.max(1,Math.ceil((r.startAt-r.now)/1000));return}
   if(!r.controlling&&r.status!=='finished'){menu.hidden=false;running=false;return}
   seat=r.seat;g=r.match;
   if(!running)play();
@@ -99,4 +112,4 @@ function frame(t){
  }
  requestAnimationFrame(frame);
 }
-draw(create([{name:"You"}],1),0,0,true);requestAnimationFrame(frame);
+requestAnimationFrame(frame);

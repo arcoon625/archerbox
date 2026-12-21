@@ -22,6 +22,16 @@ select{width:100%;font:800 18px system-ui;color:white;background:#264d89;border:
 @media(max-width:430px){#touch button{width:49px;height:49px;font-size:12px}#stick{width:80px;height:80px}}
 article{width:min(92%,365px)}#roles{display:flex;gap:6px}#roles button{font-size:14px;padding:12px;background:#15516a;color:white}#roles [aria-pressed=true]{background:#52ebce;color:#062639}#help{font-size:13px}#info{overflow-wrap:anywhere}
 @media(max-width:600px){section{place-items:center;padding:0}}
+section{background:linear-gradient(90deg,#031b2bbb,transparent)}
+article{padding:16px 20px;width:min(94%,389px);scrollbar-width:thin}
+h1{font-size:clamp(24px,4vw,36px);margin:9px 0}
+#picture{width:100%;display:block;border-radius:12px;margin-top:10px;aspect-ratio:2.45;touch-action:pan-y}
+#picker{display:flex;align-items:center;justify-content:space-between;margin:6px 0}
+#picker button{width:44px;margin:0;padding:5px;font-size:22px;background:#174f63;color:#75ffed}
+#modelName{font-size:17px}
+#rules,#help{margin:7px 0;font-size:13px;line-height:1.35;touch-action:pan-y}
+#panel span{overflow-wrap:anywhere}
+@media(max-height:540px) and (min-width:620px){article{width:90vw;display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}#picture{grid-column:1;grid-row:2/6}#picker{grid-column:1;grid-row:6}#rules,#help,#start,#invite,#panel,#info,#roles{grid-column:2}h1{grid-area:1/1}small{display:none}}
 </style>
 <canvas width="1100" height="650"></canvas><canvas id="hud" width="1100" height="650" style="position:absolute;inset:0;pointer-events:none"></canvas>
 <button id="exit" hidden>Leave</button>
@@ -30,7 +40,9 @@ article{width:min(92%,365px)}#roles{display:flex;gap:6px}#roles button{font-size
 <small>REEF BAY &nbsp; / &nbsp; 60 SECONDS</small>
 <h1>SHARK <i>ATTACK</i></h1>
 <div id="roles"><button id="boat">Survivor</button><button id="shark">Shark</button></div>
+<img id="picture" alt="Selected model preview">
+<div id="picker"><button id="prev" aria-label="Previous model">‹</button><strong id="modelName" aria-live="polite"></strong><button id="next" aria-label="Next model">›</button></div>
 <p id="rules"></p><p id="info" hidden></p><p id="help">W/S move · A/D or drag to turn · Shift to boost<br>Space to bite or boost your boat</p>
 <button id="start">Start solo</button><button id="invite">Play with friends</button><aside id="panel"></aside>
 </article></section>
-<script type="module" src="../../bridge.js"></script><script type="module" src="./game.js?v=helm1"></script></html>
+<script type="module" src="../../bridge.js"></script><script type="module" src="./game.js?v=fleet1"></script></html>

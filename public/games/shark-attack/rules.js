@@ -1,17 +1,20 @@
 export const GAME='shark-attack',OPEN=38,DURATION=60;
+export const fleet=['Sport Runabout','Rescue RIB','Offshore Fisher','Race Catamaran'];
+export const species=['Great White','Hammerhead','Tiger Shark','Shortfin Mako'];
+export const validModel=id=>Number.isInteger(id)&&id>=0&&id<4?id:0;
 const dist=(p,q)=>Math.hypot(q.x-p.x,q.z-p.z);
 const clamp=(v,n)=>Math.max(-n,Math.min(n,v));
 export const dock={x:0,z:-10};
 export function create(players,role=0){
  const actors=['Reef','Piper','Max','Jett','Finn','Rae'].map((name,i)=>({
-  name,seat:-1,x:i?(i-3)*8:0,z:i?8:-4,yaw:i?Math.atan2((i-3)*8,13):-2.45,
+  name,model:i?(i-1)%4:Math.floor(Math.random()*4),seat:-1,x:i?(i-3)*8:0,z:i?8:-4,yaw:i?Math.atan2((i-3)*8,13):-2.45,
   hp:2,state:'active',cool:0,boost:0,shield:0,sink:0
  }));
  actors[0].x=Math.random()*6-3;
  // Slots 0 and 1 let the inviter or the first guest take the shark.
- players.forEach(({name},seat)=>{
+ players.forEach(({name,config},seat)=>{
   const index=role===0?seat+1:role===1?seat:seat===0?1:seat===1?0:seat;
-  Object.assign(actors[index],{seat,name});
+  Object.assign(actors[index],{seat,name,model:validModel(config?.model)});
  });
  return {actors,crates:[[-16,-6],[16,-6],[-7,2],[7,2]].map(([x,z])=>({x,z,cool:0})),time:0,phase:'playing',saved:0,lost:0};
 }

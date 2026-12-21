@@ -23,9 +23,16 @@ function dial(parent,x){
  const m=new T.Mesh(new T.CircleGeometry(.095,32),new T.MeshBasicMaterial({map}));
  m.position.set(x,.994,-.508);parent.add(m);hoop(parent,.1,.009,x,.994,-.507,chrome);
 }
-export function speedboat(boat,color,box,oval){
+export function speedboat(boat,color,box,oval,model=0){
+ const rescue=model===1,fishing=model===2,race=model===3;
+ if(rescue)color=0xff5111;
+ if(fishing)color=0x117878;
+ if(race)color=0xe42338;
  // Longitudinal stations shape the keel, hard chines, gunwales and foredeck.
  const stations=[[-2.2,.025,.84],[-1.82,.44,.76],[-1.15,.73,.71],[-.5,.86,.7],[.5,.89,.69],[1.66,.77,.64]];
+ if(race){
+  for(const a of stations){if(a[0]<-.6)a[0]*=1.21;a[1]*=1.09}
+ }
  const verts=[],indices=[];
  for(const [z,w,y] of stations){
   for(const [x,h] of [[-1,y],[-.97,.39],[-.88,.29],[-.78,.03],[0,-.47],[.78,.03],[.88,.29],[.97,.39],[1,y]])verts.push(x*w,h,z);
@@ -58,11 +65,48 @@ export function speedboat(boat,color,box,oval){
   box(boat,0xf5eee0,s*.28,1.12,1.49,.5,.5,.13);
  }
  box(boat,0xffffff,0,.32,1.66,1.51,.65,.06);
- box(boat,0x233143,0,.35,1.93,.53,.95,.54);
- oval(boat,0x293848,0,.78,1.91,.32,.24,.34);
- box(boat,color,0,.56,2.21,.47,.08,.018);
+ for(const x of race||fishing?[-.38,.38]:[0]){
+  box(boat,0x233143,x,.35,1.93,.53,.95,.54);
+  oval(boat,0x293848,x,.78,1.91,.32,.24,.34);
+  box(boat,color,x,.56,2.21,.47,.08,.018);
+ }
+ for(const s of [-1,1]){
+  if(rescue){
+   // Inflatable collars, rub strips and grab lines.
+   const path=[[s*.91,.54,1.87],[s*.91,.54,-.66],[s*.66,.59,-1.46],[s*.14,.74,-2.02]];
+   for(let i=1;i<path.length;i++){
+    rod(boat,path[i-1],path[i],.252,rubber);
+    oval(boat,0x202f35,...path[i],.25,.25,.25);
+   }
+   for(const z of [-.5,.25,1,1.71])hoop(boat,.255,.025,s*.91,.54,z,chrome);
+   rod(boat,[s*1.14,.6,-.61],[s*1.14,.6,1.76],.034,paints[2]);
+   rod(boat,[s*.64,.72,1.26],[s*.64,2.19,1.49],.048);
+   box(boat,0xffb527,s*.45,2.33,1.49,.26,.16,.2);
+  }
+  if(fishing){
+   for(const z of [-.43,.91])rod(boat,[s*.65,.7,z],[s*.65,2.44,z],.038);
+   rod(boat,[s*.65,.77,1.24],[s*1.2,3.32,2.7],.021,rubber);
+   rod(boat,[s*.65,.77,1.24],[s*.77,1.34,1.56],.049);
+   hoop(boat,.268,.064,s*.41,1.08,1.68,paints[2]);
+   for(let j=0;j<3;j++)rod(boat,[s*.71,.79,j*.37-.24],[s*.71,1.12,j*.37-.24],.03);
+  }
+  if(race){
+   oval(boat,color,s*.764,.24,-.27,.286,.39,2.4);
+   oval(boat,0xfffbef,s*.764,.35,-.27,.296,.16,2.36);
+   box(boat,0x132338,s*.17,.775,-1.54,.12,.03,1.23).rotation.x=.075;
+   box(boat,color,s*.56,1.14,1.23,.24,.88,.28).rotation.x=.18;
+  }
+ }
+ if(rescue)box(boat,0xf5f6ee,0,2.19,1.49,1.4,.12,.14);
+ if(fishing){
+  box(boat,0xfbfaf4,0,2.47,.2,1.77,.117,1.86);
+  box(boat,color,0,2.4,.2,1.78,.054,1.87);
+  oval(boat,0xf6f1dd,0,2.64,.33,.32,.2,.31);
+  rod(boat,[.48,2.5,.89],[.48,3.45,1.1],.019);
+ }
+
  box(boat,0x123040,0,.91,-.72,1.39,.46,.4);
- box(boat,0x304753,0,1.14,-.72,1.46,.053,.47);
+ box(boat,model?color:0x304753,0,1.14,-.72,1.46,.053,.47);
  const screen=new T.Mesh(new T.BoxGeometry(1.38,.405,.012),glass);
  screen.position.set(0,1.3,-.665);screen.rotation.x=.66;boat.add(screen);
  rod(boat,[-.69,1.46,-.54],[.69,1.46,-.54],.018);

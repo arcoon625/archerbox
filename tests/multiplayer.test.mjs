@@ -209,3 +209,13 @@ for(const role of [0,1]){
  tickRoom(r,r.startAt+200);
  assert.equal(actor.yaw,-Math.PI/2,'Reversing keeps the eye view forward');
 }
+
+for(const role of [0,1,2]){
+ const r=room('shark-attack',role,{model:3},{model:2});
+ for(const user of ['a','b']){
+  const view=publicRoom(r,user,user).match.actors;
+  assert.equal(view.find(a=>a.seat===0).model,3);
+  assert.equal(view.find(a=>a.seat===1).model,2);
+ }
+}
+assert.equal(createBay([{name:'Test',config:{model:99}}],1).actors[0].model,0);

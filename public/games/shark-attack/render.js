@@ -1,4 +1,4 @@
-import {speedboat,detailShark} from './craft.js';
+import {speedboat,detailShark} from './craft.js?v=fleet1';
 import * as T from '../../vendor/three.module.js';
 import {makeShark} from '../shark-racing/sharks.js';
 import {OPEN,DURATION} from './rules.js';
@@ -79,12 +79,29 @@ for(let i=0;i<9;i++)box(scene,i%2?0xba7734:0xdf9956,0,.25,-14+i*.48,4,.28,.45);
 for(const x of [-2,2])for(const z of [-13,-10])box(scene,wood,x,.4,z,.25,1.65,.25);
 const gate=oval(scene,0xffa629,0,.07,-10,3.25,.06,3.25);
 for(let x=-18;x<=18;x+=3)for(const z of [-11,11])if(Math.abs(x)>3)oval(scene,0xff633b,x,0,z,.19,.25,.19);
-const shark=makeShark(0);scene.add(shark);const jaw=detailShark(shark);
+const sharks=[];
+function getShark(id){
+ if(!sharks[id]){
+  const shark=makeShark(id===3?0:id);
+  const jaw=detailShark(shark);
+  if(id===1){jaw.scale.set(.72,.8,.7);jaw.position.set(0,-.11,-2.84)}
+  if(id===2)jaw.scale.x=1.48;
+  if(id===3){
+   shark.traverse(m=>{
+    if(m.material?.isMeshPhysicalMaterial){
+     m.material.color.set(0x80baff);m.material.clearcoat=.96;
+    }
+   });
+  }
+  scene.add(shark);sharks[id]={shark,jaw};
+ }
+ return sharks[id];
+}
 const colors=[0xff4d25,0xffbf24,0x24c294,0xa476ff,0x0694e8];
-function buildBoat(color,i){
+function buildBoat(color,i,model){
  const boat=new T.Group(),person=new T.Group();
  scene.add(boat,person);
- const wheel=speedboat(boat,color,box,oval);
+ const wheel=speedboat(boat,color,box,oval,model);
  const skin=[0xd18c5d,0x743e27,0xffc995][i%3];
  oval(person,0xff7321,0,.4,0,.39,.44,.23);
  box(person,navy,0,.42,0,.79,.085,.44);
@@ -93,7 +110,18 @@ function buildBoat(color,i){
  const arms=[-1,1].map(s=>oval(person,skin,s*.39,.5,-.24,.106,.12,.36));
  return {boat,person,arms,wheel};
 }
-const boats=colors.map(buildBoat);
+const boats=colors.map(()=>[]);
+function getBoat(i,model){
+ return boats[i][model]??=buildBoat(colors[i],i,model);
+}
+function hideModels(){
+ for(const item of sharks)if(item)item.shark.visible=false;
+ for(const group of boats)for(const item of group)if(item)item.boat.visible=item.person.visible=false;
+}
+function scaleShark(shark,id){
+ if(id===3)shark.scale.set(.69,.76,1.05);
+ else shark.scale.setScalar(1);
+}
 const crates=Array.from({length:4},()=>{
  const group=new T.Group();scene.add(group);
  box(group,0x0ab469,0,.23,0,1.28,1.08,1.28);
@@ -124,12 +152,15 @@ function at(text,x,y,z,bg,ink){
 }
 export function draw(g,seat,t,preview=false,heading=0,turn=0){
  const time=t/1000,me=g.actors.find(p=>p.seat===seat),hunter=me===g.actors[0],open=g.time>=OPEN;
+ hideModels();
+ const {shark,jaw}=getShark(g.actors[0].model);
+ shark.visible=true;
  const fp=!preview&&me.state==='active';
  camera=fp?eyes:overview;
  if(fp){
   const bob=Math.sin(time*3+g.actors.indexOf(me))*.12;
-  const offset=hunter ? -2.65 : me.hp ? .72 : 0;
-  eyes.position.set(me.x+Math.sin(heading)*offset,(hunter ? .696 : me.hp ? 1.85 : .42)+bob,me.z+Math.cos(heading)*offset);
+  const offset=hunter ? [-2.65,-2.18,-2.71,-2.84][me.model] : me.hp ? .72 : 0;
+  eyes.position.set(me.x+Math.sin(heading)*offset,(hunter ? [.696,.59,.73,.59][me.model] : me.hp ? 1.85 : .42)+bob,me.z+Math.cos(heading)*offset);
   eyes.rotation.set(hunter ? -.16 : me.hp ? -.17 : -.05,heading,-turn*.024,'YXZ');
   eyes.updateMatrixWorld();
  }
@@ -146,10 +177,10 @@ export function draw(g,seat,t,preview=false,heading=0,turn=0){
   if(!i){
    jaw.rotation.x=p.bite>.42?-.58:-.09;
    shark.position.set(preview?10:p.x,p.bite>.56&&!(fp&&hunter)?.56+bob:-.18+bob,preview?0:p.z);
-   shark.scale.setScalar(preview?1.85:1);
+   scaleShark(shark,p.model);if(preview)shark.scale.multiplyScalar(1.85);
    shark.rotation.y=preview?.93:fp&&hunter?heading:yaw;shark.userData.swim(time,!!p.boost);
   }else{
-   const {boat,person,arms,wheel}=boats[i-1];
+   const {boat,person,arms,wheel}=getBoat(i-1,p.model);
    const own=fp&&me===p;
    wheel.rotation.z=own?-turn*.8:0;
    boat.visible=live&&!!(p.hp||p.sink&&!own);person.visible=live&&!own;
@@ -188,4 +219,29 @@ export function draw(g,seat,t,preview=false,heading=0,turn=0){
  }
  const status=me.state!=='active'?(me.state==='saved'?'Rescued!':'Caught!')+' • Watching the crew':hunter?(me.bite?'Bite recharging':'SPACE • Bite nearby boats'):open?'Reach the green dock!':me.hp===2?'Evade the shark':'Find a green repair crate';
  tag(status+'     |     '+(me.cool?'Boost '+me.cool.toFixed(1)+'s':'Boost ready'),550,610,'#06283cec','white',19);
+}
+
+// Render a close-up with the same meshes and lighting as the match.
+const showroom=new T.PerspectiveCamera(31,2.45,.05,180);
+const photos=new Map();
+export function portrait(role,id){
+ const key=role+':'+id;
+ if(photos.has(key))return photos.get(key);
+ hideModels();
+ for(const m of crates)m.visible=false;
+ for(const w of wakes)for(const dot of w)dot.visible=false;
+ if(role){
+  const {shark,jaw}=getShark(id);
+  shark.visible=true;scaleShark(shark,id);shark.position.set(0,1.36,0);
+  shark.rotation.y=1.83;jaw.rotation.x=-.28;shark.userData.swim(.4);
+ }else{
+  const {boat,wheel,person}=getBoat(0,id);person.visible=false;boat.visible=true;wheel.rotation.z=0;
+  boat.position.set(0,0,0);boat.rotation.set(0,1.98,0);
+ }
+ showroom.position.set(0,role?3.55:3.15,role?10.4:id===2?8.3:6.45);showroom.lookAt(0,role?1.68:id===2?1.39:.98,0);
+ renderer.setSize(784,320,false);renderer.render(scene,showroom);
+ const photo=renderer.domElement.toDataURL('image/jpeg',.94);
+ renderer.setSize(1320,780,false);
+ photos.set(key,photo);
+ return photo;
 }
