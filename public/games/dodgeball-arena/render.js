@@ -1,6 +1,6 @@
 import * as T from '../../vendor/three.module.js';
 import {makeCrowd} from '../breakaway-tag/crowd.js';
-import {target} from './rules.js';
+import {target,remaining,modes} from './rules.js?v=modes1';
 
 const canvas=document.querySelector('canvas'),hud=document.querySelector('#hud').getContext('2d');
 const renderer=new T.WebGLRenderer({canvas,antialias:true});
@@ -81,7 +81,7 @@ const skins=[0x854526,0xf1b188,0xb97143,0x653522,0xd29465,0xffcda0];
 const hair=[0x251914,0x402c25,0x18141a,0x633e29,0xae773f];
 const motion=[];
 function player(p,i,me,marked,t){
- const s=p.team?-1:1,shirt=teams[p.team],skin=skins[i%6],cut=hair[i%5];
+ const s=(p.team?-1:1)*(p.out?-1:1),shirt=teams[p.team],skin=skins[i%6],cut=hair[i%5];
  const prev=motion[i]??={x:p.x,z:p.z,step:0,pace:0};
  const dist=Math.hypot(p.x-prev.x,p.z-prev.z);
  prev.step+=Math.min(.9,dist*.083);prev.pace=dist>.1?1:prev.pace*.78;
@@ -127,7 +127,7 @@ function player(p,i,me,marked,t){
   limb(shoulder,elbow,.089,skin);limb(shoulder,shoulder.clone().lerp(elbow,.58),.111,shirt);
   sphere(skin,elbow.x,elbow.y,elbow.z,.077);
   limb(elbow,hand,.076,skin);sphere(skin,hand.x,hand.y,hand.z,.085,.096,.084);
-  if(a===-1&&!p.reload&&!p.guard)ball(hand.x,hand.y+.107,hand.z+.108);
+  if(!p.out&&a===-1&&!p.reload&&!p.guard)ball(hand.x,hand.y+.107,hand.z+.108);
  }
 }
 function label(str,x,y,size,ink='white'){
@@ -141,7 +141,7 @@ export function draw(g,seat,t){
  for(const mesh of batches)mesh.count=0;
  hud.clearRect(0,0,1100,650);
  g.actors.forEach((p,i)=>{
-  if(p.out)return;
+  if(p.out&&g.mode!==3)return;
   player(p,i,p===me,p===mark,t);
   if(p.seat<0&&p!==mark)return;
   const at=new V(p.x/40,2.09,p.z/40).project(camera);
@@ -155,7 +155,7 @@ export function draw(g,seat,t){
  });
  root.position.set(0,0,0);root.rotation.y=0;root.updateMatrix();
  for(const b of g.balls){
-  ball(b.x/40,1.32,b.z/40);
+  ball(b.x/40,1.32+(b.to!=null?2*Math.sin(Math.PI*b.eta/1.6):0),b.z/40);
   part(shadow,0x381e25,b.x/40,.015,b.z/40,.22,.009,.18);
  }
  for(const mesh of batches){
@@ -168,9 +168,14 @@ export function draw(g,seat,t){
  for(let i=0;i<2;i++){
   const x=i?603:319;
   panel(x,12,178,48,i?'#dc4017':'#165ace');
-  label((i?'BLAZE':'SURF')+'  '+g.score[i],x+89,46,27);
+  label((i?'BLAZE':'SURF')+'  '+(g.mode?remaining(g,i):g.score[i]),x+89,46,27);
  }
- label(g.time?Math.ceil(g.time)+'s':'OT',550,44,24);
+ label(g.mode?'LEFT':g.time?Math.ceil(g.time)+'s':'OT',550,44,24);
  panel(204,592,692,47,'#0d1b32ee');
- label(me.out?'BACK IN '+Math.ceil(me.out):me.guard?'CATCHING!':(me.team?'BLAZE':'SURF')+'   /   '+me.kos+' KOs     •     '+(me.reload?'RELOAD '+me.reload.toFixed(1):'THROW READY')+'     •     '+(me.cool?'DEFENSE '+me.cool.toFixed(1):'CATCH / DASH READY'),550,623,21,'#fff3bd');
+ const pass=g.balls.find(b=>b.to===g.actors.indexOf(me));
+ const waiting=['BACK IN '+Math.ceil(me.out),'OUT • Spectating your team',g.mode===2&&me.out?'BACK WHEN '+g.actors[me.by].name+' IS OUT':'',pass?(me.guard?'PASS SECURED':pass.eta<.8?'CATCH NOW!':'PASS INCOMING…'):'WAIT FOR A TEAMMATE TO PASS'][g.mode];
+ if(g.mode){
+  panel(12,12,211,40,'#0d1b32ee');label(modes[g.mode],118,40,20);
+ }
+ label(me.out?waiting:me.guard?'CATCHING!':(me.team?'BLAZE':'SURF')+'   /   '+me.kos+' KOs     •     '+(me.reload?'RELOAD '+me.reload.toFixed(1):'THROW READY')+'     •     '+(me.cool?'DEFENSE '+me.cool.toFixed(1):'CATCH / DASH READY'),550,623,21,'#fff3bd');
 }

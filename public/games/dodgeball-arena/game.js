@@ -1,34 +1,48 @@
-import {GAME,create,tick} from './rules.js';
-import {draw} from './render.js?v=gym3';
-import {connectMatch} from '../../multiplayer/client.js?v=dodge1';
+import {GAME,create,tick,modes,remaining} from './rules.js?v=modes1';
+import {draw} from './render.js?v=modes1';
+import {connectMatch} from '../../multiplayer/client.js?v=modes1';
 import {createCoinRun} from '../../economy/wallet.js';
 const $=id=>document.getElementById(id),menu=document.querySelector('section'),keys=new Set(),reward=createCoinRun(GAME);
 let g=create([{name:'You'}]),seat=0,running=false,stick={x:0,z:0},events={},last=performance.now();
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
 if(touch)$('help').textContent='Move with the joystick to line up the marked opponent. Turn sideways for a bigger court.';
+const tips=[
+ 'Most KOs in 90 seconds wins. Return three seconds after a hit.',
+ 'One life each. Knock out the whole opposing team to win.',
+ 'You return when the exact player who got you out is knocked out. Clear their team to win.',
+ 'Clear the other team. Pass (P) to a teammate behind the opponents. Catch (C) when prompted to return.'
+];
+modes.forEach((name,i)=>$('mode').add(new Option(name,i)));
+function select(mode){
+ $('mode').value=mode;$('rules').textContent=tips[mode];
+}
+select(0);
+$('mode').onchange=()=>select(+$('mode').value);
 function input(){
  const down=(a,b)=>Number(keys.has(a)||keys.has(b));
  return {x:stick.x+down('KeyD','ArrowRight')-down('KeyA','ArrowLeft'),z:stick.z+down('KeyS','ArrowDown')-down('KeyW','ArrowUp'),fire:keys.has('Space')};
 }
 function play(){
+ $('pass').hidden=g.mode!==3;
  reward.begin();running=true;menu.hidden=true;$('exit').hidden=false;$('touch').hidden=!touch;
  keys.clear();events={};stick={x:0,z:0};last=performance.now();
 }
 function stop(message){
  running=false;menu.hidden=false;$('exit').hidden=$('touch').hidden=true;
- $('info').textContent=message;
+ $('info').hidden=false;$('info').textContent=message;
  $('start').hidden=!!client;$('start').textContent='Play again';$('invite').hidden=false;
 }
 function finish(){
- const me=g.actors.find(p=>p.seat===seat),won=g.score[me.team]>g.score[1-me.team];
+ const me=g.actors.find(p=>p.seat===seat),won=g.mode?g.winner===me.team:g.score[me.team]>g.score[1-me.team];
  if(won)reward.once('win');
- stop((won?'You win! ':'You lost! ')+g.score[me.team]+' – '+g.score[1-me.team]+' · '+me.kos+' personal KOs');
+ const score=g.mode?[remaining(g,0),remaining(g,1)]:g.score;
+ stop((won?'You win! ':'You lost! ')+score[me.team]+' – '+score[1-me.team]+(g.mode?' left':'')+' · '+me.kos+' personal KOs');
 }
-$('start').onclick=()=>{g=create([{name:'You'}]);play()};
-$('invite').onclick=()=>parent===window?location.assign('../../#friends/'+GAME):parent.postMessage({type:'archerbox:dodge-friends'},location.origin);
+$('start').onclick=()=>{g=create([{name:'You'}],false,+$('mode').value);play()};
+$('invite').onclick=()=>parent===window?location.assign('../../#friends/'+GAME):parent.postMessage({type:'archerbox:dodge-friends',mode:+$('mode').value},location.origin);
 $('exit').onclick=()=>client?client.leave():stop('Match ended. Ready for another round?');
 const client=connectMatch({game:GAME,mount:$('panel'),input,resumeOnReload:true,
- onWaiting:r=>{$('info').textContent=(r.track?'Against friends':'Team up')+' · '+r.players.length+' players + '+(16-r.players.length)+' CPUs'},
+ onWaiting:r=>{select(Math.floor(r.track/2));$('info').hidden=false;$('info').textContent=(r.track%2?'Against friends':'Team up')+' · '+r.players.length+' players + '+(16-r.players.length)+' CPUs'},
  onClosed:r=>stop(r.message||'Match closed'),
  onRoom:r=>{
   if(r.status==='countdown'){$('start').disabled=true;$('start').textContent='Starting in '+Math.max(1,Math.ceil((r.startAt-r.now)/1000));return}
@@ -37,7 +51,7 @@ const client=connectMatch({game:GAME,mount:$('panel'),input,resumeOnReload:true,
   if(!running)play();
   if(r.status==='finished')finish();
  }});
-if(client)$('invite').hidden=true;
+if(client){$('mode').disabled=true;$('invite').hidden=true;}
 function action(key){
  if(!running||!key)return;
  if(client)client.event(key);else events[key]=true;
@@ -45,7 +59,7 @@ function action(key){
 window.onkeydown=e=>{
  if(!running)return;
  e.preventDefault();keys.add(e.code);
- if(!e.repeat)action(({Space:'fire',KeyC:'catch',ShiftLeft:'dash',ShiftRight:'dash'})[e.code]);
+ if(!e.repeat)action(({KeyP:'pass',Space:'fire',KeyC:'catch',ShiftLeft:'dash',ShiftRight:'dash'})[e.code]);
 };
 window.onkeyup=e=>keys.delete(e.code);
 window.onblur=()=>{keys.clear();stick={x:0,z:0}};

@@ -108,3 +108,34 @@ for(const mode of [0,1]){
  assert.notEqual(...r.match.score);
  assert.deepEqual(publicRoom(r,'a').match.score,publicRoom(r,'b').match.score);
 }
+
+import {create as dodgeGame,tick as dodgeTick} from '../public/games/dodgeball-arena/rules.js';
+for(const mode of [1,2,3]){
+ const g=dodgeGame([],false,mode);
+ g.actors.forEach((p,i)=>{p.seat=i;p.reload=0});
+ const step=(inputs={})=>dodgeTick(g,i=>inputs[i]||{},1/60);
+ function hit(from,to){
+  const {x,z}=g.actors[to];
+  g.balls.push({from,team:g.actors[from].team,x,z,vx:0,vz:0});
+  step();
+ }
+ hit(8,0);
+ for(let i=0;i<200;i++)step();
+ assert(g.actors[0].out);
+ hit(1,9);
+ assert(g.actors[0].out);
+ hit(1,8);
+ assert.equal(!g.actors[0].out,mode===2);
+ if(mode===3){
+  assert(g.actors[0].x>448);
+  step({1:{pass:true}});
+  for(let i=0;i<100;i++)step();
+  assert(g.actors[0].out);
+  step({1:{pass:true}});
+  for(let i=0;i<100;i++)step({0:{catch:true}});
+  assert.equal(g.actors[0].out,0);
+ }
+ for(let i=10;i<16;i++)hit(1,i);
+ assert.equal(g.phase,'finished');
+ assert.equal(g.winner,0);
+}

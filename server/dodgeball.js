@@ -6,7 +6,7 @@ export function advanceDodge(room,now){
  if(room.status==='waiting'){
   const present=room.players.filter(p=>!p.away&&now-p.seen<45000);
   if(!present.length||!present.every(p=>p.ready))return;
-  room.match=create(room.players,room.track===1);
+  room.match=create(room.players,room.track%2===1,Math.floor(room.track/2));
   room.status='countdown';
   room.startAt=now+4000;
  }

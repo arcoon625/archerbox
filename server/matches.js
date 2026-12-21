@@ -125,7 +125,7 @@ export function tickRoom(room,now){
 }
 export function event(room,seat,type,args={},now=Date.now()){if(isKart(room))return;restore(room);if(room.status!=='playing')return;const g=room.match;
  if(room.game===DODGE){
-  if(['fire','dash','catch'].includes(type))(room.players[seat].actions??={})[type]=true;
+  if(['fire','dash','catch','pass'].includes(type))(room.players[seat].actions??={})[type]=true;
   return;
  }
  if(room.game===ARCHERY){if(type==='shoot')submitArrow(room,seat,args);return;}

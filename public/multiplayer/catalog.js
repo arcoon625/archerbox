@@ -1,10 +1,11 @@
+import {modes} from '../games/dodgeball-arena/rules.js?v=modes1';
 import {DISTRICTS} from '../games/skyline-chase/rules.js?v=citycrew1';
 import {RIVER_GAME,RIVER_PLAYERS} from '../games/riverbank-fishing/shared-river.js?v=riverfriends1';
 import {COURSES} from '../games/mini-golf/rules.js?v=golf-friends1';
 
 export const FRIEND_GAMES=[
  {id:'wildlife-showdown',name:'Wildlife Showdown',arenas:['Forest Arena'],detail:'1v1 card duel · Bring three animals from your collection'},
- {id:'dodgeball-arena',name:'Dodgeball Arena',arenas:['Team up','Against friends'],detail:'8v8 · 2–4 friends · CPUs fill both teams',groupSize:4},
+ {id:'dodgeball-arena',name:'Dodgeball Arena',arenas:modes.flatMap(name=>[name+' · Team up',name+' · Against friends']),detail:'8v8 · 2–4 friends · CPUs fill both teams',groupSize:4},
  {id:'alpine-archery',name:'Alpine Archery',arenas:Array.from({length:10},(_,i)=>'Lake Summit · Level '+(i+1)+(i<3?' · Aim assist':'')),detail:'1v1 · Six arrows each · Same wind for both archers'},
  {id:'turbo-kart-racing',name:'Turbo Kart Racing',arenas:['Neon City','Desert Dash','Glacier Circuit','Volcano Valley'],detail:'2 friends + 4 CPU racers'},
  {id:RIVER_GAME,name:'Riverbank Fishing',arenas:['Riverbank'],detail:'2–4 players · Fish together with your own base and upgrades',groupSize:RIVER_PLAYERS},

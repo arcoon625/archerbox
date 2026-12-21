@@ -17,16 +17,19 @@ aside b,aside span{display:block;margin:8px}#exit{position:absolute;top:5px;left
 [hidden]{display:none!important}
 @media(max-height:490px){article{padding:10px}h1{font-size:31px;margin:6px}p{margin:5px}button{padding:7px}}
 @media(pointer:coarse) and (orientation:landscape){#stick{width:84px;height:84px}#touch button{width:54px;height:54px}canvas{height:83dvh}}
+select{width:100%;font:800 18px system-ui;color:white;background:#264d89;border:2px solid #91bfff;border-radius:12px;padding:10px}
+#rules{font-size:14px}#info{color:#ffe167}#touch #pass{background:#ffe167}
+@media(max-width:430px){#touch button{width:49px;height:49px;font-size:12px}#stick{width:80px;height:80px}}
 </style>
 <canvas width="1100" height="650"></canvas><canvas id="hud" width="1100" height="650" style="position:absolute;inset:0;pointer-events:none"></canvas>
 <button id="exit" hidden>Leave</button>
-<div id="touch" hidden><div id="stick"><div id="nub"></div></div><button data-act="dash">Dash</button><button data-act="catch">Catch</button><button data-act="fire">Throw</button></div>
+<div id="touch" hidden><div id="stick"><div id="nub"></div></div><button id="pass" data-act="pass" hidden>Pass</button><button data-act="dash">Dash</button><button data-act="catch">Catch</button><button data-act="fire">Throw</button></div>
 <section><article>
-<small>8 V 8 &nbsp; / &nbsp; 90 SECONDS</small>
+<small>8 V 8 &nbsp; / &nbsp; SELECT MODE</small>
 <h1>DODGEBALL <i>ARENA</i></h1>
-<p id="info">Hit opponents or catch their throws to score. Most knockouts wins!</p>
+<select id="mode" aria-label="Game mode"></select><p id="rules"></p><p id="info" hidden>Hit opponents or catch their throws to score. Most knockouts wins!</p>
 <p id="help">WASD move · Space throw · C catch · Shift dash<br>Move to line up the marked opponent.</p>
 <button id="start">Play with CPUs</button><button id="invite">Play with friends</button><aside id="panel"></aside>
 </article></section>
-<script type="module" src="../../bridge.js"></script><script type="module" src="./game.js?v=gym3"></script>
+<script type="module" src="../../bridge.js"></script><script type="module" src="./game.js?v=modes1"></script>
 </html>
