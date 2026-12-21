@@ -1,6 +1,6 @@
 import * as T from '../../vendor/three.module.js';
 import {makeCrowd} from '../breakaway-tag/crowd.js';
-import {target,remaining,modes} from './rules.js?v=modes1';
+import {target,tally,timed,modes} from './rules.js?v=modes2';
 
 const canvas=document.querySelector('canvas'),hud=document.querySelector('#hud').getContext('2d');
 const renderer=new T.WebGLRenderer({canvas,antialias:true});
@@ -60,7 +60,7 @@ function batch(geometry,max,mat=new T.MeshStandardMaterial({roughness:.68})){
 const oval=batch(new T.SphereGeometry(1,12,9),1100);
 const tube=batch(new T.CylinderGeometry(1,.83,1,12),600);
 const shadow=batch(new T.SphereGeometry(1,12,5),90,new T.MeshBasicMaterial({transparent:true,opacity:.24,depthWrite:false}));
-const ring=batch(new T.TorusGeometry(1,.055,6,40).rotateX(Math.PI/2),50,new T.MeshBasicMaterial());
+const ring=batch(new T.TorusGeometry(1,.055,6,40).rotateX(Math.PI/2),128,new T.MeshBasicMaterial());
 const V=T.Vector3,dummy=new T.Object3D(),color=new T.Color(),up=new V(0,1,0),root=new T.Object3D();
 function part(mesh,tint,x,y,z,w,h,d,axis){
  dummy.position.set(x,y,z);dummy.scale.set(w,h,d);
@@ -73,15 +73,16 @@ function limb(a,b,r,tint){
  const axis=new V().subVectors(b,a),m=a.clone().lerp(b,.5);
  part(tube,tint,m.x,m.y,m.z,r,axis.length(),r,axis.normalize());
 }
-function ball(x,y,z){
+function ball(x,y,z,big=false){
+ if(big){sphere(0xff573c,x,y,z,.39);return}
  sphere(0xea123c,x,y,z,.214);
  part(ring,0x95102c,x,y,z,.21,.21,.21);
 }
 const skins=[0x854526,0xf1b188,0xb97143,0x653522,0xd29465,0xffcda0];
 const hair=[0x251914,0x402c25,0x18141a,0x633e29,0xae773f];
 const motion=[];
-function player(p,i,me,marked,t){
- const s=(p.team?-1:1)*(p.out?-1:1),shirt=teams[p.team],skin=skins[i%6],cut=hair[i%5];
+function player(p,i,me,marked,t,g){
+ const s=(p.team?-1:1)*(p.out?-1:1),shirt=p.out&&g.mode===7?0x72faff:teams[p.team],skin=skins[i%6],cut=hair[i%5];
  const prev=motion[i]??={x:p.x,z:p.z,step:0,pace:0};
  const dist=Math.hypot(p.x-prev.x,p.z-prev.z);
  prev.step+=Math.min(.9,dist*.083);prev.pace=dist>.1?1:prev.pace*.78;
@@ -127,7 +128,7 @@ function player(p,i,me,marked,t){
   limb(shoulder,elbow,.089,skin);limb(shoulder,shoulder.clone().lerp(elbow,.58),.111,shirt);
   sphere(skin,elbow.x,elbow.y,elbow.z,.077);
   limb(elbow,hand,.076,skin);sphere(skin,hand.x,hand.y,hand.z,.085,.096,.084);
-  if(!p.out&&a===-1&&!p.reload&&!p.guard)ball(hand.x,hand.y+.107,hand.z+.108);
+  if(!p.out&&a===-1&&(g.mode===6?g.holder===i:!p.reload&&!p.guard))ball(hand.x,hand.y+.107,hand.z+.108,g.effect==='Giant balls'||g.mode===6);
  }
 }
 function label(str,x,y,size,ink='white'){
@@ -141,8 +142,20 @@ export function draw(g,seat,t){
  for(const mesh of batches)mesh.count=0;
  hud.clearRect(0,0,1100,650);
  g.actors.forEach((p,i)=>{
-  if(p.out&&g.mode!==3)return;
-  player(p,i,p===me,p===mark,t);
+  if(p.out&&g.mode!==3&&g.mode!==7)return;
+  player(p,i,p===me,p===mark,t,g);
+  if(p.king){
+   part(tube,0xffbe00,0,1.99,.15,.185,.115,.185);
+   for(const x of [-.13,0,.13])sphere(0xffe342,x,2.08,.15,.048,.095,.048);
+  }
+  if(p.out&&g.mode===7){
+   for(const y of [.35,.9,1.42])part(ring,0x5aeaff,0,y,0,.48,.48,.48);
+  }
+  if(g.holder===i||p.king){
+   const pos=new V(p.x/40,2.95,p.z/40).project(camera);
+   const x=(1+pos.x)*550,y=(1-pos.y)*325;
+   panel(x-37,y-17,74,23,'#251636');label(p.king?'KING':'HOT',x,y,16,'#ffdc42');
+  }
   if(p.seat<0&&p!==mark)return;
   const at=new V(p.x/40,2.09,p.z/40).project(camera);
   const x=(at.x+1)*550,y=(1-at.y)*325;
@@ -154,8 +167,18 @@ export function draw(g,seat,t){
   if(p===mark)label('▼',x,y-(p.seat>=0?24:0),22);
  });
  root.position.set(0,0,0);root.rotation.y=0;root.updateMatrix();
+ for(const q of g.towers||[]){
+  if(!q.hp)continue;
+  const x=q.x/40,z=q.z/40;
+  for(let j=0;j<q.hp;j++){
+   part(tube,teams[q.team],x,.25+.5*j,z,.51,.48,.51);
+   part(ring,white,x,.48+.5*j,z,.5,.5,.5);
+  }
+  const pos=new V(x,2,z).project(camera);
+  label((q===mark?'▼ ':'')+'♥'.repeat(q.hp),550*(1+pos.x),325*(1-pos.y),19,'#fff');
+ }
  for(const b of g.balls){
-  ball(b.x/40,1.32+(b.to!=null?2*Math.sin(Math.PI*b.eta/1.6):0),b.z/40);
+  ball(b.x/40,1.32+(b.to!=null?2*Math.sin(Math.PI*b.eta/1.6):0),b.z/40,g.effect==='Giant balls');
   part(shadow,0x381e25,b.x/40,.015,b.z/40,.22,.009,.18);
  }
  for(const mesh of batches){
@@ -168,14 +191,19 @@ export function draw(g,seat,t){
  for(let i=0;i<2;i++){
   const x=i?603:319;
   panel(x,12,178,48,i?'#dc4017':'#165ace');
-  label((i?'BLAZE':'SURF')+'  '+(g.mode?remaining(g,i):g.score[i]),x+89,46,27);
+  label((i?'BLAZE':'SURF')+'  '+tally(g,i),x+89,46,27);
  }
- label(g.mode?'LEFT':g.time?Math.ceil(g.time)+'s':'OT',550,44,24);
+ label(!timed(g)?(g.mode===8?'BASES':'LEFT'):g.time?Math.ceil(g.time)+'s':'OT',550,44,24);
  panel(204,592,692,47,'#0d1b32ee');
  const pass=g.balls.find(b=>b.to===g.actors.indexOf(me));
  const waiting=['BACK IN '+Math.ceil(me.out),'OUT • Spectating your team',g.mode===2&&me.out?'BACK WHEN '+g.actors[me.by].name+' IS OUT':'',pass?(me.guard?'PASS SECURED':pass.eta<.8?'CATCH NOW!':'PASS INCOMING…'):'WAIT FOR A TEAMMATE TO PASS'][g.mode];
  if(g.mode){
   panel(12,12,211,40,'#0d1b32ee');label(modes[g.mode],118,40,20);
  }
- label(me.out?waiting:me.guard?'CATCHING!':(me.team?'BLAZE':'SURF')+'   /   '+me.kos+' KOs     •     '+(me.reload?'RELOAD '+me.reload.toFixed(1):'THROW READY')+'     •     '+(me.cool?'DEFENSE '+me.cool.toFixed(1):'CATCH / DASH READY'),550,623,21,'#fff3bd');
+ if(g.effect||g.mode===6){
+  panel(800,12,286,43,'#10213cee');
+  label(g.effect?g.effect+' · '+Math.ceil(g.change)+'s':'Fuse · '+g.fuse.toFixed(1)+'s',943,41,21,'#ffe971');
+ }
+ const hint=g.mode===7?'FROZEN • A teammate can tag you free':g.mode===8?'BACK IN '+Math.ceil(me.out):waiting||'OUT • Spectating your team';
+ label(me.out?hint:g.mode===6?(g.actors[g.holder]===me?'THROW NOW!':'Hot ball • '+g.actors[g.holder].name):me.guard?'CATCHING!':(me.team?'BLAZE':'SURF')+'   /   '+me.kos+' KOs     •     '+(me.reload?'RELOAD '+me.reload.toFixed(1):'THROW READY')+'     •     '+(me.cool?'DEFENSE '+me.cool.toFixed(1):'CATCH / DASH READY'),550,623,21,'#fff3bd');
 }

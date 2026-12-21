@@ -1,6 +1,6 @@
 import {createPlayback} from './playback.js';
 import {createMatchTransport} from './transport.js?v=gameemotes1';
-import {friendGame} from './catalog.js?v=modes1';
+import {friendGame} from './catalog.js?v=modes2';
 export const escapeText=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function matchClientId(id,resumeOnReload){
  const fresh=crypto.randomUUID();

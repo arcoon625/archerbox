@@ -1,4 +1,4 @@
-import {modes} from '../games/dodgeball-arena/rules.js?v=modes1';
+import {modes} from '../games/dodgeball-arena/rules.js?v=modes2';
 import {DISTRICTS} from '../games/skyline-chase/rules.js?v=citycrew1';
 import {RIVER_GAME,RIVER_PLAYERS} from '../games/riverbank-fishing/shared-river.js?v=riverfriends1';
 import {COURSES} from '../games/mini-golf/rules.js?v=golf-friends1';

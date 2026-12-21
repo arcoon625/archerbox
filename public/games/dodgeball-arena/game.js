@@ -1,6 +1,6 @@
-import {GAME,create,tick,modes,remaining} from './rules.js?v=modes1';
-import {draw} from './render.js?v=modes1';
-import {connectMatch} from '../../multiplayer/client.js?v=modes1';
+import {GAME,create,tick,modes,timed,tally} from './rules.js?v=modes2';
+import {draw} from './render.js?v=modes2';
+import {connectMatch} from '../../multiplayer/client.js?v=modes2';
 import {createCoinRun} from '../../economy/wallet.js';
 const $=id=>document.getElementById(id),menu=document.querySelector('section'),keys=new Set(),reward=createCoinRun(GAME);
 let g=create([{name:'You'}]),seat=0,running=false,stick={x:0,z:0},events={},last=performance.now();
@@ -10,7 +10,13 @@ const tips=[
  'Most KOs in 90 seconds wins. Return three seconds after a hit.',
  'One life each. Knock out the whole opposing team to win.',
  'You return when the exact player who got you out is knocked out. Clear their team to win.',
- 'Clear the other team. Pass (P) to a teammate behind the opponents. Catch (C) when prompted to return.'
+ 'Clear the other team. Pass (P) to a teammate behind the opponents. Catch (C) when prompted to return.',
+ 'Protect your crowned king. One hit on the enemy king wins the match.',
+ 'Hit rivals to turn them into teammates. Win by converting everyone!',
+ 'One ticking ball. Throw it to the marked rival before it bursts. Last team standing wins.',
+ 'Hits freeze players. Touch frozen teammates to free them. Freeze the entire other team!',
+ 'Line up with a tower and throw. Each takes three hits. Destroy all three to win.',
+ 'Most KOs in 90 seconds wins. A new power changes the court every 15 seconds.'
 ];
 modes.forEach((name,i)=>$('mode').add(new Option(name,i)));
 function select(mode){
@@ -33,10 +39,11 @@ function stop(message){
  $('start').hidden=!!client;$('start').textContent='Play again';$('invite').hidden=false;
 }
 function finish(){
- const me=g.actors.find(p=>p.seat===seat),won=g.mode?g.winner===me.team:g.score[me.team]>g.score[1-me.team];
+ const me=g.actors.find(p=>p.seat===seat),won=!timed(g)?g.winner===me.team&&g.lastConverted!==g.actors.indexOf(me):g.score[side]>g.score[1-side];
  if(won)reward.once('win');
- const score=g.mode?[remaining(g,0),remaining(g,1)]:g.score;
- stop((won?'You win! ':'You lost! ')+score[me.team]+' – '+score[1-me.team]+(g.mode?' left':'')+' · '+me.kos+' personal KOs');
+ const side=g.lastConverted===g.actors.indexOf(me)?1-me.team:me.team;
+ const score=[tally(g,0),tally(g,1)];
+ stop((won?'You win! ':'You lost! ')+score[side]+' – '+score[1-side]+(timed(g)?'':' left')+' · '+me.kos+' personal KOs');
 }
 $('start').onclick=()=>{g=create([{name:'You'}],false,+$('mode').value);play()};
 $('invite').onclick=()=>parent===window?location.assign('../../#friends/'+GAME):parent.postMessage({type:'archerbox:dodge-friends',mode:+$('mode').value},location.origin);

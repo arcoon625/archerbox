@@ -139,3 +139,33 @@ for(const mode of [1,2,3]){
  assert.equal(g.phase,'finished');
  assert.equal(g.winner,0);
 }
+
+import {modes as gymModes,tally as gymTally} from '../public/games/dodgeball-arena/rules.js';
+assert.equal(gymModes.length,10);
+for(let mode=4;mode<10;mode++){
+ const r=room('dodgeball-arena',2*mode+1);
+ assert.equal(r.match.mode,mode);
+ const g=r.match;
+ g.actors.forEach((p,i)=>{p.seat=i;p.flash=0;p.reload=0});
+ const step=(inputs={})=>dodgeTick(g,i=>inputs[i]||{},1/60);
+ const strike=q=>{
+  g.balls.push({from:0,team:0,x:q.x,z:q.z,vx:0,vz:0});
+  step();
+ };
+ if(mode===4){strike(g.actors[8]);assert.equal(g.winner,0)}
+ if(mode===5){strike(g.actors[9]);assert.equal(gymTally(g,0),9)}
+ if(mode===6){
+  g.holder=0;g.delay=0;step({0:{fire:true}});
+  const receiver=g.actors[g.holder];assert.equal(receiver.team,1);
+  g.fuse=.001;step();assert(receiver.out);
+ }
+ if(mode===7){
+  const frozen=g.actors[8];strike(frozen);assert(frozen.out);
+  Object.assign(g.actors[9],{x:frozen.x,z:frozen.z});step();assert(!frozen.out);
+ }
+ if(mode===8){
+  for(const q of g.towers.filter(q=>q.team))for(let i=0;i<3;i++)strike(q);
+  assert.equal(g.winner,0);
+ }
+ if(mode===9){const first=g.effect;g.change=.001;step();assert.notEqual(g.effect,first)}
+}
