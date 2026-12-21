@@ -197,3 +197,15 @@ for(const role of [0,1,2]){
  step();assert.equal(g.saved,0);g.time=OPEN;step();
  assert.equal(g.saved,3);assert.equal(g.sharkWon,false);
 }
+
+for(const role of [0,1]){
+ const r=room('shark-attack',role);
+ const actor=r.match.actors.find(p=>p.seat===0);
+ const startX=actor.x;
+ r.players[0].input=safeInput({aim:true,yaw:-Math.PI/2,x:1},r.game);
+ tickRoom(r,r.startAt+100);
+ assert(actor.x>startX);
+ r.players[0].input=safeInput({aim:true,yaw:-Math.PI/2,x:-1},r.game);
+ tickRoom(r,r.startAt+200);
+ assert.equal(actor.yaw,-Math.PI/2,'Reversing keeps the eye view forward');
+}

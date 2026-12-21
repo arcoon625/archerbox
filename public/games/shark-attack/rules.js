@@ -4,7 +4,7 @@ const clamp=(v,n)=>Math.max(-n,Math.min(n,v));
 export const dock={x:0,z:-10};
 export function create(players,role=0){
  const actors=['Reef','Piper','Max','Jett','Finn','Rae'].map((name,i)=>({
-  name,seat:-1,x:i?(i-3)*8:0,z:i?8:-4,yaw:i?0:-2.45,
+  name,seat:-1,x:i?(i-3)*8:0,z:i?8:-4,yaw:i?Math.atan2((i-3)*8,13):-2.45,
   hp:2,state:'active',cool:0,boost:0,shield:0,sink:0
  }));
  actors[0].x=Math.random()*6-3;
@@ -42,7 +42,7 @@ export function tick(g,input,dt){
   const user=p.seat<0?null:input(p.seat);
   const cmd=user||brain(g,i,p);
   const x=cmd.x||0,z=cmd.z||0,n=Math.hypot(x,z);
-  if(n>.05)p.yaw=Math.atan2(-x,-z);
+  if(user?.aim)p.yaw=user.yaw;else if(n>.05)p.yaw=Math.atan2(-x,-z);
   if(!p.cool&&(cmd.boost||i&&cmd.fire)){p.boost=.6;p.cool=i?3.6:4}
   const speed=(i?(p.hp?5.3:3.4):user?8:5.8)*(p.boost?1.86:1);
   p.x=clamp(p.x+x/Math.max(1,n)*speed*dt,19);
@@ -53,7 +53,7 @@ export function tick(g,input,dt){
     p.bite=user ? .78 : 2.8;
     const q=g.actors.slice(1).filter(a=>a.state==='active'&&!a.shield&&dist(p,a)<3.8).sort((a,b)=>dist(p,a)-dist(p,b))[0];
     if(q){
-     p.yaw=Math.atan2(p.x-q.x,p.z-q.z);
+     if(!user?.aim)p.yaw=Math.atan2(p.x-q.x,p.z-q.z);
      if(!q.hp){q.state='lost';g.lost++}
      else {q.hp--;q.shield=2.6;if(!q.hp)q.sink=1.5}
     }

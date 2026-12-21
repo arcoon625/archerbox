@@ -1,12 +1,22 @@
-import {GAME,create,tick} from './rules.js';
-import {draw} from './render.js';
+import {GAME,create,tick} from './rules.js?v=helm1';
+import {draw} from './render.js?v=helm1';
 import {connectMatch} from '../../multiplayer/client.js?v=sharkattack1';
 import {createCoinRun} from '../../economy/wallet.js';
 const $=id=>document.getElementById(id),menu=document.querySelector('section'),keys=new Set(),reward=createCoinRun(GAME);
 let g=create([{name:'You'}]),seat=0,running=false,stick={x:0,z:0},events={},last=performance.now();
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
 if(touch)$('help').textContent='Drag the stick to steer. Turn sideways for a wider view.';
-let role=0;
+let role=0,heading=0,drag=null;
+const surface=document.querySelector('canvas');
+surface.onpointerdown=e=>{
+ if(!running)return;
+ surface.setPointerCapture(e.pointerId);drag=e.clientX;
+};
+surface.onpointermove=e=>{
+ if(drag===null||!surface.hasPointerCapture(e.pointerId))return;
+ heading-=(e.clientX-drag)*.008;drag=e.clientX;
+};
+surface.onlostpointercapture=()=>drag=null;
 function select(i){
  role=i;
  $('boat').setAttribute('aria-pressed',i===0);
@@ -16,10 +26,12 @@ function select(i){
 $('boat').onclick=()=>select(0);$('shark').onclick=()=>select(1);select(0);
 function input(){
  const down=(a,b)=>Number(keys.has(a)||keys.has(b));
- return {x:stick.x+down('KeyD','ArrowRight')-down('KeyA','ArrowLeft'),z:stick.z+down('KeyS','ArrowDown')-down('KeyW','ArrowUp'),fire:keys.has('Space')};
+ const speed=stick.z+down('KeyS','ArrowDown')-down('KeyW','ArrowUp');
+ return {x:Math.sin(heading)*speed,z:Math.cos(heading)*speed,yaw:heading,aim:true,fire:keys.has('Space')};
 }
 function play(){
  $('bite').hidden=g.actors[0].seat!==seat;
+ heading=g.actors.find(p=>p.seat===seat).yaw;
  reward.begin();running=true;menu.hidden=true;$('exit').hidden=false;$('touch').hidden=!touch;
  keys.clear();events={};stick={x:0,z:0};last=performance.now();
 }
@@ -73,6 +85,8 @@ pad.onlostpointercapture=()=>{stick={x:0,z:0};$('nub').style.transform=''};
 function frame(t){
  const dt=Math.min(.15,(t-last)/1000);last=t;
  if(running){
+  const turn=stick.x+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
+  heading-=Math.max(-1,Math.min(1,turn))*dt*2.5;
   if(client)client.frame(t);
   else{
    const n=Math.ceil(dt*60);
@@ -81,7 +95,7 @@ function frame(t){
    }
    if(g.phase==='finished')finish();
   }
-  draw(g,seat,t);
+  draw(g,seat,t,false,heading,turn);
  }
  requestAnimationFrame(frame);
 }
