@@ -1,5 +1,5 @@
 import {GAME,create,tick} from './rules.js';
-import {draw} from './render.js';
+import {draw} from './render.js?v=gym3';
 import {connectMatch} from '../../multiplayer/client.js?v=dodge1';
 import {createCoinRun} from '../../economy/wallet.js';
 const $=id=>document.getElementById(id),menu=document.querySelector('section'),keys=new Set(),reward=createCoinRun(GAME);

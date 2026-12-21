@@ -1,6 +1,6 @@
 export const GAMES=[
- {id:'dodgeball-arena',name:'Dodgeball Arena',category:'Sports',format:'2D',accent:'#ff985b',
- image:'assets/dodgeball.jpg',imageAlt:'Blue and orange squads throwing dodgeballs on the gym floor',
+ {id:'dodgeball-arena',name:'Dodgeball Arena',category:'Sports',format:'3D',accent:'#ff985b',
+ image:'assets/dodgeball-3d.jpg',imageAlt:'Blue and orange squads throwing dodgeballs on the gym floor',
  tag:'8 ON 8',summary:'Throw, catch and dash in an 8v8 gym showdown.',
  description:'Bring up to three friends or play solo. Team up or face off with CPUs filling both teams. Score a knockout by hitting a rival or catching their throw. Return after three seconds. Most knockouts in 90 seconds wins, with sudden death for ties.',
  features:['8v8','Team up or face off','CPU teammates','Sudden death'],

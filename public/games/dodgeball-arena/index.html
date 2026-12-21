@@ -18,7 +18,7 @@ aside b,aside span{display:block;margin:8px}#exit{position:absolute;top:5px;left
 @media(max-height:490px){article{padding:10px}h1{font-size:31px;margin:6px}p{margin:5px}button{padding:7px}}
 @media(pointer:coarse) and (orientation:landscape){#stick{width:84px;height:84px}#touch button{width:54px;height:54px}canvas{height:83dvh}}
 </style>
-<canvas width="1100" height="650"></canvas>
+<canvas width="1100" height="650"></canvas><canvas id="hud" width="1100" height="650" style="position:absolute;inset:0;pointer-events:none"></canvas>
 <button id="exit" hidden>Leave</button>
 <div id="touch" hidden><div id="stick"><div id="nub"></div></div><button data-act="dash">Dash</button><button data-act="catch">Catch</button><button data-act="fire">Throw</button></div>
 <section><article>
@@ -28,5 +28,5 @@ aside b,aside span{display:block;margin:8px}#exit{position:absolute;top:5px;left
 <p id="help">WASD move · Space throw · C catch · Shift dash<br>Move to line up the marked opponent.</p>
 <button id="start">Play with CPUs</button><button id="invite">Play with friends</button><aside id="panel"></aside>
 </article></section>
-<script type="module" src="../../bridge.js"></script><script type="module" src="./game.js"></script>
+<script type="module" src="../../bridge.js"></script><script type="module" src="./game.js?v=gym3"></script>
 </html>
