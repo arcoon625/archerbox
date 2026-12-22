@@ -1,6 +1,7 @@
+import {botNames} from '../../avatar/bot-names.js'
 export const GOAL=10;
 export const OBSTACLES=[{x:-8,z:3,w:4,d:1.6,h:1.2},{x:8,z:3,w:4,d:1.6,h:1.2},{x:0,z:-12,w:5,d:2,h:2.1},{x:-12,z:-5,w:1.5,d:4,h:2},{x:12,z:-5,w:1.5,d:4,h:2}];
-export const NAMES=['Volt','Blaze','Axel','Echo','Nova','Jett','Kai','Pixel','Ace','Ziggy'];
+export const NAMES=botNames(10,1);
 const SPAWNS=[[0,-6],[-6,-4],[7,-8],[-4,-9],[5,-3],[-7,-9],[8,-2],[-5,-6],[4,-8],[0,-4]];
 export const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);

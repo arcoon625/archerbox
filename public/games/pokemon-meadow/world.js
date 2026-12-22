@@ -1,3 +1,4 @@
+import {botName} from '../../avatar/bot-names.js'
 import {tile,WIDTH,HEIGHT,TREES,BUILDINGS,SPAWNS,TRAINERS,region,species} from './data.js?v=meadow1';
 import {artUri} from './art.js?v=meadow1';
 const images=new Map();export function sprite(id){if(!images.has(id)){const image=new Image();image.src=artUri(id);images.set(id,image);}return images.get(id);}
@@ -18,7 +19,7 @@ export function createWorld(canvas){const c=canvas.getContext('2d'),view={w:0,h:
    if(type==='water'){c.strokeStyle='#c7e5d565';c.lineWidth=1;c.beginPath();c.moveTo(p.x-15*s+Math.sin(time*1.5+y)*4,p.y+Math.sin(time+y)*2);c.lineTo(p.x+12*s,p.y+Math.sin(time+y)*2);c.stroke();}
    if(type==='bridge'){c.strokeStyle='#78674a88';c.lineWidth=2;c.beginPath();c.moveTo(p.x-w/2,p.y);c.lineTo(p.x+w/2,p.y);c.stroke();}
   }
-  const objects=[...TREES.map(t=>({y:t.y,paint:()=>tree(t,time)})),...BUILDINGS.map(b=>({y:b.y+.5,paint:()=>building(b)})),...TRAINERS.map(t=>({y:t.y,paint:()=>{const p=point(t.x,t.y);ellipse(p.x,p.y+4,25*s,10*s,t.color+'80');person(t.x,t.y,t.color,false,time);c.textAlign='center';c.font='bold '+(9*s)+'px Arial';c.fillStyle='#f4edce';c.fillText(g.badges.includes(t.id)?'✓ '+t.name:t.id==='iris'?'★ IRIS':t.name,p.x,p.y-57*s);}}))];
+  const objects=[...TREES.map(t=>({y:t.y,paint:()=>tree(t,time)})),...BUILDINGS.map(b=>({y:b.y+.5,paint:()=>building(b)})),...TRAINERS.map((t,i)=>({y:t.y,paint:()=>{const p=point(t.x,t.y);ellipse(p.x,p.y+4,25*s,10*s,t.color+'80');person(t.x,t.y,t.color,false,time);c.textAlign='center';c.font='bold '+(9*s)+'px Arial';c.fillStyle='#f4edce';c.fillText((g.badges.includes(t.id)?'✓ ':t.id==='iris'?'★ ':'')+botName(i+9),p.x,p.y-57*s);}}))];
   for(const a of SPAWNS)if(g.encounters[a.id]<=g.time&&(!a.requiredBadge||g.badges.includes(a.requiredBadge)))objects.push({y:a.y,paint:()=>pokemon(a.kind,a.x+Math.sin(time*.4+a.id)*.1,a.y,60,time)});
   if(g.starter){objects.push({y:g.y-.5,paint:()=>pokemon(g.team[g.active]?.species||g.starter,g.x-.5,g.y-.55,48,time)});objects.push({y:g.y,paint:()=>person(g.x,g.y,'#5a8593',true,time,moving)});}
   objects.sort((a,b)=>a.y-b.y).forEach(o=>o.paint());

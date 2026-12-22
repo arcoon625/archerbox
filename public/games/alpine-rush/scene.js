@@ -57,7 +57,7 @@ export function makeSkier(index=0,player=false){
  }
  for(const arm of arms)mergeParts(arm);for(const ski of skis)mergeParts(ski);mergeParts(body,new Set(arms));
  const avatar=avatarSlot(head,{scale:.66,y:-1.95*.66,turn:Math.PI,headOnly:true});
- if(player)avatar.setLook(readSavedLook());
+ avatar.setLook(player?readSavedLook():{cpuId:index+16});
  root.userData.pose=(r,time)=>{body.rotation.z=-r.steer*.16;body.rotation.x=r.speed>23?-.14:0;body.position.y=r.height>0?.06:Math.sin(time*9)*.01;body.position.z=r.speed>23?-.1:0;arms.forEach((a,i)=>{a.rotation.x=r.height>0?-.25:Math.sin(time*4+i)*.025;a.rotation.z=r.height>0?(i?-.35:.35):0;});skis.forEach((s,i)=>s.rotation.z=-r.steer*.1+(r.height>0?(i?.03:-.03):0));};
  return root;
 }

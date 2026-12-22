@@ -1,3 +1,4 @@
+import {botNames} from '../../avatar/bot-names.js'
 export const GAME='shark-attack',OPEN=38,DURATION=60;
 export const fleet=['Sport Runabout','Rescue RIB','Offshore Fisher','Race Catamaran'];
 export const species=['Great White','Hammerhead','Tiger Shark','Shortfin Mako'];
@@ -6,7 +7,7 @@ const dist=(p,q)=>Math.hypot(q.x-p.x,q.z-p.z);
 const clamp=(v,n)=>Math.max(-n,Math.min(n,v));
 export const dock={x:0,z:-10};
 export function create(players,role=0){
- const actors=['Reef','Piper','Max','Jett','Finn','Rae'].map((name,i)=>({
+ const actors=botNames(6,9).map((name,i)=>({
   name,model:i?(i-1)%4:Math.floor(Math.random()*4),seat:-1,x:i?(i-3)*8:0,z:i?8:-4,yaw:i?Math.atan2((i-3)*8,13):-2.45,
   hp:2,state:'active',cool:0,boost:0,shield:0,sink:0
  }));

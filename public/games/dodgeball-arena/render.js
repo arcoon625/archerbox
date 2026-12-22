@@ -108,6 +108,13 @@ function player(p,i,me,marked,t,g){
  if(i%3===1)sphere(cut,0,y+.12,z-.226,.115);
  part(tube,me?0xffdc30:shirt,0,y+.067,z,.177,.049,.185);
  sphere(skin,0,y-.018,z+.163,.028,.04,.032);
+ if(p.seat<0){
+  const pop=[0x52fff1,0xfea2eb,0xe9fc75,0xc5a5ff][i%4]
+  if(i%3===0)for(const side of [-1,1])sphere(pop,side*.18,y,z,.055,.09,.09)
+  if(i%3===1){sphere(navy,0,y+.02,z+.15,.17,.056,.033);sphere(pop,0,y+.033,z+.18,.14,.012,.008)}
+  if(i%3===2){sphere(pop,0,y+.17,z,.19,.114,.194);sphere(navy,0,y+.136,z+.149,.19,.025,.16)}
+  sphere(pop,0,chest.y-.06,lean+.18,.093,.039,.014)
+ }
  sphere(0x693830,0,y-.081,z+.157,.044,.009,.008);
  for(const a of [-1,1]){
   sphere(skin,a*.154,y,z,.032,.05,.032);
@@ -140,6 +147,7 @@ function panel(x,y,w,h,fill){
 export function draw(g,seat,t){
  const me=g.actors.find(p=>p.seat===seat),mark=target(g,me),batches=[oval,tube,shadow,ring];
  for(const mesh of batches)mesh.count=0;
+ const plates=[];
  hud.clearRect(0,0,1100,650);
  g.actors.forEach((p,i)=>{
   if(p.out&&g.mode!==3&&g.mode!==7)return;
@@ -156,15 +164,19 @@ export function draw(g,seat,t){
    const x=(1+pos.x)*550,y=(1-pos.y)*325;
    panel(x-37,y-17,74,23,'#251636');label(p.king?'KING':'HOT',x,y,16,'#ffdc42');
   }
-  if(p.seat<0&&p!==mark)return;
+
   const at=new V(p.x/40,2.09,p.z/40).project(camera);
-  const x=(at.x+1)*550,y=(1-at.y)*325;
-  if(p.seat>=0){
-   const text=p===me?'YOU':p.name.slice(0,12),w=text.length*11+14;
-   panel(x-w/2,y-25,w,22,p===me?'#ffeb44':'#142445');
-   label(text,x,y-9,15,p===me?'#122241':'white');
+  const x=(at.x+1)*550;let y=(1-at.y)*325;
+  {
+   const text=p.seat<0?p.name+' · CPU':p===me?'YOU':p.name.slice(0,12),size=p.seat<0?13:15;
+   hud.font='900 '+size+'px system-ui';
+   const w=hud.measureText(text).width+14;
+   while(y>84&&plates.some(q=>Math.abs(x-q.x)<(w+q.w)/2&&Math.abs(y-q.y)<23))y-=23;
+   plates.push({x,y,w});
+   panel(x-w/2,y-25,w,22,p===me?'#ffeb44':p.seat<0?'#142445be':'#142445');
+   label(text,x,y-9,size,p===me?'#122241':'white');
   }
-  if(p===mark)label('▼',x,y-(p.seat>=0?24:0),22);
+  if(p===mark)label('▼',x,y-24,22);
  });
  root.position.set(0,0,0);root.rotation.y=0;root.updateMatrix();
  for(const q of g.towers||[]){

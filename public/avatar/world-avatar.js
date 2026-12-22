@@ -1,3 +1,4 @@
+import {botAvatar} from './bot.js'
 import {readSavedLook} from './catalog.js?v=emotes1';
 import {buildAvatar,disposeAvatar} from './models.js?v=gameemotes1';
 
@@ -12,7 +13,7 @@ export function avatarSlot(parent,{scale=1,y=0,z=0,turn=0,pets=true,headOnly=fal
   if(next===key)return avatar;
   let model=null;
   if(look){
-   try{model=buildAvatar(look,{pets:!headOnly&&pets});}
+   try{model=look.cpuId!=null?botAvatar(look.cpuId,look.team,headOnly):buildAvatar(look,{pets:!headOnly&&pets});}
    catch{return avatar;}
    model.name='Archerbox avatar';
    model.position.set(0,y,z);

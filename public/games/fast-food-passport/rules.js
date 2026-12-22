@@ -1,8 +1,9 @@
+import {botNames} from '../../avatar/bot-names.js'
 import {restaurantById,INGREDIENTS,HEAT,pantry} from './menus.js';
 
 export const SAVE_KEY='archerbox-fast-food-shifts-v1';
 export const TICKETS=[[0],[1],[2],[0,2],[1],[1,2]];
-const NAMES=['Maya','Leo','Nova','Jordan','Kai','Avery','Sam','Riley','Jules','Eli'];
+const NAMES=botNames(10,12);
 const phases=['waiting','working','feedback','finished'];
 const heats=['early','perfect','burnt'];
 const freshDish=()=>({parts:[],cookAt:null,heat:null,packed:false});

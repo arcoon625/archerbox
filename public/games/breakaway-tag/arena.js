@@ -1,3 +1,4 @@
+import {tag} from '../../avatar/bot.js'
 import * as T from '../../vendor/three.module.js';
 import {avatarSlot} from '../../avatar/world-avatar.js?v=playavatar1';
 import {makeCrowd} from './crowd.js?v=tagcrowd1';
@@ -256,7 +257,8 @@ function makeActor(parent,id){
  const aura=id<=1?ball(root,new T.MeshBasicMaterial({color:0xb7e8ff,transparent:true,opacity:.19,depthWrite:false}),0,1,0,.67,1.09,.67):null;
  if(aura)aura.visible=false;
  const outfit=avatarSlot(body,{scale:.87});
- return {root,body,shirt,arms,legs,ground,marker,shadow,aura,outfit};
+ const badge=tag(body,id,2.34,1.82);badge.visible=false;
+ return {root,body,shirt,arms,legs,ground,marker,shadow,aura,outfit,badge};
 }
 
 function pose(model,p,time,called,lead,own){
@@ -273,6 +275,9 @@ function pose(model,p,time,called,lead,own){
  }
  const m=p.freeze>0?frozen:p.tagger?reds[p.id%reds.length]:own?lime:blues[p.id%blues.length];
  shirt.material=m;
+ model.badge.visible=!p.human;
+ if(!p.human&&model.cpuSide!==m){model.cpuSide=m;outfit.setLook({cpuId:p.id,team:m.color.getHex()})}
+ if(p.human)model.cpuSide=null;
  const swing=Math.sin(p.stride*2.5)*Math.min(.85,p.moving*.11);
  body.position.set(p.x,.01+Math.abs(swing)*.085,p.z);
  body.rotation.y=p.yaw+(p.juke>0?(1-p.juke/p.spinDuration)*Math.PI*2:0);
@@ -367,5 +372,5 @@ export function makeArena(canvas,friendLabel){
   renderer.render(scene,camera);
  }
  resize();
- return {resize,render,setLooks(looks){models.forEach(({outfit},i)=>outfit.setLook(looks[i]));}};
+ return {resize,render,setLooks(looks){models.forEach((model,i)=>{model.cpuSide=null;model.outfit.setLook(looks[i])});}};
 }

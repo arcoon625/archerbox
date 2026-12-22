@@ -1,3 +1,4 @@
+import {tag} from '../../avatar/bot.js'
 import * as T from '../../vendor/three.module.js';
 import {RINK, TEAMS, ARENAS} from './rules.js';
 
@@ -311,6 +312,12 @@ export function buildRink(arena, teams, state) {
   }
   const skaters=state.skaters.map(p=>player(TEAMS[teams[p.side]],[9,18,27][p.index],false));
   const goalies=state.goalies.map(p=>player(TEAMS[teams[p.side]],31,true));
+  const badges=[...skaters,...goalies].map(({root,chest},i)=>{
+    const tint=[0x68ffff,0xffbaf0,0xffdc56,0x9af994][i%4]
+    box(chest,0,.98,.218,.27,.045,.045,tint)
+    for(const side of [-1,1])oval(chest,side*.214,.86,.046,.046,.094,.091,tint)
+    return tag(root,i+18,2.56,2.18)
+  })
   const puck=pipe(scene,0,.071,0,.155,.105,'#15202b',true);
   const circleGeometry=new T.TorusGeometry(.62,.032,7,40).rotateX(-Math.PI/2);
   const ring=new T.Mesh(circleGeometry,new T.MeshBasicMaterial({color:'#43d3f3'}));scene.add(ring);
@@ -341,6 +348,7 @@ export function buildRink(arena, teams, state) {
     }
     puck.position.set(game.puck.x,.075,game.puck.z);
     puckMark.position.set(game.puck.x,.022,game.puck.z);
+    badges.forEach((label,i)=>label.visible=i!==game.controlled);
     const human=game.skaters[game.controlled];
     ring.position.set(human.x,.018,human.z);
     for(const [i,mark] of marks.entries()){

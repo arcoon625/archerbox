@@ -1,3 +1,4 @@
+import {botName,icon} from '../../avatar/bot-names.js'
 import {PLAYERS,playerById,RATINGS_EDITION,RATINGS_SOURCE} from './players.js?v=gridiron1';
 import {
  SAVE_KEY,SLOT_LABELS,SLOTS,GRADES,PACKS,OPPONENTS,
@@ -144,7 +145,7 @@ function matchup(){
  const ready=club.roster.every(Boolean);
  return header('Simulate a game','Pick an opponent. The CPU runs both teams for four drives and shows the final score.')+
   '<section class="panel"><div class="match-header"><h3>Choose your opponent</h3><b class="chip">'+teamOverall(club.roster)+' team OVR</b></div>'+
-  '<div class="opponent-grid">'+OPPONENTS.map(o=>'<button class="opponent" type="button" data-opponent="'+o.id+'" data-chosen="'+(o.id===selectedOpponent)+'" aria-pressed="'+(o.id===selectedOpponent)+'"><b>'+o.name+'</b><span>'+o.defense+' defense OVR</span></button>').join('')+'</div>'+
+  '<div class="opponent-grid">'+OPPONENTS.map((o,i)=>'<button class="opponent" type="button" data-opponent="'+o.id+'" data-chosen="'+(o.id===selectedOpponent)+'" aria-pressed="'+(o.id===selectedOpponent)+'"><b>'+icon(i)+botName(i)+'</b><span>'+o.name+' · '+o.defense+' defense OVR</span></button>').join('')+'</div>'+
   (ready?primary('Simulate game →','data-start'):primary('Fill your six slots →','data-view="lineup"'))+
   '<p class="help matchup-tip">'+(ready?'Play any time. Your lineup’s stats determine your Pack Cash.':'Put a card in each spot before kickoff.')+'</p></section>';
 }
@@ -181,7 +182,7 @@ function matchPage(){
  if(!m||m.phase==='final'&&!showFinal)return matchup();
  const opponent=OPPONENTS.find(o=>o.id===m.opponent);
  return '<div class="match-header"><p class="eyebrow">'+(m.phase==='final'?'Simulation complete':'Saved matchup')+'</p><span class="chip">Record '+club.wins+'–'+club.losses+'–'+club.ties+'</span></div>'+
-  '<div class="match-layout"><div><div class="scoreboard"><b>Dream Team</b><strong>'+m.you+'</strong><span>–</span><strong>'+m.cpu+'</strong><b>'+opponent.name+'</b></div>'+
+  '<div class="match-layout"><div><div class="scoreboard"><b>Dream Team</b><strong>'+m.you+'</strong><span>–</span><strong>'+m.cpu+'</strong><b>'+icon(OPPONENTS.indexOf(opponent))+botName(OPPONENTS.indexOf(opponent))+'</b></div>'+
   (m.phase==='final'?finalBox(m):savedGame())+'</div><aside class="right-side">'+earnings(m)+playLog(m)+'</aside></div>';
 }
 

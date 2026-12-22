@@ -1,3 +1,4 @@
+import {botNames} from '../../avatar/bot-names.js'
 export const WEAPONS=[
  {id:'sword',name:'Knight Sword',short:'SWORD',damage:21,heavy:42,reach:2.65,arc:1.05,wind:.23,duration:.62,cost:10,speed:4,tag:'Balanced & reliable'},
  {id:'axe',name:'Battle Axe',short:'AXE',damage:28,heavy:51,reach:2.65,arc:1.18,wind:.38,duration:.91,cost:14,speed:2,tag:'Wide, powerful swings'},
@@ -25,8 +26,8 @@ export function createGame({mode='duel',arena=0,weapon='sword',difficulty='rooki
 }
 function setupRound(g){
  g.actors=[actor(0,g.name,0,0,7,g.weapon,true)];
- const names=['VOLT','BLAZE','AXEL','NOVA','ECHO','ONYX'];
- if(g.mode==='teams'){for(let i=0;i<2;i++)g.actors.push(actor(i+1,['NOVA','ECHO'][i],0,(i?1:-1)*3.6,7.8,WEAPONS[(i+3)%6].id));for(let i=0;i<3;i++)g.actors.push(actor(i+3,names[i],1,(i-1)*3.6,-7.5,WEAPONS[(i+g.round-1)%6].id))}
+ const names=botNames(6,3);
+ if(g.mode==='teams'){for(let i=0;i<2;i++)g.actors.push(actor(i+1,names[i+3],0,(i?1:-1)*3.6,7.8,WEAPONS[(i+3)%6].id));for(let i=0;i<3;i++)g.actors.push(actor(i+3,names[i],1,(i-1)*3.6,-7.5,WEAPONS[(i+g.round-1)%6].id))}
  else{const count=g.mode==='survival'?Math.min(4,1+Math.floor(g.wave/2)):1;for(let i=0;i<count;i++)g.actors.push(actor(i+1,names[(i+g.wave-1)%names.length],1,(i-(count-1)/2)*3.5,-6.5-i*.7,WEAPONS[(i+g.round-1)%6].id))}
  g.phase='countdown';g.countdown=g.round===1?3:2;g.time=g.mode==='survival'?100:90;g.result=null;g.lastHeavy=g.lastDodge=false;g.events=[];
 }

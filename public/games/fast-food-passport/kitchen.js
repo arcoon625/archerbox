@@ -1,3 +1,4 @@
+import {tag} from '../../avatar/bot.js'
 import * as THREE from '../../vendor/three.module.js';
 import {pantry} from './menus.js';
 import {STATIONS} from './space.js';
@@ -193,6 +194,9 @@ function patron(scene,style){
   ball(root,top,0,1.773,-.01,.237,.104,.214);
   box(root,top,0,1.73,.138,.31,.027,.24);
  }
+ tag(root,style+12,2.18,1.47)
+ if(style%3===1)for(const side of [-1,1])ball(root,top,side*.207,1.62,0,.07,.112,.092)
+ if(style%3===2)box(root,'#25344b',0,1.65,.186,.35,.067,.034)
  return {root,legs,arms};
 }
 

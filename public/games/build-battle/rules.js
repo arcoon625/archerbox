@@ -1,3 +1,4 @@
+import {botNames} from '../../avatar/bot-names.js'
 export const GAME='build-battle',themes=['Castle','Cottage','Lighthouse','Rocket'];
 export const empty=()=>Array(144).fill('');
 export const valid=b=>Array.isArray(b)&&b.length===144&&b.every(s=>typeof s==='string'&&/^[0-9a-f]{0,10}$/.test(s));
@@ -39,7 +40,7 @@ function judge(b){
  return Math.min(5,1+Number(tiles>=6)+Number(tiles>=24)+Number(colors>=3)+Number(b.some(s=>s.length>=5)&&tiles>=16));
 }
 export function create(names,theme,now){
- return {theme,humans:names.length,names:[...names,...['Nova','Finn','Ivy'].slice(0,4-names.length)],
+ return {theme,humans:names.length,names:[...names,...botNames(3,19).slice(0,4-names.length)],
  boards:Array.from({length:4},(_,i)=>i<names.length?empty():example(theme,i)),
  done:names.map(()=>false),votes:names.map(()=>[0,0,0,0]),phase:'build',deadline:now+300000};
 }

@@ -1,7 +1,8 @@
+import {botNames} from '../../avatar/bot-names.js'
 export const COLORS=[{name:'RED',hex:'#f45c64',symbol:'▲'},{name:'BLUE',hex:'#4793f8',symbol:'●'},{name:'YELLOW',hex:'#ffd65c',symbol:'★'},{name:'GREEN',hex:'#4bd3a2',symbol:'◆'},{name:'PURPLE',hex:'#ab7bf0',symbol:'✦'},{name:'ORANGE',hex:'#ff9b4e',symbol:'■'}];
 export const SIZE=7,TILE=2.4,EDGE=SIZE*TILE/2;
 export const MODES={chill:{name:'CHILL',first:6.5,min:4.5,speed:6.8},normal:{name:'QUICK',first:5,min:3,speed:6.8},expert:{name:'TURBO',first:4,min:2.2,speed:7.3}};
-export const NAMES=['VOLT','BLAZE','ECHO','NOVA','AXEL','PIXEL','DASH'];
+export const NAMES=botNames(7,6);
 export const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function rng(seed){const random=()=>{random.state=(random.state+0x6D2B79F5)>>>0;let t=random.state;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};random.state=seed>>>0;return random}
 export function cellAt(x,z){const col=Math.floor((x+EDGE)/TILE),row=Math.floor((z+EDGE)/TILE);return col>=0&&col<SIZE&&row>=0&&row<SIZE?row*SIZE+col:-1}

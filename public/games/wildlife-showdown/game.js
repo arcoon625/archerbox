@@ -1,3 +1,4 @@
+import {botName,icon} from '../../avatar/bot-names.js'
 import {GAME,CARDS,CARD_BY_ID,CARDS_BY_RARITY,RARITIES,PACKS,PACK_BY_ID,FOSSIL_PACK_COVERS,OPPONENTS,OPPONENT_BY_ID} from './cards.js?v=fossils1';
 import {MOVES,activeAnimal,canMove,freshClub,SIGNATURE_CHARGE,validTeam} from './rules.js?v=fossils1';
 import {connectMatch,escapeText} from '../../multiplayer/client.js?v=wildlife1';
@@ -192,8 +193,8 @@ function battleMenu(){
    '<p class="empty">Open your starter pack, then save a team of three in your collection.</p>');
  return section('Battle arena',club.wins+' bot wins · Earn Pack Cash for more packs',primary('Play with a friend','data-friend'))+
   (!ready?'<p class="empty">Open your starter pack to get a team of three.</p>':'')+
-  '<div class="opponents">'+OPPONENTS.map(bot=>'<article class="opponent"><img src="'+CARD_BY_ID.get(bot.team[0]).image+
-  '" alt=""><h3>'+bot.name+'</h3><p>'+bot.note+'</p>'+teamSummary(bot.team)+
+  '<div class="opponents">'+OPPONENTS.map((bot,i)=>'<article class="opponent"><img src="'+CARD_BY_ID.get(bot.team[0]).image+
+  '" alt=""><h3>'+icon(i+4)+botName(i+4)+'</h3><p>'+bot.note+'</p>'+teamSummary(bot.team)+
   primary('Battle · Win '+currency(bot.reward),'data-bot="'+bot.id+'" '+(ready?'':'disabled'))+'</article>').join('')+'</div>';
 }
 function fighter(battle,seat,name,opponent=false){
@@ -217,7 +218,7 @@ function moveLog(entry){
 }
 function battlePage(battle){
  const friend=!!roomId,seat=friend?room.seat:0,other=1-seat;
- const otherName=friend?room.players.find(player=>!player.you)?.name||'Friend':OPPONENT_BY_ID.get(battle.opponent).name;
+ const otherName=friend?room.players.find(player=>!player.you)?.name||'Friend':botName(4+OPPONENTS.findIndex(o=>o.id===battle.opponent));
  const done=battle.winner!==null,countdown=friend&&room.status==='countdown',mine=battle.picks[seat];
  const result=arenaPlaying?'Turn '+shownBattle.round:done?(battle.winner===seat?'You win!':battle.winner===-1?'Draw':'You lost'):countdown?'Get ready':'Turn '+battle.round;
  const liveStatus=arenaPlaying?'Resolving attacks':done?(friend?'Friend duel complete.':currency(battle.reward)+' Pack Cash earned.'):

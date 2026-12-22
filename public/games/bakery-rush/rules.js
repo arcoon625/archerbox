@@ -1,3 +1,4 @@
+import {botName} from '../../avatar/bot-names.js'
 export const INGREDIENTS=[
  {id:'flour',name:'Flour',icon:'▧',color:'#ead9b3'},
  {id:'sugar',name:'Sugar',icon:'◇',color:'#fff5dd'},
@@ -40,12 +41,12 @@ export const RECIPES=[
 ];
 export function batchLabel(recipe){return recipe.quantity+' '+(recipe.unit?recipe.unit+' of ':'')+recipe.name.toLowerCase();}
 export const CUSTOMERS=[
- {name:'Mia',shirt:0x7eaaa3,skin:0xc88f6d,hair:0x493328,style:0},
- {name:'Leo',shirt:0xd8a268,skin:0xe5b38e,hair:0x6a4931,style:1},
- {name:'Nova',shirt:0xb39ac3,skin:0x84563e,hair:0x2f2725,style:2},
- {name:'Axel',shirt:0x769ab8,skin:0xd2a077,hair:0x49372f,style:1},
- {name:'Echo',shirt:0xbc7e77,skin:0x9c6a4d,hair:0x332a28,style:0},
- {name:'Blaze',shirt:0x83a58a,skin:0xf0c5a4,hair:0x925e3d,style:2}
+ {name:botName(21),botId:21,shirt:0x7eaaa3,skin:0xc88f6d,hair:0x493328,style:0},
+ {name:botName(22),botId:22,shirt:0xd8a268,skin:0xe5b38e,hair:0x6a4931,style:1},
+ {name:botName(23),botId:23,shirt:0xb39ac3,skin:0x84563e,hair:0x2f2725,style:2},
+ {name:botName(24),botId:24,shirt:0x769ab8,skin:0xd2a077,hair:0x49372f,style:1},
+ {name:botName(25),botId:25,shirt:0xbc7e77,skin:0x9c6a4d,hair:0x332a28,style:0},
+ {name:botName(26),botId:26,shirt:0x83a58a,skin:0xf0c5a4,hair:0x925e3d,style:2}
 ];
 export const DAYS=[
  {name:'A sweet beginning',recipes:[0,1,0,2,1]},

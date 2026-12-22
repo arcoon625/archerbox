@@ -1,3 +1,4 @@
+import {botName,icon} from '../../avatar/bot-names.js'
 import {GAME,themes,create,example,act,advance,view} from './rules.js';
 import {draw,pick,colors} from './island.js';
 import {connectMatch} from '../../multiplayer/client.js?v=build1';
@@ -78,7 +79,7 @@ function receive(next){
   $('hint').textContent='Tap any builder to see their creation.';
   $('ranking').replaceChildren();
   for(const i of order){
-   const b=document.createElement('button');b.textContent=next.scores[i]+' ★  '+next.names[i]+(i===seat?' (you)':'');
+   const b=document.createElement('button');b.textContent=next.scores[i]+' ★  '+next.names[i]+(i===seat?' (you)':'');if(i>=next.humans)b.insertAdjacentHTML('afterbegin',icon(i-next.humans+19));
    b.onclick=()=>{shown=i;paint()};$('ranking').append(b);
   }
   $('leave').textContent=client?'Back to lobby':'Play again';

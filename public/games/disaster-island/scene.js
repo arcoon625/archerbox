@@ -16,7 +16,7 @@ export function makeSurvivor(index=0){
  const arms=[],legs=[];for(const side of [-1,1]){const arm=new THREE.Group();arm.position.set(side*.29,.49,0);rootBody.add(arm);arms.push(arm);const upper=add(arm,new THREE.CapsuleGeometry(.068,.18,4,12),shirt,0,-.11,0);const lower=add(arm,new THREE.CapsuleGeometry(.047,.17,4,12),skin,0,-.34,0);round(arm,skin,.078,.11,.063,0,-.49,0);sphere(arm,skin,-side*.043,-.47,.014,.021,.045,.025);const leg=new THREE.Group();leg.position.set(side*.125,-.08,0);rootBody.add(leg);legs.push(leg);add(leg,new THREE.CapsuleGeometry(.085,.48,4,12),pants,0,-.30,0);round(leg,dark,.17,.13,.30,0,-.66,.055);box(leg,white,.173,.025,.30,0,-.725,.055)}
  const pack=round(rootBody,mat(0x5a6053),.32,.36,.14,0,.28,-.20);for(const side of [-1,1])box(rootBody,seam,.032,.37,.024,side*.16,.33,.155);
  const outfit=avatarSlot(rootBody,{scale:.79,y:-.83});
- if(index===0)outfit.setLook(readSavedLook());
+ outfit.setLook(index?{cpuId:index}:readSavedLook());
  root.userData.pose=(p,time)=>{root.position.set(p.x,p.y,p.z);root.rotation.set(0,p.yaw,0);const speed=Math.min(1,Math.hypot(p.vx,p.vz)/6),phase=p.walk*5;legs[0].rotation.x=Math.sin(phase)*.6*speed;legs[1].rotation.x=-Math.sin(phase)*.6*speed;arms[0].rotation.x=-Math.sin(phase)*.5*speed;arms[1].rotation.x=Math.sin(phase)*.5*speed;rootBody.position.y=.83+Math.sin(time*2+index)*.003;rootBody.rotation.x=p.onGround?.02*speed:-.12;root.rotation.z=p.alive?0:.9;if(!p.alive)root.position.y-=.4;for(const m of [shirt,pants,skin]){m.emissive.setHex(p.flash>0?0xffbc83:0);m.emissiveIntensity=p.flash>0?.25:0}outfit.animate(time,speed>.1,{arms,legs});};return root;
 }
 export function makeWorld(map){

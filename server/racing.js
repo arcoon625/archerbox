@@ -1,3 +1,4 @@
+import {botNames} from '../public/avatar/bot-names.js'
 import {makeTrack,makeRacer,drive,cpuInput,checkFinish,clamp} from '../public/games/turbo-kart-racing/race.js';
 const trackCache=new Map();
 export const getTrack=index=>{if(!trackCache.has(index))trackCache.set(index,makeTrack(index));return trackCache.get(index)};
@@ -28,7 +29,7 @@ export function tickRoom(room,now){
 export function readyPlayer(room,id,kart,now){
  if(room.status!=='waiting')return;const p=room.players.find(p=>p.id===id);p.ready=true;p.kart=Number.isInteger(kart)&&kart>=0&&kart<4?kart:0;p.seen=now;
  if(room.players.every(p=>p.ready)){
-  const names=['VOLT','BLAZE','ECHO','NOVA'];room.racers=names.map((name,i)=>({...makeRacer(name,i,i),playerId:null}));
+  const names=botNames(4,12);room.racers=names.map((name,i)=>({...makeRacer(name,i,i),playerId:null}));
   room.players.forEach((p,i)=>room.racers.push({...makeRacer(p.name,p.kart,4+i),playerId:p.id,color:p.color}));
   room.startAt=now+4500;room.updatedAt=now;room.status='countdown';
  }

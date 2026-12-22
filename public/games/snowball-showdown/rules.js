@@ -1,3 +1,4 @@
+import {botNames} from '../../avatar/bot-names.js'
 export const ARENAS=[
  {id:'frost-forts',name:'Frost Forts',tag:'THE CLASSIC SNOW-DAY SHOWDOWN',description:'Snow-brick forts, a central snow bunker, and plenty of cover. Pick a lane and make your move.',ice:false,color:0xaecbdc,obstacles:[[-6,9,6,1.4,1.4],[6,-9,6,1.4,1.4],[7,8,4,1.4,2],[-7,-8,4,1.4,2],[-12,0,1.4,7,1.7],[12,0,1.4,7,1.7],[0,0,4,4,1.2],[0,12,3,1.2,.65],[0,-12,3,1.2,.65]]},
  {id:'frozen-lake',name:'Frozen Lake',tag:'FIND YOUR FEET. THEN LET IT FLY.',description:'A slippery ice rink with snowbanks and fishing huts. Slide into cover, then send a snowball flying.',ice:true,color:0x99bed3,obstacles:[[-8,7,4,4,2.5],[8,-7,4,4,2.5],[9,7,5,1.5,.9],[-9,-7,5,1.5,.9],[0,0,5,2,1.2],[-12,0,2,3,1.6],[12,0,2,3,1.6],[0,12,4,1,.65],[0,-12,4,1,.65]]},
@@ -7,7 +8,7 @@ export const MODES=[{id:'duel',name:'1v1',size:1,goal:3},{id:'duos',name:'2v2',s
 export const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function rng(seed){let s=seed>>>0;return()=>{s+=0x6D2B79F5;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
-const names=['YOU','Volt','Blaze','Axel','Echo','Nova','Frost','Jett'];
+const names=['YOU',...botNames(7,1)];
 const emit=(g,type,data={})=>{g.events.push({id:++g.serial,type,...data});if(g.events.length>60)g.events.shift()};
 export function createGame({arena=0,mode='duos',difficulty='easy',name='YOU',seed=1}={}){
  const config=ARENAS[arena]||ARENAS[0],format=MODES.find(m=>m.id===mode)||MODES[1],g={arena:ARENAS.indexOf(config),map:config,format,difficulty:difficulty==='pro'?'pro':'easy',random:rng(seed),actors:[],balls:[],events:[],serial:0,ballId:0,time:0,round:1,wins:[0,0],score:[0,0],phase:'countdown',remaining:90,countdown:3,sudden:false,result:null,stats:{throws:0,hits:0,kos:0,roundWins:0}};

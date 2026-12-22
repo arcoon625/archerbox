@@ -1,3 +1,4 @@
+import {botNames} from '../public/avatar/bot-names.js'
 import * as THREE from '../public/vendor/three.module.js';
 import {buildMap} from '../public/games/neon-clash/maps.js';
 import {guns,melees} from '../public/games/neon-clash/loadout.js';
@@ -19,7 +20,7 @@ function move(arena,a,dx,dz){const feet=a.pos.y-1.7;for(const axis of ['x','z'])
 function actor(id,name,team,seat,config,arena,grid){return {id,name,team,seat,human:seat!==null,pos:arena.spawn(team,grid),yaw:team===0?-Math.PI/2:Math.PI/2,pitch:0,hp:100,alive:true,vy:0,onGround:true,weapon:config.gun||0,melee:config.melee||0,explosive:config.explosive||0,gunSkin:config.gunSkin||'original',meleeSkin:config.meleeSkin||'original',slot:0,ammo:guns[config.gun||0][4],grenades:2,cooldown:.5,reload:0,shield:2,respawn:0,kills:0,deaths:0,path:[],repath:0,stun:0};}
 export function createRivals(room){const arena=collisionArena(room.track),n=room.variant==='coop'?Math.max(2,room.players[0].config.teamSize):room.players[0].config.teamSize,g={actors:[],scores:[0,0],time:180,elapsed:0,phase:'playing',events:[],eventId:0,projectiles:[],fires:[],nextProjectile:0};
  for(let seat=0;seat<2;seat++){const p=room.players[seat];g.actors.push(actor(seat,p.name,room.variant==='coop'?0:seat,seat,p.config,arena,seat));}
- for(const team of [0,1]){const count=g.actors.filter(a=>a.team===team).length;for(let i=count;i<n;i++)g.actors.push(actor(g.actors.length,['VOLT','BLAZE','ECHO','NOVA','AXEL','FLUX'][g.actors.length%6],team,null,{gun:[7,9,12,4][i%4]},arena,i));}return g;
+ for(const team of [0,1]){const count=g.actors.filter(a=>a.team===team).length;for(let i=count;i<n;i++)g.actors.push(actor(g.actors.length,botNames(6,2)[g.actors.length%6],team,null,{gun:[7,9,12,4][i%4]},arena,i));}return g;
 }
 const direction=a=>new THREE.Vector3(-Math.sin(a.yaw)*Math.cos(a.pitch),Math.sin(a.pitch),-Math.cos(a.yaw)*Math.cos(a.pitch));
 function event(g,e){g.events.push({...e,id:++g.eventId});if(g.events.length>24)g.events.shift();}

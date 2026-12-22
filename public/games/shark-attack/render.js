@@ -1,3 +1,4 @@
+import {botAvatar} from '../../avatar/bot.js'
 import {speedboat,detailShark} from './craft.js?v=fleet1';
 import * as T from '../../vendor/three.module.js';
 import {makeShark} from '../shark-racing/sharks.js';
@@ -182,6 +183,12 @@ export function draw(g,seat,t,preview=false,heading=0,turn=0){
   }else{
    const {boat,person,arms,wheel}=getBoat(i-1,p.model);
    const own=fp&&me===p;
+   if(!person.userData.botHead){
+    const hat=botAvatar(i+9,null,true);hat.scale.setScalar(.91);hat.rotation.y=Math.PI;hat.position.y=-.78
+    person.add(hat);person.userData.botHead=hat
+   }
+   person.userData.botHead.visible=p.seat<0
+   person.children[2].visible=person.children[3].visible=p.seat>=0
    wheel.rotation.z=own?-turn*.8:0;
    boat.visible=live&&!!(p.hp||p.sink&&!own);person.visible=live&&!own;
    boat.position.set(p.x,bob-(p.sink?1.5-p.sink:0),p.z);
@@ -197,7 +204,7 @@ export function draw(g,seat,t,preview=false,heading=0,turn=0){
    dot.scale.setScalar(.17*(1-k)+.04);
   });
   if(live&&!preview&&(!fp||p!==me)){
-   const name=p===me?'YOU':p.name.slice(0,10);
+   const name=p===me?'YOU':p.name.slice(0,10)+(p.seat<0?' · CPU':'');
    at(name+(i?p.hp?'  '+'♥'.repeat(p.hp):' • SWIM':''),p.x,i?2.7:3,p.z,p===me?'#ffdf52':p.shield?'#217bbc':'#062536dd',p===me?'#12213c':'white');
   }
  });

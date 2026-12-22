@@ -1,3 +1,4 @@
+import {botName} from '../../avatar/bot-names.js'
 import {readJoystick} from '../touch-joystick.js?v=sticksize1';
 import * as T from '../../vendor/three.module.js';
 import {createCoinRun} from '../../economy/wallet.js?v=tennis1';
@@ -7,7 +8,7 @@ import {makeCourt} from './court.js?v=playavatar1';
 const $=id=>document.getElementById(id), canvas=$('world'), menu=$('menu');
 const coinRun=createCoinRun('tennis-rally'), STEP=1/120;
 const SAVE='archerbox-tennis-record-v1';
-const opponents={rookie:'Maya',club:'Kai',pro:'Jules'};
+const opponents={rookie:botName(8),club:botName(8),pro:botName(8)};
 const difficultyNotes={
   rookie:'Slower returns give you more time.',
   club:'Faster rallies and deeper shots.',

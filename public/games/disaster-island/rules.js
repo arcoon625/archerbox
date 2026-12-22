@@ -1,3 +1,4 @@
+import {botNames} from '../../avatar/bot-names.js'
 export const ISLANDS=[
  {id:'palm-bay',name:'Palm Bay',tag:'PARADISE WITH A TWIST',hill:{x:14,z:-7},tower:{x:-14,z:-6},bunker:{x:0,z:-8},sand:0xdac18d,grass:0x6c9b65,water:0x368f9b,description:'Beach cabins, a lookout tower, and a stone ridge above the tide.'},
  {id:'harbor-point',name:'Harbor Point',tag:'WEATHER THE WATERFRONT',hill:{x:-14,z:-8},tower:{x:14,z:-7},bunker:{x:0,z:-7},sand:0xcbbda1,grass:0x7a9770,water:0x497f96,description:'A working harbor with a concrete depot and a tall watchtower.'},
@@ -31,7 +32,7 @@ export function createGame({island=0,difficulty='easy',disaster='surprise',seed=
  const g={map:makeIsland(island),difficulty,seed:seed>>>0,selection:disaster,round:1,totalRounds:disaster==='surprise'?4:1,phase:'prepare',elapsed:0,activeTime:0,prep:10,duration:difficulty==='storm'?42:36,water:-.85,actors:[],meteors:[],impacts:[],events:[],serial:0,nextMeteor:1,stats:{survived:0},medkits:[],result:null};
  g.schedule=DISASTERS.map(d=>d.id);for(let i=g.schedule.length-1;i>0;i--){const j=Math.floor(rand(g)*(i+1));[g.schedule[i],g.schedule[j]]=[g.schedule[j],g.schedule[i]]}if(disaster!=='surprise')g.schedule=[DISASTERS.some(d=>d.id===disaster)?disaster:'flood'];resetRound(g,name);return g;
 }
-function resetRound(g,name){g.disaster=g.schedule[g.round-1];g.phase='prepare';g.elapsed=0;g.activeTime=0;g.water=-.85;g.nextMeteor=1;g.meteors=[];g.impacts=[];g.result=null;g.events=[];g.map.buildings.forEach((b,i)=>{b.hp=b.kind==='bunker'?3:1;b.broken=false;b.brokenAt=-1;b.warning=false;b.collapseAt=6+([2,0,1,3][i])*8});g.actors=[actor(0,name,0,21,g),...['VOLT','BLAZE','AXEL','ECHO','NOVA','LUNA','JAX'].map((n,i)=>actor(i+1,n,(i-3)*2.4,18,g))];g.medkits=[{id:0,x:-4,z:15,used:false},{id:1,x:7,z:-17,used:false},{id:2,x:-19,z:2,used:false}]}
+function resetRound(g,name){g.disaster=g.schedule[g.round-1];g.phase='prepare';g.elapsed=0;g.activeTime=0;g.water=-.85;g.nextMeteor=1;g.meteors=[];g.impacts=[];g.result=null;g.events=[];g.map.buildings.forEach((b,i)=>{b.hp=b.kind==='bunker'?3:1;b.broken=false;b.brokenAt=-1;b.warning=false;b.collapseAt=6+([2,0,1,3][i])*8});g.actors=[actor(0,name,0,21,g),...botNames(7,1).map((n,i)=>actor(i+1,n,(i-3)*2.4,18,g))];g.medkits=[{id:0,x:-4,z:15,used:false},{id:1,x:7,z:-17,used:false},{id:2,x:-19,z:2,used:false}]}
 export function nextRound(g){if(g.phase!=='result')return false;g.round++;resetRound(g,g.actors[0].name);return true}
 function event(g,type,data={}){g.events.push({id:++g.serial,type,...data});if(g.events.length>30)g.events.shift()}
 function damage(g,p,amount,reason){if(!p.alive)return;p.hp=Math.max(0,p.hp-amount);p.flash=.20;if(p.hp===0){p.alive=false;event(g,'out',{actor:p.id,reason})}}

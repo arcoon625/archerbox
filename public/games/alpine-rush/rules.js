@@ -1,3 +1,4 @@
+import {botNames} from '../../avatar/bot-names.js'
 export const TRAILS=[
  {id:'sunny-summit',name:'Sunny Summit',tag:'WIDE & WELCOMING',length:1050,width:24,bend:17,period:122,drop:.23,sky:0xb8d7e8,trees:1,description:'Sunshine, sweeping turns, and gentle jumps.',color:'#ff7752'},
  {id:'pine-valley',name:'Pine Valley',tag:'THE FOREST RUN',length:1320,width:22,bend:26,period:108,drop:.25,sky:0xa6cad9,trees:1.7,description:'Carve through pines, rock outcrops, and big air.',color:'#4ba89b'},
@@ -20,7 +21,7 @@ export function sample(c,s,lane=0){
 export function rampLift(c,s,lane){const a=c.ramps.find(a=>s>=a.s-8&&s<a.s&&Math.abs(lane-a.lane)<a.width/2);return a?a.height*((s-(a.s-8))/8)**1.7:0;}
 export function createRace(trail=0,outfit=0,difficulty='easy',name='YOU'){
  const c=course(trail);return {course:c,outfit:clamp(Math.floor(outfit)||0,0,3),difficulty:difficulty==='pro'?'pro':'easy',phase:'countdown',countdown:3,elapsed:0,event:'READY FOR THE MOUNTAIN?',eventTime:0,place:1,
- racers:[name.slice(0,16)||'YOU','VOLT','NOVA','ECHO','BLAZE','AXEL'].map((name,id)=>({id,name,outfit:id===0?clamp(Math.floor(outfit)||0,0,3):(id+1)%4,s:-id*3,lane:id===0?0:(id%2?-3.5:3.5),speed:0,steer:0,height:0,vy:0,spin:0,spinInput:false,jumpHeld:false,airTime:0,tricks:0,gates:0,boost:0,bump:0,crashes:0,finished:false,time:null,rawTime:null}))};
+ racers:[name.slice(0,16)||'YOU',...botNames(5,16)].map((name,id)=>({id,name,outfit:id===0?clamp(Math.floor(outfit)||0,0,3):(id+1)%4,s:-id*3,lane:id===0?0:(id%2?-3.5:3.5),speed:0,steer:0,height:0,vy:0,spin:0,spinInput:false,jumpHeld:false,airTime:0,tricks:0,gates:0,boost:0,bump:0,crashes:0,finished:false,time:null,rawTime:null}))};
 }
 export function order(racers){return [...racers].sort((a,b)=>a.finished&&b.finished?a.time-b.time||a.id-b.id:a.finished?-1:b.finished?1:b.s-a.s||a.id-b.id);}
 export function nextGate(g,r=g.racers[0]){return g.course.gates.find(gate=>gate.s>r.s)||null;}

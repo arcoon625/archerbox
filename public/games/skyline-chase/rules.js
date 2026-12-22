@@ -1,7 +1,8 @@
+import {botNames} from '../../avatar/bot-names.js'
 export const SAFE_Z=44;
 export const MAX_CITY_PLAYERS=4;
 const STREET_EDGE=23;
-const NAMES=['You','Mika','Rio','Jett','Tess','Koa','Wren','Indi','Sol','Bex','Vega','Nix','Zuri','Finn'];
+const NAMES=['You',...botNames(13,1)];
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const range=(v,a,b)=>v>=Math.min(a,b)&&v<=Math.max(a,b);

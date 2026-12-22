@@ -1,7 +1,8 @@
+import {botNames} from '../../avatar/bot-names.js'
 import {abilityById} from './abilities.js?v=taglobby1';
 
 export const FIELD={halfWidth:17,line:23,end:29};
-export const NAMES=['You','Volt','Blaze','Axel','Echo','Nova','Jett','Maya','Dash','Reed','Skye','Kai','Ivy','Zane','Remy','Luna','Scout','Rory','Piper'];
+export const NAMES=['You',...botNames(18,1)];
 const BOT_JUKE_COOLDOWN=2.8;
 const SPIN_DURATION=.46;
 export const TAG_COOLDOWN=.64;

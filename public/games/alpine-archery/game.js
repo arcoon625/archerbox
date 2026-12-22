@@ -1,3 +1,4 @@
+import {botName,icon} from '../../avatar/bot-names.js'
 import {connectMatch} from '../../multiplayer/client.js?v=archduel1';
 import {rivals,arrows,windFor,shot,botShot,outcome} from './rules.js';
 import {draw,resize,layout} from './range.js';
@@ -40,7 +41,7 @@ $('back').onclick=()=>menu('Six arrows each. Highest score wins.');
 $('start').onclick=()=>{
  if(window.AudioContext)audio??=new AudioContext();
  audio?.resume();reward.begin();rounds=[];
- $('menu').hidden=true;hud.hidden=false;$('cpu').textContent=rival().toUpperCase();
+ $('menu').hidden=true;hud.hidden=false;$('cpu').textContent=rival().toUpperCase();if(!opponent)$('cpu').insertAdjacentHTML('afterbegin',icon(level+7));
  next();
 };
 function total(side){return rounds.slice(0,arrows).reduce((sum,pair)=>sum+pair[side].points,0)}

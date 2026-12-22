@@ -1,3 +1,4 @@
+import {tag} from '../../avatar/bot.js'
 import * as THREE from '../../vendor/three.module.js';
 import {CUSTOMERS,RECIPES,order} from './rules.js?v=quantities1';
 import {roundedBox} from '../../avatar/surfaces.js';
@@ -60,6 +61,9 @@ function customer(config){
  mesh(body,new THREE.SphereGeometry(.252,20,12,0,Math.PI*2,0,Math.PI*.55),hair,0,2.04,-.015);
  if(config.style===0){const pony=ball(body,.16,hair,0,1.95,-.24);pony.scale.y=1.9;}if(config.style===2){for(let i=0;i<8;i++)ball(body,.105,hair,Math.cos(i)*.17,2.19,Math.sin(i)*.13);}
  for(const side of [-1,1]){ball(body,.022,eyes,side*.085,1.97,.226);ball(body,.045,skin,side*.24,1.93,0);cylinder(body,.12,.10,.65,pants,side*.16,.63,0);box(body,.23,.17,.36,shoe,side*.16,.23,.06);}
+ tag(root,config.botId,2.68,1.86)
+ if(config.style===0)for(const side of [-1,1])ball(body,.09,shirt,side*.248,1.98,0)
+ if(config.style===1)for(const side of [-1,1])ball(body,.076,eyes,side*.09,1.97,.224).scale.z=.3
  const smile=new THREE.Mesh(new THREE.TorusGeometry(.065,.012,4,16,Math.PI),eyes);smile.position.set(0,1.88,.23);smile.rotation.z=Math.PI;body.add(smile);
  const arms=[];for(const side of [-1,1]){const arm=new THREE.Group();arm.position.set(side*.35,1.52,0);body.add(arm);arms.push(arm);cylinder(arm,.095,.08,.38,shirt,0,-.18,0);cylinder(arm,.073,.06,.28,skin,0,-.5,0);ball(arm,.08,skin,0,-.66,0);}
  root.userData.animate=(t,happy)=>{body.position.y=Math.sin(t*2)*.016;arms.forEach((a,i)=>a.rotation.z=happy?(i?-1:1)*(1.9+Math.sin(t*7)*.2):Math.sin(t*2+i)*.04);};return root;

@@ -369,14 +369,15 @@ export function makeScene(canvas,labelLayer){
   camera.position.lerp(cameraGoal,blend);look.lerp(lookGoal,blend);camera.lookAt(look);
   renderer.render(scene,camera);
   for(const p of g.actors){
-   const visible=!preview&&p.human&&p.id!==seat&&p.state!=='caught';
+   const visible=!preview&&p.id!==seat&&p.state!=='caught';
    let label=labels[p.id];
    if(!label&&visible){label=labels[p.id]=document.createElement('span');label.className='cityName';labelLayer.append(label);}
    if(!label)continue;
    labelPosition.set(p.x,p.y+2.17,p.z).project(camera);
    label.hidden=!visible||Math.abs(labelPosition.x)>1||Math.abs(labelPosition.y)>1||Math.abs(labelPosition.z)>1;
    if(!label.hidden){
-    if(label.textContent!==p.name)label.textContent=p.name;
+    const caption=p.name+(p.human?'':' · CPU')
+    if(label.textContent!==caption)label.textContent=caption;
     label.classList.toggle('away',p.online===false);
     label.style.left=(.5+labelPosition.x*.5)*canvas.clientWidth+'px';
     label.style.top=(.5-labelPosition.y*.5)*canvas.clientHeight+'px';
@@ -384,5 +385,5 @@ export function makeScene(canvas,labelLayer){
   }
  }
  size();
- return {load,draw,size,setLooks(looks){actors.forEach((actor,i)=>actor.setLook(looks[i]));},snap(){initialized=false;}};
+ return {load,draw,size,setLooks(looks){actors.forEach((actor,i)=>actor.setLook(i<looks.length?looks[i]:{cpuId:i}));},snap(){initialized=false;}};
 }

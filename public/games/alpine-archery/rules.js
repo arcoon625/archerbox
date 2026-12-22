@@ -1,4 +1,5 @@
-export const rivals=['Pip','Scout','Clover','Ash','Flint','Rowan','Sage','Atlas','Raven','Orion'];
+import {botNames} from '../../avatar/bot-names.js'
+export const rivals=botNames(10,8);
 export const arrows=6;
 // Distances are measured in target radii. Each ring is one tenth of a radius.
 export function windFor(level,random=Math.random){

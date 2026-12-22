@@ -1,3 +1,4 @@
+import {tag} from '../../avatar/bot.js'
 import * as T from '../../vendor/three.module.js';
 import {avatarSlot,readSavedLook} from '../../avatar/world-avatar.js?v=playavatar1';
 import {COURT, SURFACES} from './rules.js';
@@ -201,7 +202,7 @@ export function makeCourt(surface){
     sphere(head,skin,0,0,0,.149,.198,.143,true);
     sphere(head,hair,0,.078,-.012,.155,.138,.145,true);
     box(head,trim,0,.056,.135,.269,.051,.155);
-    if(player)avatarSlot(head,{scale:.71,y:-1.95*.71,headOnly:true}).setLook(readSavedLook());
+    if(!player)tag(root,8,2.44,2.5);avatarSlot(head,{scale:.71,y:-1.95*.71,headOnly:true}).setLook(player?readSavedLook():{cpuId:8});
     const legs=[-1,1].map(side=>{
       const group=new T.Group();group.position.set(side*.135,.95,0);root.add(group);
       sphere(group,'#e5dfd4',0,-.132,0,.123,.193,.133,true);

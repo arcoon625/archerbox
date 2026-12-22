@@ -1,7 +1,8 @@
+import {botNames} from '../../avatar/bot-names.js'
 import {MAPS,mapById} from './maps.js?v=house2';
 import {floorOf,STAIR_FLOOR} from './house-plan.js?v=house2';
 export {MAPS};
-export const NAMES=['VOLT','NOVA','ECHO','BLAZE','AXEL'];
+export const NAMES=botNames(5,3);
 export const RADIUS=.34,ROUND_TIME=100;
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function free(map,x,z,r=RADIUS,floor=0){

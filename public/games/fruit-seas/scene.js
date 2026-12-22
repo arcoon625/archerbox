@@ -1,3 +1,4 @@
+import {botAvatar,botName} from '../../avatar/bot.js'
 import {animateGameEmote} from '../../multiplayer/game-emotes.js?v=gameemotes1';
 import * as T from '../../vendor/three.module.js';
 import {createPlayer} from './player.js?v=gameemotes1';
@@ -35,6 +36,12 @@ function person(kind,index=0){
   const face=rig.children.slice(headPartsStart).filter(part=>part.position.y>=1.85);
   headRig=group(rig,0,2.02);
   for(const part of face)headRig.attach(part);
+ }
+ if(kind!=='player'&&kind!=='pirate'){
+  const cover=rig.children.slice(headPartsStart).filter(part=>part.position.y>=1.85)
+  cover.forEach(part=>part.visible=false)
+  const portrait=botAvatar(index,null,true)
+  portrait.position.y=.27;portrait.scale.setScalar(.9);rig.add(portrait)
  }
  const legs=[],arms=[],elbows=[],hands=[];for(const s of [-1,1]){const leg=group(rig,s*.16,1.01);cyl(leg,.13,.11,.43,pants,0,-.22);const knee=group(leg,0,-.43);cyl(knee,.10,.085,.39,pants,0,-.18);box(knee,.24,.28,.36,'#3a3029',0,-.45,.06);legs.push(leg);const arm=group(rig,s*.38,1.64);cyl(arm,.105,.09,.34,shirt,0,-.16);sphere(arm,.095,shirt,0,-.32);const forearm=group(arm,0,-.34);cyl(forearm,.085,.07,.27,skin,0,-.12);hands.push(sphere(forearm,.08,skin,0,-.28));elbows.push(forearm);arm.rotation.z=s*-.1;arms.push(arm);}
  const hold=group(arms[1],0,-.65,.05);hold.rotation.x=Math.PI*.55;const blade=weapon(kind==='marine'?'flintlock':'cutlass');hold.add(blade);if(kind==='marine')hold.rotation.x=Math.PI*.85;if(kind==='ember'||kind==='storm'){blade.visible=false;const orb=sphere(hold,.18,mat(kind==='ember'?'#ffb168':'#c7a4f1',.2,.3),0,.3);orb.material.emissive.set(kind==='ember'?'#ff601d':'#9772ef');orb.material.emissiveIntensity=.8;}
@@ -81,7 +88,7 @@ export function createWorld(canvas){
  const friendRing=mesh(scene,new T.RingGeometry(.67,.8,32),new T.MeshBasicMaterial({color:'#96f1e0',side:T.DoubleSide,transparent:true,opacity:.75,toneMapped:false}),0,.09);
  friendRing.rotation.x=-Math.PI/2;friendRing.visible=false;
  let crewmate=null,friendTag=null,friendName='',friendLook=null,friendWalk=0,friendX=0,friendZ=0;
- const enemies=freshGame().enemies.map((e,i)=>{const model=person(e.type,i);scene.add(model.root);const text=label(e.name.toUpperCase(),ISLANDS[e.island].color,380);text.scale.set(2.5,.58,1);scene.add(text);const ring=mesh(scene,new T.RingGeometry(.77,.9,32),new T.MeshBasicMaterial({color:'#e0ab55',transparent:true,opacity:.8,side:T.DoubleSide}),0,.08,0);ring.rotation.x=-Math.PI/2;const warning=mesh(scene,new T.RingGeometry(2.3,2.7,32),new T.MeshBasicMaterial({color:e.type==='storm'?'#bb85ee':'#ef7656',transparent:true,opacity:.6,side:T.DoubleSide}));warning.rotation.x=-Math.PI/2;warning.visible=false;return {...model,text,ring,warning,lastX:0,lastZ:0};});
+ const enemies=freshGame().enemies.map((e,i)=>{const model=person(e.type,i);scene.add(model.root);const text=label(botName(i)+" · "+e.name,ISLANDS[e.island].color,520);text.scale.set(3.6,.58,1);scene.add(text);const ring=mesh(scene,new T.RingGeometry(.77,.9,32),new T.MeshBasicMaterial({color:'#e0ab55',transparent:true,opacity:.8,side:T.DoubleSide}),0,.08,0);ring.rotation.x=-Math.PI/2;const warning=mesh(scene,new T.RingGeometry(2.3,2.7,32),new T.MeshBasicMaterial({color:e.type==='storm'?'#bb85ee':'#ef7656',transparent:true,opacity:.6,side:T.DoubleSide}));warning.rotation.x=-Math.PI/2;warning.visible=false;return {...model,text,ring,warning,lastX:0,lastZ:0};});
  const playerRing=mesh(scene,new T.RingGeometry(.65,.72,32),new T.MeshBasicMaterial({color:'#fff0b3',side:T.DoubleSide,transparent:true,opacity:.6,toneMapped:false}),0,.08);playerRing.rotation.x=-Math.PI/2;
  const shots=new T.Group(),ice=new T.Group(),effects=new T.Group();scene.add(shots,ice,effects);const shotPool=[],icePool=[],floaters=[],areaPool=[];
  const freezeShell=mesh(scene,new T.SphereGeometry(55,32,16),new T.MeshBasicMaterial({color:'#ac9fe3',wireframe:true,transparent:true,opacity:.045,depthWrite:false}),0,0,0);freezeShell.visible=false;

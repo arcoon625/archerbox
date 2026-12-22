@@ -1,3 +1,4 @@
+import {botNames} from '../../avatar/bot-names.js'
 export const GAME='dodgeball-arena';
 export const modes=['Normal','Elimination','Revenge','Over the Line','Protect the King','Infection','Hot Potato','Freeze Tag','Castle Defense','Chaos'];
 export const timed=g=>!g.mode||g.mode===9;
@@ -57,7 +58,7 @@ function rescue(g,i){
  g.balls.push({x:p.x,z:p.z,team:p.team,to:g.actors.indexOf(q),from:i,id:++g.serial,eta:1.6});
  p.reload=1.25;
 }
-const names='Ace Sky Max Kai Ivy Rio Jet Lee Lex Sam Joy Dev Pip Zoe Cal Ash'.split(' ');
+const names=botNames(16,5);
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
 export function create(players,split=false,mode=0){
  const actors=names.map((name,i)=>({name,number:i%8+1,team:i>>3,x:(i<8?1:-1)*(i%8<4?-340:-160),z:(i%4-1.5)*108,seat:-1,out:0,reload:.25+i%5*.23,guard:0,dash:0,cool:0,kos:0,flash:0}));
