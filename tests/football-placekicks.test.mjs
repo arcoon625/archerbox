@@ -28,7 +28,7 @@ for(const team of [0,1]){
  const last=setup(0);last.clock=0;last.scores[1]=7;touchdown(last);assert(!last.ended,'the extra point is still available with no time left');assert(chooseTry(last,'kick'));strikePlaceKick(last,0,.8);fly(last);assert.deepEqual(last.scores,[7,7]);assert(!last.ended,'a tying extra point goes to overtime');
  const miss=setup(0);miss.clock=0;miss.scores[1]=7;touchdown(miss);assert(chooseTry(miss,'kick'));strikePlaceKick(miss,1,.8);fly(miss);assert(miss.ended);assert.equal(miss.scores[0],6);
  const cpu=setup(1);cpu.down=4;advance(cpu,CPU_DEFENSE_CALL_SECONDS+.1);assert.equal(cpu.phase,'placekick-aim');advance(cpu,1.9);assert.equal(cpu.phase,'placekick-flight');fly(cpu);assert.equal(cpu.scores[1],3);
- const practice=createGame();assert(practicePlaceKicks(practice));for(let i=0;i<8;i++){strikePlaceKick(practice,0,.8);fly(practice);advance(practice,2.6);}assert.equal(practice.scores[0],24);assert(!practice.ended);assert.equal(practice.clock,900);
+ const practice=createGame();assert(practicePlaceKicks(practice));for(let i=0;i<8;i++){strikePlaceKick(practice,0,.8);fly(practice);advance(practice,2.6);}assert.equal(practice.scores[0],24);assert(!practice.ended);assert.equal(practice.clock,180);
 }
 // The server owns aim, scoring, and possession. Guest views preserve world
 // directions while remapping their kicker, holder, stats, and scoreboard.

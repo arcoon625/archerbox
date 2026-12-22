@@ -5,12 +5,12 @@ import {gameClockLabel,gameClockRunning} from '../public/games/touchdown-rush/cl
 import {scoreboardState} from '../public/games/touchdown-rush/scoreboard.js';
 import {event,makeRoom,publicRoom,readyPlayer,tickRoom} from '../server/matches.js';
 
-test('the clock starts at 15 minutes and keeps counting after an in-bounds run',()=>{
+test('the clock starts at 3 minutes and keeps counting after an in-bounds run',()=>{
  const game=createGame('rookie');
- assert.equal(gameClockLabel(game),'15:00');
+ assert.equal(gameClockLabel(game),'3:00');
  assert(!gameClockRunning(game));
  step(game,{},8);
- assert.equal(game.clock,900);
+ assert.equal(game.clock,180);
  snap(game,'run');
  step(game,{},.2);
  endPlay(game,'tackle');
@@ -85,13 +85,13 @@ test('friend matches share the new clock and stay open past 15 wall-clock minute
  room.players.forEach(player=>{player.seen=now;});
  tickRoom(room,now);
  assert.equal(room.status,'playing');
- assert.equal(room.match.clock,900);
+ assert.equal(room.match.clock,180);
  event(room,0,'play',{play:'run'},now);
  endPlay(room.match,'tackle');
  room.players.forEach(player=>{player.seen=now+200;});
  tickRoom(room,now+200);
  const views=['a','b'].map(id=>publicRoom(room,id).match);
- assert(views[0].clock<900);
+ assert(views[0].clock<180);
  assert.equal(views[0].clock,views[1].clock);
  assert(views.every(gameClockRunning));
 });

@@ -268,6 +268,7 @@ import {starter,buy,valid,equip,recycle,cards,packs} from '../public/games/ultim
  const lineup=one.line.map(i=>one.owned[i])
  assert.ok(valid(lineup))
  const match=room('ultimate-team',0,{lineup},{lineup:two.owned})
+ assert.equal(match.match.clock,180)
  for(const [i,line] of [lineup,two.owned].entries()){
   const r=match.match.teamRosters[i]
   assert.deepEqual([...r.offense,...r.defense].map(p=>p.key),line)

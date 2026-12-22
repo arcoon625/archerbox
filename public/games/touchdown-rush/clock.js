@@ -1,4 +1,4 @@
-export const REGULATION_SECONDS=15*60;
+export const REGULATION_SECONDS=3*60;
 
 export function gameClockRunning(g){
  if(g.ended||g.practiceKicks||g.overtime||g.twoPointTry==='active'||!(g.clock>0))return false;

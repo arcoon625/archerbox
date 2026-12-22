@@ -16,7 +16,7 @@ import {injuryTraining,isUnavailable} from './injuries.js?v=injuries1';
 import {connectMatch} from '../../multiplayer/client.js?v=ultimate1';
 let net=null,remoteStarted=false;
 import * as THREE from '../../vendor/three.module.js';
-import {TEAM_SIZE,PASS_TARGETS,DIFFICULTIES,normalizeDifficulty,RUN_PLAYS,playForKey,createGame,step,action,snap,punt,chooseTry,beginPlaceKick,aimPlaceKick,strikePlaceKick,practicePlaceKicks,kickDistance,selectReceiver,switchDefender,direction,distance,passRead,passSlope,DEFENSIVE_PLAYS,CPU_DEFENSE_CALL_SECONDS,defenseForKey,chooseDefense,canHurdle,hurdle,hurdleHeight,hurdleProgress,hasPassingOption,canBreakTackle,canUseRunnerMove,runnerMove,runnerMoveProgress} from './rules.js?v=levels1';
+import {TEAM_SIZE,PASS_TARGETS,DIFFICULTIES,normalizeDifficulty,RUN_PLAYS,playForKey,createGame,step,action,snap,punt,chooseTry,beginPlaceKick,aimPlaceKick,strikePlaceKick,practicePlaceKicks,kickDistance,selectReceiver,switchDefender,direction,distance,passRead,passSlope,DEFENSIVE_PLAYS,CPU_DEFENSE_CALL_SECONDS,defenseForKey,chooseDefense,canHurdle,hurdle,hurdleHeight,hurdleProgress,hasPassingOption,canBreakTackle,canUseRunnerMove,runnerMove,runnerMoveProgress} from './rules.js?v=shortclock1';
 import {OFFENSE_PLAYS,GOAL_LINE_PLAYS,playById,teamPlaybook,recommendedPlays} from './playbook.js?v=goalline1';
 import {drawPlayDiagram,playDiagram,playGuideFor} from './play-diagram.js?v=runguide1';
 import {makeReplayRecorder,replayAt} from './replay.js?v=catchhands1';
