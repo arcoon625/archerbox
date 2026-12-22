@@ -1,7 +1,7 @@
 // Fruit Seas simulation. All clocks use active play time; menus and hidden tabs pause it.
 export const SAVE_KEY='archerbox-fruit-seas-v2';
 export const LEGACY_SAVE_KEY='archerbox-fruit-seas-v1';
-import {ISLANDS,PLACES,BUILDINGS,FRUITS,enemyRoster} from './data.js?v=seas2';
+import {ISLANDS,PLACES,BUILDINGS,FRUITS,enemyRoster} from './data.js?v=outer20';
 export {ISLANDS,PLACES,BUILDINGS,FRUITS};
 export const WEAPONS=[
  {id:'cutlass',name:'Sailor’s Cutlass',price:0,damage:18,range:3.3,cooldown:.50,kind:'melee',description:'Your free starting blade. Quick, close-range swings.'},
@@ -26,16 +26,16 @@ export function restoreGame(raw){
  // A corrupt save cannot spend more points than its completed quests earned.
  let budget=g.completed*3;for(const k of Object.keys(g.stats)){g.stats[k]=Math.min(g.stats[k],budget);budget-=g.stats[k];}g.points=budget;
  g.kills=Math.floor(num(raw.kills,0));g.island=Object.hasOwn(ISLANDS,raw.island)&&g.level>=ISLANDS[raw.island].level?raw.island:'starter';const island=ISLANDS[g.island];
- g.x=num(raw.x,island.spawn.x,-115,120);g.z=num(raw.z,island.spawn.z,-115,75);if(Math.hypot(g.x-island.x,g.z-island.z)>island.r+1||blocked(g.x,g.z)){g.x=island.spawn.x;g.z=island.spawn.z;}
+ g.x=num(raw.x,island.spawn.x,-220,220);g.z=num(raw.z,island.spawn.z,-220,220);if(Math.hypot(g.x-island.x,g.z-island.z)>island.r+1||blocked(g.x,g.z)){g.x=island.spawn.x;g.z=island.spawn.z;}
  g.hp=num(raw.hp,maxHP(g),1,maxHP(g));g.yaw=num(raw.yaw,Math.PI,-100,100);g.owned=WEAPONS.filter(w=>w.id==='cutlass'||Array.isArray(raw.owned)&&raw.owned.includes(w.id)).map(w=>w.id);g.weapon=g.owned.includes(raw.weapon)?raw.weapon:'cutlass';g.fruits=FRUITS.filter(f=>Array.isArray(raw.fruits)&&raw.fruits.includes(f.id)).map(f=>f.id);g.fruit=g.fruits.includes(raw.fruit)?raw.fruit:null;
  g.quest=raw.quest&&Object.hasOwn(ISLANDS,raw.quest.island)?{island:raw.quest.island,count:Math.floor(num(raw.quest.count,0,0,5))}:null;
  g.pendingCoins=Array.isArray(raw.pendingCoins)?[...new Set(raw.pendingCoins.filter(v=>typeof v==='string'&&v.startsWith(g.runId+'-')&&/^\d+$/.test(v.slice(g.runId.length+1))&&+v.slice(g.runId.length+1)<=g.completed))]:[];
  g.time=num(raw.time,0,0,1e10);g.cooldowns=[0,1].map(i=>num(raw.cooldowns?.[i],0,0,i?30:10));g.freeze=num(raw.freeze,0,0,10);g.attack=num(raw.attack,0,0,2);g.hurt=num(raw.hurt,0,0,1);
- for(const e of g.enemies){const r=Array.isArray(raw.enemies)?raw.enemies.find(n=>n&&n.id===e.id):null;if(!r)continue;e.x=num(r.x,e.x,e.homeX-13,e.homeX+13);e.z=num(r.z,e.z,e.homeZ-13,e.homeZ+13);e.hp=num(r.hp,e.maxHp,0,e.maxHp);e.respawn=e.hp?0:num(r.respawn,8,0,12);e.slow=num(r.slow,0,0,6);e.frost=num(r.frost,0,0,5);e.frostTick=num(r.frostTick,1,0,1);e.frostDamage=num(r.frostDamage,10,0,1e7);e.yaw=num(r.yaw,0,-100,100);e.casts=Math.floor(num(r.casts,0));e.aimX=num(r.aimX,e.x,-115,120);e.aimZ=num(r.aimZ,e.z,-115,75);e.state=['idle','chase','windup','recover','return'].includes(r.state)?r.state:'idle';e.timer=num(r.timer,0,0,2);}
- g.projectiles=Array.isArray(raw.projectiles)?raw.projectiles.filter(p=>p&&['stone','bullet','slow','frost','fireball','sand'].includes(p.kind)&&g.enemies.some(e=>e.id===p.target)&&Number.isFinite(p.x)&&Number.isFinite(p.z)).slice(0,30).map(p=>({...p,x:num(p.x,0,-140,145),z:num(p.z,0,-140,100),vx:num(p.vx,0,-80,80),vz:num(p.vz,0,-80,80),life:num(p.life,1,0,3),damage:num(p.damage,0,0,1e7)})):[];
+ for(const e of g.enemies){const r=Array.isArray(raw.enemies)?raw.enemies.find(n=>n&&n.id===e.id):null;if(!r)continue;e.x=num(r.x,e.x,e.homeX-13,e.homeX+13);e.z=num(r.z,e.z,e.homeZ-13,e.homeZ+13);e.hp=num(r.hp,e.maxHp,0,e.maxHp);e.respawn=e.hp?0:num(r.respawn,8,0,12);e.slow=num(r.slow,0,0,6);e.frost=num(r.frost,0,0,5);e.frostTick=num(r.frostTick,1,0,1);e.frostDamage=num(r.frostDamage,10,0,1e7);e.yaw=num(r.yaw,0,-100,100);e.casts=Math.floor(num(r.casts,0));e.aimX=num(r.aimX,e.x,-220,220);e.aimZ=num(r.aimZ,e.z,-220,220);e.state=['idle','chase','windup','recover','return'].includes(r.state)?r.state:'idle';e.timer=num(r.timer,0,0,2);}
+ g.projectiles=Array.isArray(raw.projectiles)?raw.projectiles.filter(p=>p&&['stone','bullet','slow','frost','fireball','sand'].includes(p.kind)&&g.enemies.some(e=>e.id===p.target)&&Number.isFinite(p.x)&&Number.isFinite(p.z)).slice(0,30).map(p=>({...p,x:num(p.x,0,-220,220),z:num(p.z,0,-220,220),vx:num(p.vx,0,-80,80),vz:num(p.vz,0,-80,80),life:num(p.life,1,0,3),damage:num(p.damage,0,0,1e7)})):[];
  g.icebergs=Array.isArray(raw.icebergs)?raw.icebergs.filter(b=>b&&g.enemies.some(e=>e.id===b.target)&&Number.isFinite(b.x)&&Number.isFinite(b.z)).slice(0,3).map(b=>({target:b.target,x:b.x,z:b.z,left:num(b.left,.9,0,1.2),duration:b.kind==='meteor'?1.2:.9,kind:b.kind==='meteor'?'meteor':'iceberg',damage:num(b.damage,b.kind==='meteor'?100:50,0,1e7)})):[];
- g.areas=Array.isArray(raw.areas)?raw.areas.filter(a=>a&&['flame','sandstorm','thunder','gravity','lightning'].includes(a.kind)&&Number.isFinite(a.x)&&Number.isFinite(a.z)).slice(0,12).map(a=>({kind:a.kind,x:num(a.x,0,-115,120),z:num(a.z,0,-115,75),radius:num(a.radius,6,0,7),left:num(a.left,0,0,5),tick:num(a.tick,1,0,999),damage:num(a.damage,0,0,1e7)})):[];
- g.enemyShots=Array.isArray(raw.enemyShots)?raw.enemyShots.filter(p=>p&&['lead','ember','spark'].includes(p.kind)&&Number.isFinite(p.x)&&Number.isFinite(p.z)).slice(0,40).map(p=>({kind:p.kind,x:num(p.x,0,-140,145),z:num(p.z,0,-140,100),vx:num(p.vx,0,-40,40),vz:num(p.vz,0,-40,40),life:num(p.life,1,0,3),damage:num(p.damage,8,0,100)})):[];
+ g.areas=Array.isArray(raw.areas)?raw.areas.filter(a=>a&&['flame','sandstorm','thunder','gravity','lightning'].includes(a.kind)&&Number.isFinite(a.x)&&Number.isFinite(a.z)).slice(0,12).map(a=>({kind:a.kind,fruit:FRUITS.find(f=>f.id===a.fruit)?.id,x:num(a.x,0,-220,220),z:num(a.z,0,-220,220),radius:num(a.radius,6,0,10),left:num(a.left,0,0,5),tick:num(a.tick,1,0,999),damage:num(a.damage,0,0,1e7)})):[];
+ g.enemyShots=Array.isArray(raw.enemyShots)?raw.enemyShots.filter(p=>p&&['lead','ember','spark'].includes(p.kind)&&Number.isFinite(p.x)&&Number.isFinite(p.z)).slice(0,40).map(p=>({kind:p.kind,x:num(p.x,0,-220,220),z:num(p.z,0,-220,220),vx:num(p.vx,0,-40,40),vz:num(p.vz,0,-40,40),life:num(p.life,1,0,3),damage:num(p.damage,8,0,100)})):[];
  return g;
 }
 export function blocked(x,z){return BUILDINGS.some(b=>Math.abs(x-b.x)<b.w/2+.45&&Math.abs(z-b.z)<b.d/2+.45);}
@@ -90,7 +90,24 @@ export function usePower(g,index,enemies=g.enemies,crew=[g]){if(!g.fruit||![0,1]
  else if(g.fruit==='sand'){if(index===0)shoot(g,e,'sand',30,power);else area(g,'sandstorm',e.x,e.z,6,5,power);}
  else if(g.fruit==='storm'){if(index===0){damage(g,e,power,'ice',crew);area(g,'lightning',e.x,e.z,1,.4,0,999);}else area(g,'thunder',e.x,e.z,6,3,power);}
  else if(g.fruit==='gravity'){if(index===0)g.icebergs.push({target:e.id,x:e.x,z:e.z,left:1.2,duration:1.2,kind:'meteor',damage:power});else area(g,'gravity',e.x,e.z,7,5,power);}
- event(g,move.name.toUpperCase()+(power?' · '+power+' damage'+(['Frostbite','Sandstorm','Thunderstorm','Gravity Well'].includes(move.name)?' per tick':''):''),'power');return true;
+ else if(move.effect){
+  const start=g.areas.length,effect=move.effect,near=enemies.filter(t=>t.island===g.island&&t.hp>0).sort((a,b)=>Math.hypot(a.x-e.x,a.z-e.z)-Math.hypot(b.x-e.x,b.z-e.z));
+  const zone={vortex:['gravity',4],field:['sandstorm',5],burn:['flame',3]}[effect];
+  if(zone)area(g,zone[0],e.x,e.z,7,zone[1],power);
+  else {
+   const radius=effect==='surge'?10:effect==='bind'?7:effect==='chain'?16:0;
+   for(const t of effect==='chain'?near.slice(0,3):radius?near:[e]){
+    if(Math.hypot(t.x-e.x,t.z-e.z)>radius)break;
+    if(effect==='bind')t.slow=5;
+    if(effect==='drain')g.hp=Math.min(maxHP(g),g.hp+Math.floor(Math.min(t.hp,power)/4));
+    damage(g,t,power,'ice',crew);
+    if(effect==='chain')area(g,'lightning',t.x,t.z,1,.45,0,999);
+   }
+   if(effect!=='chain')area(g,'lightning',e.x,e.z,radius||1,.55,0,999);
+  }
+  for(let j=start;j<g.areas.length;j++)g.areas[j].fruit=f.id;
+ }
+ event(g,move.name.toUpperCase()+(power?' · '+power+' damage'+(['field','burn','vortex'].includes(move.effect)||['Frostbite','Sandstorm','Thunderstorm','Gravity Well'].includes(move.name)?' per tick':''):''),'power');return true;
 }
 function safe(g){return PLACES.some(p=>p.island===g.island&&Math.hypot(g.x-p.x,g.z-p.z)<4.5);}
 function move(g,dx,dz,dt){const i=ISLANDS[g.island],speed=6.7;let x=g.x+dx*speed*dt,z=g.z+dz*speed*dt;const d=Math.hypot(x-i.x,z-i.z);if(d>i.r-.6){x=i.x+(x-i.x)/d*(i.r-.6);z=i.z+(z-i.z)/d*(i.r-.6);}if(!blocked(x,g.z))g.x=x;if(!blocked(g.x,z))g.z=z;if(Math.hypot(dx,dz)>.1)g.yaw=Math.atan2(dx,dz);}
