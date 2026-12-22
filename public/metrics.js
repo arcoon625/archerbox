@@ -1,3 +1,4 @@
+import {reportCache} from './metrics-cache.js';
 import {GAMES} from './catalog.js?v=metrics1';
 const $=id=>document.getElementById(id);
 const gameInfo=new Map(GAMES.map(g=>[g.id,g]));
@@ -11,11 +12,11 @@ function el(tag,text){
  return node;
 }
 let days=1,offset=0,data,version=0,rosterVersion=0,timer;
-async function get(params){
- const r=await fetch('/api/metrics?'+new URLSearchParams(params),{cache:'no-store'});
+const {get,clear}=reportCache(async query=>{
+ const r=await fetch('/api/metrics?'+query,{cache:'no-store'});
  if(!r.ok)throw Error('Could not load activity. Try refreshing.');
  return r.json();
-}
+});
 function drawChart(){
  const {bins,trend,width,from,now}=data;
  const key=$('measure').value;
@@ -132,9 +133,9 @@ async function refresh(next=days){
 $('filter').add(new Option('All games',''));
 for(const g of [...GAMES].sort((a,b)=>a.name.localeCompare(b.name)))$('filter').add(new Option(g.name,g.id));
 $('filter').onchange=()=>loadPeople(0);
-$('search').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>loadPeople(0),250)};
+$('search').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>loadPeople(0),500)};
 $('prev').onclick=()=>loadPeople(offset-25);
 $('next').onclick=()=>loadPeople(offset+25);
 $('measure').onchange=drawChart;
-$('refresh').onclick=()=>refresh();
+$('refresh').onclick=()=>{clear();refresh();};
 refresh();

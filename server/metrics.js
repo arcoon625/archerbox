@@ -1,15 +1,6 @@
 import {DAY} from '../public/charts/rules.js';
 
-// Scan starts in player/game order once. Collapse reloads before joining
-// profiles, and reuse those visits for all the dashboard's summaries.
-const visits=`WITH ordered AS (
- SELECT user_id,game,started,
- LAG(started) OVER (PARTITION BY user_id,game ORDER BY started,rowid) prior
- FROM chart_sessions WHERE started BETWEEN ? AND ?
-), visits AS MATERIALIZED (
- SELECT s.user_id,s.game,s.started,p.name FROM ordered s JOIN social_profiles p ON p.id=s.user_id
- WHERE s.started>=? AND (prior IS NULL OR s.started-prior>=1800000)
-)`;
+// metric_visits holds one row per visit, regardless of reload count.
 const counts='COUNT(DISTINCT user_id) players, COUNT(*) sessions';
 export async function metrics(db,params,now=Date.now()){
  const days=Number(params.get('days')??1),game=params.get('game')||'';
@@ -20,22 +11,22 @@ export async function metrics(db,params,now=Date.now()){
  const query=(sql,...args)=>db.prepare(sql).bind(...args).all().then(r=>r.results);
  if(params.has('people')){
   // Group by profile, even when two people use the same display name.
-  const people=await query(`${visits}, activity AS (
-    SELECT s.user_id,s.name,s.game,COUNT(*) plays FROM visits s
-    WHERE instr(lower(s.name),lower(?))>0 AND (?='' OR s.game=?)
+  const people=await query(`WITH activity AS (
+    SELECT s.user_id,p.name,s.game,COUNT(*) plays FROM metric_visits s JOIN social_profiles p ON p.id=s.user_id
+    WHERE s.started BETWEEN ? AND ? AND instr(lower(p.name),lower(?))>0 AND (?='' OR s.game=?)
     GROUP BY s.user_id,s.game
    ) SELECT name,SUM(plays) sessions,json_group_object(game,plays) games
    FROM activity GROUP BY user_id ORDER BY sessions DESC,name COLLATE NOCASE,user_id LIMIT 26 OFFSET ?`,
-   start-1800000,now,start,(params.get('q')||'').slice(0,64),game,game,offset);
+   start,now,(params.get('q')||'').slice(0,64),game,game,offset);
   return {more:people.length>25,people:people.slice(0,25).map(p=>({...p,games:JSON.parse(p.games)}))};
  }
  const [rows,live]=await Promise.all([
-  query(`${visits}, summary AS (
+  query(`WITH summary AS (
    SELECT MIN(started) first,${counts},
    COUNT(DISTINCT CASE WHEN started>=? THEN user_id END) day,
    COUNT(DISTINCT CASE WHEN started>=? THEN user_id END) week,
    COUNT(DISTINCT CASE WHEN started>=? THEN user_id END) month
-   FROM visits
+   FROM metric_visits WHERE started<=?
   ), bounds AS (
    SELECT COALESCE(?,first,?) origin FROM summary
   ), limits AS (
@@ -44,11 +35,11 @@ export async function metrics(db,params,now=Date.now()){
    SELECT *,MAX(1,CAST((?-origin+bins-1)/bins AS INTEGER)) width FROM limits
   )
   SELECT 'total' kind,NULL label,players,sessions,first,day,week,month,origin,bins,width FROM summary,chart
-  UNION ALL SELECT 'game',game,${counts},NULL,NULL,NULL,NULL,NULL,NULL,NULL FROM visits WHERE started>=? GROUP BY game
+  UNION ALL SELECT 'game',game,${counts},NULL,NULL,NULL,NULL,NULL,NULL,NULL FROM metric_visits WHERE started BETWEEN ? AND ? GROUP BY game
   UNION ALL SELECT 'trend',MIN(bins-1,CAST((started-origin)/width AS INTEGER)) bucket,${counts},NULL,NULL,NULL,NULL,NULL,NULL,NULL
-   FROM visits,chart WHERE started>=origin GROUP BY bucket
-  UNION ALL SELECT 'previous',NULL,${counts},NULL,NULL,NULL,NULL,NULL,NULL,NULL FROM visits WHERE started>=? AND started<?`,
-   0,now,0,now-DAY,now-7*DAY,now-30*DAY,days?start:null,now,days===1?24:days||null,now,DAY,DAY,now,start,start-days*DAY,start),
+   FROM metric_visits,chart WHERE started BETWEEN origin AND ? GROUP BY bucket
+  UNION ALL SELECT 'previous',NULL,${counts},NULL,NULL,NULL,NULL,NULL,NULL,NULL FROM metric_visits WHERE started>=? AND started<?`,
+   now-DAY,now-7*DAY,now-30*DAY,now,days?start:null,now,days===1?24:days||null,now,DAY,DAY,now,start,now,now,start-days*DAY,start),
   query(`SELECT COUNT(DISTINCT user_id) players FROM chart_presence JOIN social_profiles p ON p.id=user_id
     WHERE game IS NOT NULL AND chart_presence.seen>? AND chart_presence.seen<=?`,now-75000,now)
  ]);
