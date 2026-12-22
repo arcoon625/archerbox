@@ -12,3 +12,26 @@
 #ultimate button:is(:hover,[aria-pressed=true],.go){background:#75f6d1;color:#061c24}
 #ultimate button:disabled{opacity:.5;cursor:default}
 .utBonus{position:fixed;top:20%;left:50%;transform:translateX(-50%);background:#84ffd5;color:#071321;padding:12px;border-radius:10px;z-index:99999;font:bold 16px system-ui;pointer-events:none}
+#ultimate section:has(.playerCard){grid-template-columns:repeat(auto-fill,minmax(min(180px,44%),1fr));gap:clamp(8px,1.3vw,16px)}
+#ultimate article.playerCard{
+ border:3px solid transparent;border-radius:13px;padding:4px;gap:0;
+ background:linear-gradient(#091422,#091422) padding-box,linear-gradient(125deg,var(--ink),white 18%,var(--ink) 31%,#253549 58%,var(--ink) 73%,white 86%,var(--ink)) border-box;
+ box-shadow:0 7px 13px #0006,inset 0 0 0 1px #fff5;container-type:inline-size;
+}
+#ultimate .portrait{
+ position:relative;isolation:isolate;display:grid;place-items:center;aspect-ratio:1;width:100%;overflow:hidden;border-radius:6px 6px 0 0;
+ background:repeating-linear-gradient(123deg,#fff1 0 1px,transparent 1px 6px),linear-gradient(123deg,transparent 35%,var(--trim) 35% 38%,transparent 38% 40%,var(--trim) 40% 41%,transparent 41%),radial-gradient(ellipse at 60% 70%,white,var(--club) 60%,#061225);
+ font:italic 900 31cqw system-ui;color:white
+}
+#ultimate .portrait img{position:absolute;width:100%;height:94%;bottom:0;object-fit:cover;object-position:center top;filter:drop-shadow(1px 2px 5px #0007)}
+#ultimate .legend img{height:100%;object-position:center 12%}
+#ultimate .portrait:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#07101e,transparent 26%),linear-gradient(135deg,#0008,transparent 42%);pointer-events:none}
+#ultimate .foil .portrait:after{background:linear-gradient(0deg,#07101e,transparent 27%),linear-gradient(115deg,#070a22aa,#7cffee55 17%,#ec96ff48 20%,transparent 30% 70%,#ffe77850 85%,#40d2ff48)}
+#ultimate .grade,#ultimate .edition{position:absolute;z-index:1;left:0;background:#061120ed;color:var(--ink);text-align:center;text-transform:uppercase}
+#ultimate .grade{top:0;font:italic 1000 18cqw/1 system-ui;padding:4% 6% 6% 3%;clip-path:polygon(0 0,100% 0,90% 82%,0 100%)}
+#ultimate .grade span{display:block;font-size:8cqw;line-height:1.3;color:#fff}
+#ultimate .edition{bottom:0;font:900 6.4cqw system-ui;letter-spacing:.08em;padding:2% 6% 2% 4%;clip-path:polygon(0 0,90% 0,100% 100%,0 100%)}
+#ultimate .nameplate{display:grid;place-items:center;padding:6% 2%;text-align:center;background:linear-gradient(115deg,#081425,color-mix(in srgb,var(--club),#081425 58%));border-top:2px solid var(--ink)}
+#ultimate .nameplate b{font:italic 900 9.7cqw/1.07 system-ui;letter-spacing:-.04em;overflow-wrap:anywhere}
+#ultimate .nameplate small{font-size:6.6cqw;letter-spacing:.08em;margin-top:4%}
+#ultimate .playerCard button{margin-top:4px}

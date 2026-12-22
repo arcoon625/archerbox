@@ -1,3 +1,6 @@
+import {portraits} from './portraits.js'
+import {TEAMS} from '../touchdown-rush/teams.js'
+const teams=new Map(TEAMS.map(t=>[t.shortName,t]))
 import {cards,tiers,value,packs,starter,applyRoster,buy,equip,recycle} from './rules.js'
 import {readWallet,transactWallet} from '../../economy/wallet.js'
 const colors=['#c0cde1','#5be699','#54bdff','#bf92ff','#ff77ba','#ffae47','#79ffef','#ffe06e']
@@ -11,7 +14,15 @@ export function club(){
  const fmt=n=>n.toLocaleString('en-US')
  function tile(k,i){
   const p=cards.get(k),t=p.tier
-  return `<article style="--ink:${colors[t]}"><small>${tiers[t]} · ${p.position}</small><strong>${p.ovr}</strong><i>#${p.number}</i><b>${p.name}</b><small>${p.club} ${p.hof?'· HOF':''}</small>
+  const team=teams.get(p.club)
+  const photo=p.hof?portraits[p.name]:'../touchdown-rush/faces/'+p.id+'.webp'
+  return `<article class="playerCard ${t>=4?'foil':''}" style="--ink:${colors[t]};--club:${team?.css||'#22446b'};--trim:${team?.accentCss||colors[t]}">
+  <div class="portrait ${p.hof?'legend':''}">
+   <img src="${photo}" alt="${p.name}" referrerpolicy="no-referrer" decoding="async">
+   <div class="grade">${p.ovr}<span>${p.position}</span></div>
+   <div class="edition">${p.hof?'HOF · ':''}${tiers[t]}</div>
+  </div>
+  <div class="nameplate"><b>${p.name}</b><small>${p.club} · #${p.number}</small></div>
   ${page==='Bench'?`<button data-start="${i}">Start</button><button data-sell="${i}">Sell $${fmt(value[t])}</button>${t<7?`<button aria-pressed="${chosen.includes(i)}" data-pick="${i}">${chosen.includes(i)?'✓ Selected':'Trade'}</button>`:''}`:''}</article>`
  }
  function render(){
@@ -28,11 +39,15 @@ export function club(){
  }
  function show(){render();box.showModal();box.scrollTop=0}
  function mount(refresh){
-  const link=document.createElement('link');link.rel='stylesheet';link.href='../ultimate-team/style.css';document.head.append(link)
+  const link=document.createElement('link');link.rel='stylesheet';link.href='../ultimate-team/style.css?v=portraits1';document.head.append(link)
   box=document.createElement('dialog');box.id='ultimate';document.body.append(box)
   const title=document.querySelector('#menu h1')
   title.innerHTML='NFL<br><em>ULTIMATE TEAM</em>'
   const open=document.createElement('button');open.className='primary';open.textContent='MY TEAM / PACKS';open.onclick=show;title.after(open)
+  box.addEventListener('error',e=>{
+   const img=e.target
+   if(img.tagName==='IMG')img.replaceWith(document.createTextNode(img.alt.split(' ').map(n=>n[0]).join('')))
+  },true)
   box.onclose=refresh
   box.onclick=async e=>{
    const b=e.target.closest('button');if(!b)return

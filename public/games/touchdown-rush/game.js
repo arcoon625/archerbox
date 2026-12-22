@@ -4,7 +4,7 @@ import {makeWeatherScene} from './weather-scene.js?v=venue1';
 import {setupSeasonClub} from './season-ui.js?v=levels1';
 import {createFrameRecovery} from '../../game-errors.js?v=recovery1';
 import {createCoinRun} from '../../economy/wallet.js?v=rarecoins1';
-import {club} from '../ultimate-team/club.js';
+import {club} from '../ultimate-team/club.js?v=portraits1';
 const ultimate=new URLSearchParams(location.search).has('ultimate')?club():null;
 const footballId=ultimate?'ultimate-team':'touchdown-rush';
 let coinRun=createCoinRun(footballId);
