@@ -35,3 +35,58 @@
 #ultimate .nameplate b{font:italic 900 9.7cqw/1.07 system-ui;letter-spacing:-.04em;overflow-wrap:anywhere}
 #ultimate .nameplate small{font-size:6.6cqw;letter-spacing:.08em;margin-top:4%}
 #ultimate .playerCard button{margin-top:4px}
+
+/* Foil sleeves */
+#ultimate .shop{grid-template-columns:repeat(auto-fill,minmax(min(186px,44%),1fr))}
+#ultimate .shop article{text-align:center;align-content:space-between;background:linear-gradient(#ffffff06,#0004);border-color:#ffffff26}
+#ultimate .shop button[data-demo]{background:transparent;color:var(--ink);padding:4px}
+#ultimate .sleeve{
+ position:relative;container-type:inline-size;width:94%;aspect-ratio: .71;margin:4% auto 8%;display:grid;grid-template-rows:7% 1fr 7%;color:var(--metal);filter:drop-shadow(2px 8px 5px #0009);isolation:isolate
+}
+#ultimate .seal{
+ background:repeating-linear-gradient(90deg,#0008 0,#fff6 1%,transparent 2.1%),linear-gradient(var(--metal),#fff 28%,var(--metal) 65%,#0004),var(--metal);
+ mask:conic-gradient(from 135deg at top,#000 90deg,transparent 0) top/4% 32% repeat-x,linear-gradient(black,black) bottom/100% 74% no-repeat
+}
+#ultimate .seal:last-child{transform:rotate(180deg)}
+#ultimate .print{
+ display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;text-align:center;overflow:hidden;
+ background:linear-gradient(90deg,#000b,#fff5 3%,transparent 8% 92%,#fff5 97%,#000a),
+ repeating-linear-gradient(var(--tilt),transparent 0 3%,#fff1 3.3% 3.6%),
+ linear-gradient(var(--tilt),var(--metal),#071224 20% 49%,var(--metal) 49% 51%,#141824 52%,var(--metal));
+ border-block:1px solid #fff8;
+}
+#ultimate .print span,#ultimate .series{font:900 5.7cqw system-ui;letter-spacing:.1em;color:white;text-shadow:0 1px 4px #000}
+#ultimate .series{font-size:5cqw;background:#040b18db;padding:3% 5%}
+#ultimate .print svg{width:80%;height:auto;filter:drop-shadow(1px 3px 2px #0009)}
+#ultimate .packTitle{font:italic 1000 18cqw/.96 system-ui;text-transform:uppercase;letter-spacing:-.07em;color:white;text-shadow:1px 2px #070e20,0 0 8px var(--metal)}
+#ultimate .sleeve:after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:overlay;background:linear-gradient(100deg,#0007,white 14%,#0009 28%,#fff3 33%,transparent 47%,#0007 67%,white 86%,#0009),repeating-conic-gradient(from 40deg at 0 86%,#fff2 0deg,transparent 4deg,#0003 9deg)}
+#ultimate .shop article:hover .sleeve{transform:rotate(-3deg) scale(1.04)}
+/* Reveal stage */
+#ultimate:has(.showcase){padding:0;overflow:hidden}
+#ultimate .showcase{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;text-align:center;background:radial-gradient(ellipse,color-mix(in srgb,var(--ink) 36%,#041326),#020917 70%);isolation:isolate;overflow:hidden}
+#ultimate .openingTop,#ultimate .openingButtons{padding:14px;position:relative;z-index:5;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
+#ultimate .openingButtons button{padding-inline:24px}
+#ultimate .stage{display:grid;place-items:center;position:relative;container-type:size}
+#ultimate .stage>*{position:absolute}
+#ultimate .stage .sleeve{width:min(55cqh,66cqw);margin:0;animation:utRip var(--wait) ease-in forwards}
+#ultimate .stage .seal:first-child{animation:utTear var(--wait) ease-in forwards}
+#ultimate .prize{width:min(54cqh,65cqw,310px);animation:utAppear .25s var(--wait) both}
+#ultimate .prize article{max-width:none;box-shadow:0 0 36px color-mix(in srgb,var(--ink) 65%,transparent)}
+#ultimate .rarity,#ultimate .crown{position:absolute;width:100%;font:italic 1000 min(7cqh,10cqw)/1 system-ui;text-transform:uppercase;color:var(--ink);text-shadow:0 0 24px currentColor;top:104%}
+#ultimate .crown{top:auto;bottom:100%;font-size:10cqh}
+#ultimate .spark{width:6px;height:13px;background:var(--ink);animation:utBurst 1.8s calc(var(--wait) + var(--lag)) ease-out both}
+#ultimate .spark:nth-child(odd){background:white;width:4px}
+#ultimate .ring,#ultimate .halo{width:40vmin;aspect-ratio:1;border-radius:50%;border:4px solid var(--ink);box-shadow:0 0 36px var(--ink);animation:utRing 1s var(--wait) both}
+#ultimate .halo{border:12px double var(--ink);animation-delay:calc(var(--wait) + .32s)}
+#ultimate .rays{width:160vmax;aspect-ratio:1;background:repeating-conic-gradient(var(--ink) 0deg,transparent 9deg 20deg);opacity:.18;animation:utRotate 25s linear infinite}
+#ultimate .beam{height:150%;width:55%;top:-12%;background:linear-gradient(var(--ink),transparent);clip-path:polygon(46% 0,54% 0,100% 100%,0 100%);left:-4%;opacity:.42;transform-origin:top;animation:utSweep 2s infinite alternate ease-in-out}
+#ultimate .beam.right{left:auto;right:-4%;animation-direction:alternate-reverse}
+#ultimate .flood{inset:3% 5% auto;height:9%;background:radial-gradient(white 23%,var(--ink) 30%,transparent 55%) 0 0/2.5cqh 2.5cqh;filter:drop-shadow(0 0 6px var(--ink));mask:linear-gradient(90deg,black 18%,transparent 28% 72%,black 82%)}
+@keyframes utRip{0%{transform:scale(.7)}30%,50%{transform:rotate(4deg)}40%,60%{transform:rotate(-4deg)}75%{transform:translateY(0)}100%{transform:translateY(140%);opacity:0}}
+@keyframes utTear{65%{transform:none}100%{transform:translate(50%,-800%) rotate(40deg);opacity:0}}
+@keyframes utAppear{from{opacity:0}to{opacity:1}}
+@keyframes utBurst{0%{transform:scale(0)}55%{opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(var(--spin));opacity:0}}
+@keyframes utRing{from{transform:scale(.4)}to{transform:scale(2.6);opacity:0}}
+@keyframes utRotate{to{transform:rotate(360deg)}}
+@keyframes utSweep{from{transform:rotate(-30deg)}to{transform:rotate(20deg)}}
+@media(prefers-reduced-motion:reduce){#ultimate .stage>*{animation:none}#ultimate .stage :is(.sleeve,.spark,.ring,.halo){display:none}}
