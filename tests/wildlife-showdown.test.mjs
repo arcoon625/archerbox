@@ -147,6 +147,13 @@ test('registered friends can use only owned teams and each private move stays hi
   assert.equal(purchase.status,200);
   assert.equal((await act(a,{action:'pack',pack:'forest-floor',request:replay})).body.club.cash,purchase.body.club.cash);
   assert.equal((await request(b.cookie,'/api/wildlife')).body.club.cash,32);
+  const order={action:'arch-pack',pack:'forest-floor',price:10,request:crypto.randomUUID()};
+  assert.equal((await act(b,{...order,price:0})).status,409);
+  const paid=await act(b,order);
+  assert.equal(paid.status,200);
+  assert.equal(paid.body.club.cash,32);
+  assert.equal(paid.body.club.lastPack.id,order.pack);
+  assert.deepEqual((await act(b,order)).body.club.owned,paid.body.club.owned);
   assert.equal(await confirmWildlifeWin(db,a.body.profile.code,'discovery:'+crypto.randomUUID(),1),false);
   assert.equal((await request(a.cookie,'/api/social/add',{code:b.body.profile.code})).status,200);
   const friend=(await request(a.cookie,'/api/social/state')).body.friends[0].id;

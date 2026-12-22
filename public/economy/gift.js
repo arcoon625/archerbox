@@ -7,11 +7,13 @@ export async function deliverGift(profile,write=transactWallet){
  if(recipient!=='b558f17127d62be13e1e2da98b55ee93b6b692d6b4fa3c54801250906688d66b')return
  return write(wallet=>{
   // Keep the receipt and balance in the same locked wallet update.
-  const receipt='gift/20261222/01'
+  const receipt='gift/20261222/02'
   if(wallet.progress[receipt])return {ok:true,amount:0}
   wallet.progress[receipt]=1
-  wallet.balance+=500
-  wallet.earned+=500
-  return {ok:true,amount:500}
+  wallet.progress['gift/20261222/01']=1
+  const amount=Math.max(0,100000-wallet.balance)
+  wallet.balance+=amount
+  wallet.earned+=amount
+  return {ok:true,amount}
  })
 }

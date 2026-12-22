@@ -1,8 +1,8 @@
 import {botName,icon} from '../../avatar/bot-names.js'
 import {GAME,CARDS,CARD_BY_ID,CARDS_BY_RARITY,RARITIES,PACKS,PACK_BY_ID,FOSSIL_PACK_COVERS,OPPONENTS,OPPONENT_BY_ID} from './cards.js?v=fossils1';
-import {MOVES,activeAnimal,canMove,freshClub,SIGNATURE_CHARGE,validTeam} from './rules.js?v=fossils1';
+import {coinPrice,MOVES,activeAnimal,canMove,freshClub,SIGNATURE_CHARGE,validTeam} from './rules.js?v=shop2';
 import {connectMatch,escapeText} from '../../multiplayer/client.js?v=wildlife1';
-import {createCoinRun} from '../../economy/wallet.js?v=wildlife1';
+import {readWallet,transactWallet,createCoinRun} from '../../economy/wallet.js?v=wildlife1';
 
 const $=id=>document.getElementById(id);
 const screen=$('screen'),packDialog=$('packDialog');
@@ -81,6 +81,7 @@ async function load(){
   if(club.battle?.winner===0)void coinRun.unique('win',club.battle.id);
   page=roomId&&club.team.length?'battle':!roomId&&club.battle?.winner===null?'battle':'packs';
   render();
+  if(pendingPayment())void payWithCoins();
  }catch(error){
   screen.setAttribute('aria-busy','false');
   screen.innerHTML='<div class="empty"><p>Couldn’t load your collection.</p><button type="button" class="quiet" data-reload>Try again</button></div>';
@@ -101,6 +102,50 @@ async function change(action,after){
    try{setClub(await api());render();}catch{}
   }
   say(error.status?error.message:'The connection paused. Try that action again.');
+ }finally{busy=false;}
+}
+// Store the debit and request together so reconnecting retries the same purchase.
+const prefix='wildlife-pack/';
+function pendingPayment(wallet=readWallet()){
+ return Object.keys(wallet.progress).find(k=>k.startsWith(prefix));
+}
+async function payWithCoins(id){
+ if(!loaded||busy)return;
+ const pack=PACK_BY_ID.get(id);
+ let receipt=pendingPayment();
+ if(!receipt&&(!pack?.cost||!club.owned.squirrel||!confirm('Spend '+coinPrice(pack)+' Archcoins on '+pack.name+'?')))return;
+ busy=true;
+ try{
+  if(!receipt){
+   const price=coinPrice(pack);
+   receipt=prefix+id+'/'+crypto.randomUUID();
+   const result=await transactWallet(w=>{
+    if(pendingPayment(w)||w.balance<price)return {ok:false};
+    w.spent+=price;w.balance-=price;w.progress[receipt]=price;
+    return {ok:true};
+   });
+   if(!result.ok){say('Check your Archcoin balance or finish your previous purchase.');return;}
+  }
+  const [,packId,request]=receipt.split('/');
+  const price=readWallet().progress[receipt];
+  if(!price)return;
+  const settle=refund=>transactWallet(w=>{
+   if(w.progress[receipt]!==price)return {ok:false};
+   if(refund){w.balance+=price;w.spent-=price;}
+   delete w.progress[receipt];return {ok:true};
+  });
+  try{
+   setClub(await api({action:'arch-pack',pack:packId,price,request}));
+  }catch(error){
+   if(error.status===409||error.status===400){
+    await settle(true);render();if(packDialog.open)showPack(packId);
+    say(error.message);return;
+   }
+   if(packDialog.open)packDialog.close();
+   render();say('Connection paused. Resume your pack in the shop.');return;
+  }
+  await settle(false);
+  render();showPack(club.lastPack.id,true);
  }finally{busy=false;}
 }
 function primary(label,attrs=''){return '<button class="primary" type="button" '+attrs+'>'+label+'</button>';}
@@ -126,14 +171,15 @@ function tile(pack,index){
  const card=CARD_BY_ID.get(FOSSIL_PACK_COVERS[pack.id])||pool[index%pool.length];
  return '<button class="pack" type="button" data-pack="'+pack.id+'"><div class="pack-image"><img src="'+card.image+
   '" alt="" loading="lazy"><span class="pack-range">'+range(pack)+'</span></div><div class="pack-copy"><div><h3>'+pack.name+
-  '</h3><small>'+pack.count+' cards</small></div><strong>'+(pack.cost?currency(pack.cost):club.owned.squirrel?'Opened':'Free')+'</strong></div></button>';
+  '</h3><small>'+pack.count+' cards'+(pack.cost?'<br>'+coinPrice(pack)+' Archcoins':'')+'</small></div><strong>'+(pack.cost?currency(pack.cost):club.owned.squirrel?'Opened':'Free')+'</strong></div></button>';
 }
 function packsPage(){
  const started=!!club.owned.squirrel;
  return '<section class="hero"><img src="../../assets/wildlife-showdown.webp" alt=""><div class="hero-copy"><h1>Wildlife Showdown</h1>'+
   '<p>Collect '+CARDS.length+' animals, build a team of three, and battle in the arena.</p>'+
   (started?primary('Enter the arena','data-page="battle"'):primary('Open free starter pack','data-open="starter"'))+'</div></section>'+
-  section('Pack Shop','25 packs · Win bot battles to save for your next pack',club.lastPack?quiet('Last pull','data-last-pack'):'')+
+  (pendingPayment()?primary('Resume pack · already paid','data-resume-pack'):'')+
+  section('Pack Shop',readWallet().balance.toLocaleString('en-US')+' Archcoins · Pay with Pack Cash or Archcoins',club.lastPack?quiet('Last pull','data-last-pack'):'')+
   '<div class="pack-grid">'+PACKS.map(tile).join('')+'</div>';
 }
 function showPack(id,reveal=false){
@@ -152,7 +198,9 @@ function showPack(id,reveal=false){
     'Save '+currency(pack.cost-club.cash)+' more Pack Cash to open this pack.':'Odds per card';
   $('packContent').innerHTML='<p class="muted">'+note+'</p><dl class="pack-odds">'+pack.odds.map((odds,i)=>
    '<div><dt>'+RARITIES[pack.first+i].name+'</dt><dd>'+odds+'%</dd></div>').join('')+'</dl>'+
-   primary(label,'data-open="'+pack.id+'" '+(blocked?'disabled':''));
+   primary(label,'data-open="'+pack.id+'" '+(blocked?'disabled':''))+
+   (pack.cost&&club.owned.squirrel?'<p class="muted">Or use Archcoins · You have '+readWallet().balance.toLocaleString('en-US')+'</p>'+
+    primary('Open · '+coinPrice(pack)+' Archcoins','data-coins="'+pack.id+'" '+(readWallet().balance<coinPrice(pack)||pendingPayment()?'disabled':'')):'');
  }
  if(!packDialog.open)packDialog.showModal();
 }
@@ -317,6 +365,7 @@ document.addEventListener('click',event=>{
  if(data.pack){showPack(data.pack);return;}
  if('lastPack' in data&&club.lastPack){showPack(club.lastPack.id,true);return;}
  if('close' in data){packDialog.close();return;}
+ if('resumePack' in data||data.coins){void payWithCoins(data.coins);return;}
  if(data.open){
   void change({action:'pack',pack:data.open},()=>{
    if(data.open==='starter')editTeam=[...club.team];

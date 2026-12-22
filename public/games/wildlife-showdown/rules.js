@@ -12,16 +12,17 @@ export function validTeam(team,owned){
  return Array.isArray(team)&&team.length===TEAM_SIZE&&new Set(team).size===TEAM_SIZE&&
   team.every(id=>typeof id==='string'&&CARD_BY_ID.has(id)&&(!owned||owned[id]>0));
 }
-export function openPack(club,id,random=Math.random){
+export const coinPrice=pack=>Math.ceil(pack.cost/20);
+export function openPack(club,id,random=Math.random,coins=false){
  const pack=PACK_BY_ID.get(id),free=id==='starter';
- if(!pack||free&&club.owned.squirrel>0||!free&&!club.owned.squirrel||club.cash<pack.cost)return false;
+ if(!pack||free&&club.owned.squirrel>0||!free&&!club.owned.squirrel||(coins?free:club.cash<pack.cost))return false;
  const pulled=free?[...starter]:[];
  for(let i=pulled.length;i<pack.count;i++){
   let roll=random()*100,rarity=pack.first;
   for(const chance of pack.odds){if(roll<chance)break;roll-=chance;rarity++;}
   pulled.push(seededPick(CARDS_BY_RARITY[rarity],random).id);
  }
- club.cash-=pack.cost;
+ if(!coins)club.cash-=pack.cost;
  if(free){club.cash+=32;club.team=[...starter];}
  for(const card of pulled)club.owned[card]=(club.owned[card]||0)+1;
  club.lastPack={id,cards:pulled};

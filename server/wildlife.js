@@ -1,5 +1,5 @@
-import {GAME} from '../public/games/wildlife-showdown/cards.js';
-import {freshClub,openPack,validTeam,startBotBattle,playBotRound} from '../public/games/wildlife-showdown/rules.js';
+import {GAME,PACK_BY_ID} from '../public/games/wildlife-showdown/cards.js';
+import {coinPrice,freshClub,openPack,validTeam,startBotBattle,playBotRound} from '../public/games/wildlife-showdown/rules.js';
 
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status});};
 const uuid=value=>typeof value==='string'&&/^[a-f0-9-]{36}$/.test(value);
@@ -22,6 +22,11 @@ export async function confirmWildlifeWin(db,user,run,amount){
 }
 function apply(club,body){
  switch(body.action){
+  case 'arch-pack':{
+   const pack=PACK_BY_ID.get(body.pack);
+   if(!pack||!pack.cost||body.price!==coinPrice(pack)||!openPack(club,pack.id,Math.random,true))fail('Check your pack price and open your free starter first.',409);
+   break;
+  }
   case 'pack':
    if(typeof body.pack!=='string'||!openPack(club,body.pack))fail('Check your Pack Cash or open your free starter first.',409);
    break;
