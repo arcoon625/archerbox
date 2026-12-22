@@ -1,5 +1,6 @@
+import {opening,wrapper} from './opening.js';
 import {botName,icon} from '../../avatar/bot-names.js'
-import {GAME,CARDS,CARD_BY_ID,CARDS_BY_RARITY,RARITIES,PACKS,PACK_BY_ID,FOSSIL_PACK_COVERS,OPPONENTS,OPPONENT_BY_ID} from './cards.js?v=fossils1';
+import {GAME,CARDS,CARD_BY_ID,RARITIES,PACKS,PACK_BY_ID,OPPONENTS,OPPONENT_BY_ID} from './cards.js?v=fossils1';
 import {coinPrice,MOVES,activeAnimal,canMove,freshClub,SIGNATURE_CHARGE,validTeam} from './rules.js?v=shop2';
 import {connectMatch,escapeText} from '../../multiplayer/client.js?v=wildlife1';
 import {readWallet,transactWallet,createCoinRun} from '../../economy/wallet.js?v=wildlife1';
@@ -165,12 +166,9 @@ function range(pack){
  const min=RARITIES[pack.first].name,max=RARITIES[pack.first+pack.odds.length-1].name;
  return min+'–'+max;
 }
-function tile(pack,index){
- const tier=pack.first+pack.odds.length-1;
- const pool=CARDS_BY_RARITY[tier];
- const card=CARD_BY_ID.get(FOSSIL_PACK_COVERS[pack.id])||pool[index%pool.length];
- return '<button class="pack" type="button" data-pack="'+pack.id+'"><div class="pack-image"><img src="'+card.image+
-  '" alt="" loading="lazy"><span class="pack-range">'+range(pack)+'</span></div><div class="pack-copy"><div><h3>'+pack.name+
+function tile(pack){
+ return '<button class="pack" type="button" data-pack="'+pack.id+'">'+wrapper(pack)+
+  '<span class="pack-range">'+range(pack)+'</span><div class="pack-copy"><div><h3>'+pack.name+
   '</h3><small>'+pack.count+' cards'+(pack.cost?'<br>'+coinPrice(pack)+' Archcoins':'')+'</small></div><strong>'+(pack.cost?currency(pack.cost):club.owned.squirrel?'Opened':'Free')+'</strong></div></button>';
 }
 function packsPage(){
@@ -179,14 +177,19 @@ function packsPage(){
   '<p>Collect '+CARDS.length+' animals, build a team of three, and battle in the arena.</p>'+
   (started?primary('Enter the arena','data-page="battle"'):primary('Open free starter pack','data-open="starter"'))+'</div></section>'+
   (pendingPayment()?primary('Resume pack · already paid','data-resume-pack'):'')+
-  section('Pack Shop',readWallet().balance.toLocaleString('en-US')+' Archcoins · Pay with Pack Cash or Archcoins',club.lastPack?quiet('Last pull','data-last-pack'):'')+
+  section('Pack Shop',readWallet().balance.toLocaleString('en-US')+' Archcoins · Pay with Pack Cash or Archcoins',club.lastPack?quiet('Replay last pull','data-last-pack'):'')+
   '<div class="pack-grid">'+PACKS.map(tile).join('')+'</div>';
 }
-function showPack(id,reveal=false){
+function showPack(id,reveal=false,summary=false){
  const pack=PACK_BY_ID.get(id);
  if(!pack)return;
  $('packTitle').textContent=reveal?pack.name+' pull':pack.name;
  $('packNote').textContent=reveal?'Your cards are in your collection.':pack.count+' cards · '+range(pack);
+ if(reveal&&!summary){
+  if(!packDialog.open)packDialog.showModal();
+  opening($('packContent'),pack,club.lastPack.cards,animalCard,()=>showPack(id,true,true));
+  return;
+ }
  if(reveal){
   $('packContent').innerHTML='<div class="pack-reveal">'+club.lastPack.cards.map(id=>animalCard(CARD_BY_ID.get(id))).join('')+
    '</div>'+primary('View collection','data-page="collection"');
@@ -203,6 +206,7 @@ function showPack(id,reveal=false){
     primary('Open · '+coinPrice(pack)+' Archcoins','data-coins="'+pack.id+'" '+(readWallet().balance<coinPrice(pack)||pendingPayment()?'disabled':'')):'');
  }
  if(!packDialog.open)packDialog.showModal();
+ packDialog.scrollTop=0;
 }
 function teamFields(){
  const valid=validTeam(editTeam,club.owned),saved=valid&&editTeam.every((id,i)=>id===club.team[i]);
