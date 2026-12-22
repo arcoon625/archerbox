@@ -202,7 +202,7 @@ export function makeCourt(surface){
     sphere(head,skin,0,0,0,.149,.198,.143,true);
     sphere(head,hair,0,.078,-.012,.155,.138,.145,true);
     box(head,trim,0,.056,.135,.269,.051,.155);
-    if(!player)tag(root,8,2.44,2.5);avatarSlot(head,{scale:.71,y:-1.95*.71,headOnly:true}).setLook(player?readSavedLook():{cpuId:8});
+    tag(root,player?null:8,2.44,2.5);avatarSlot(head,{scale:.71,y:-1.95*.71,headOnly:true}).setLook(player?readSavedLook():{cpuId:8});
     const legs=[-1,1].map(side=>{
       const group=new T.Group();group.position.set(side*.135,.95,0);root.add(group);
       sphere(group,'#e5dfd4',0,-.132,0,.123,.193,.133,true);

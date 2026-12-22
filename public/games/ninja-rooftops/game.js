@@ -1,3 +1,4 @@
+import {tag as playerTag} from '../../avatar/bot.js'
 import {readJoystick} from '../touch-joystick.js?v=sticksize1';
 import {createCoinRun} from '../../economy/wallet.js?v=rarecoins1';
 const coinRun=createCoinRun('ninja-rooftops');
@@ -15,7 +16,7 @@ function boot(){
  function beep(freq,duration=.1){try{audio??=new(window.AudioContext||window.webkitAudioContext)();audio.resume();const o=audio.createOscillator(),a=audio.createGain();o.type='sine';o.frequency.value=freq;a.gain.setValueAtTime(.025,audio.currentTime);a.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);o.connect(a);a.connect(audio.destination);o.start();o.stop(audio.currentTime+duration);}catch{}}
  function clear(){keys={};held={};stick={x:0,z:0};jumpQueued=false;look=null;$('stick').firstElementChild.style.transform='';document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'));}
  function disposeNinja(){if(!ninja)return;scene.remove(ninja);const geo=new Set(),mats=new Set();ninja.traverse(o=>{if(o.geometry)geo.add(o.geometry);if(o.material)mats.add(o.material);});geo.forEach(x=>x.dispose());mats.forEach(x=>x.dispose());}
- function setupWorld(){const key=index+'-'+difficulty;if(key!==worldKey){if(world){scene.remove(world.root);world.dispose();}world=makeWorld(g.course);scene.add(world.root);worldKey=key;}disposeNinja();ninja=makeNinja(outfit);scene.add(ninja);const c=COURSES[index];scene.background=new THREE.Color(c.sky);scene.fog=new THREE.Fog(c.fog,85,280);ambient.intensity=index===1?1.9:2.3;sun.intensity=index===1?1.3:2.3;}
+ function setupWorld(){const key=index+'-'+difficulty;if(key!==worldKey){if(world){scene.remove(world.root);world.dispose();}world=makeWorld(g.course);scene.add(world.root);worldKey=key;}disposeNinja();ninja=makeNinja(outfit);scene.add(ninja);playerTag(ninja,null,2.85);const c=COURSES[index];scene.background=new THREE.Color(c.sky);scene.fog=new THREE.Fog(c.fog,85,280);ambient.intensity=index===1?1.9:2.3;sun.intensity=index===1?1.3:2.3;}
  function menu(){
   $('courses').innerHTML=COURSES.map((c,i)=>`<button data-course="${i}" aria-pressed="${i===index}"><b>${c.name}</b><small>${c.tag}</small></button>`).join('');$('courses').querySelectorAll('button').forEach(b=>b.onclick=()=>{index=+b.dataset.course;load();});
   $('outfits').innerHTML=OUTFITS.map((c,i)=>`<button data-outfit="${i}" aria-label="Choose ${c.name} ninja" aria-pressed="${i===outfit}" style="--color:${c.hex}"><i></i></button>`).join('');$('outfits').querySelectorAll('button').forEach(b=>b.onclick=()=>{outfit=+b.dataset.outfit;load();});

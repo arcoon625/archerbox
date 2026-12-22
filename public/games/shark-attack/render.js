@@ -1,3 +1,4 @@
+import {playerName} from '../../avatar/player-name.js'
 import {botAvatar} from '../../avatar/bot.js'
 import {speedboat,detailShark} from './craft.js?v=fleet1';
 import * as T from '../../vendor/three.module.js';
@@ -204,7 +205,7 @@ export function draw(g,seat,t,preview=false,heading=0,turn=0){
    dot.scale.setScalar(.17*(1-k)+.04);
   });
   if(live&&!preview&&(!fp||p!==me)){
-   const name=p===me?'YOU':p.name.slice(0,10)+(p.seat<0?' · CPU':'');
+   const name=p===me?playerName:p.name;
    at(name+(i?p.hp?'  '+'♥'.repeat(p.hp):' • SWIM':''),p.x,i?2.7:3,p.z,p===me?'#ffdf52':p.shield?'#217bbc':'#062536dd',p===me?'#12213c':'white');
   }
  });

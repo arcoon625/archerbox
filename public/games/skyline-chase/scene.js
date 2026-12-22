@@ -1,3 +1,4 @@
+import {playerName} from '../../avatar/player-name.js'
 import * as T from '../../vendor/three.module.js';
 import {avatarSlot} from '../../avatar/world-avatar.js?v=playavatar1';
 import {SAFE_Z,surface} from './rules.js?v=citycrew1';
@@ -369,14 +370,15 @@ export function makeScene(canvas,labelLayer){
   camera.position.lerp(cameraGoal,blend);look.lerp(lookGoal,blend);camera.lookAt(look);
   renderer.render(scene,camera);
   for(const p of g.actors){
-   const visible=!preview&&p.id!==seat&&p.state!=='caught';
+   const visible=!preview&&p.state!=='caught';
    let label=labels[p.id];
    if(!label&&visible){label=labels[p.id]=document.createElement('span');label.className='cityName';labelLayer.append(label);}
    if(!label)continue;
    labelPosition.set(p.x,p.y+2.17,p.z).project(camera);
    label.hidden=!visible||Math.abs(labelPosition.x)>1||Math.abs(labelPosition.y)>1||Math.abs(labelPosition.z)>1;
    if(!label.hidden){
-    const caption=p.name+(p.human?'':' · CPU')
+    const caption=p.id===seat?playerName:p.name
+    label.style.border=p.id===seat?'1px solid #ffe4a2':''
     if(label.textContent!==caption)label.textContent=caption;
     label.classList.toggle('away',p.online===false);
     label.style.left=(.5+labelPosition.x*.5)*canvas.clientWidth+'px';

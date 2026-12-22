@@ -318,6 +318,7 @@ export function buildRink(arena, teams, state) {
     for(const side of [-1,1])oval(chest,side*.214,.86,.046,.046,.094,.091,tint)
     return tag(root,i+18,2.56,2.18)
   })
+  const ownTag=tag(scene,null,2.56,2.3)
   const puck=pipe(scene,0,.071,0,.155,.105,'#15202b',true);
   const circleGeometry=new T.TorusGeometry(.62,.032,7,40).rotateX(-Math.PI/2);
   const ring=new T.Mesh(circleGeometry,new T.MeshBasicMaterial({color:'#43d3f3'}));scene.add(ring);
@@ -350,6 +351,7 @@ export function buildRink(arena, teams, state) {
     puckMark.position.set(game.puck.x,.022,game.puck.z);
     badges.forEach((label,i)=>label.visible=i!==game.controlled);
     const human=game.skaters[game.controlled];
+    ownTag.position.set(human.x,2.56,human.z);
     ring.position.set(human.x,.018,human.z);
     for(const [i,mark] of marks.entries()){
       const length=Math.hypot(aim.x-human.x,aim.z-human.z)||1;

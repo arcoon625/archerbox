@@ -1,3 +1,4 @@
+import {tag as playerTag} from '../../avatar/bot.js'
 import {botAvatar,botName} from '../../avatar/bot.js'
 import {animateGameEmote} from '../../multiplayer/game-emotes.js?v=gameemotes1';
 import * as T from '../../vendor/three.module.js';
@@ -84,7 +85,7 @@ export function createWorld(canvas){
  }
  // Distant uninhabited islets and sail silhouettes.
  for(const [x,z,r] of [[43,72,6],[-104,-57,6],[-105,-5,6],[110,-92,5]]){cyl(scene,r,r+1,2.2,'#aeb886',x,-1,z,24);palm(scene,x,z,1.3);}boat(scene,43,-24,.9);
- const player=createPlayer(person('player'));scene.add(player.root);
+ const player=createPlayer(person('player'));scene.add(player.root);playerTag(player.root,null,2.85);
  const friendRing=mesh(scene,new T.RingGeometry(.67,.8,32),new T.MeshBasicMaterial({color:'#96f1e0',side:T.DoubleSide,transparent:true,opacity:.75,toneMapped:false}),0,.09);
  friendRing.rotation.x=-Math.PI/2;friendRing.visible=false;
  let crewmate=null,friendTag=null,friendName='',friendLook=null,friendWalk=0,friendX=0,friendZ=0;

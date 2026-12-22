@@ -257,8 +257,10 @@ function makeActor(parent,id){
  const aura=id<=1?ball(root,new T.MeshBasicMaterial({color:0xb7e8ff,transparent:true,opacity:.19,depthWrite:false}),0,1,0,.67,1.09,.67):null;
  if(aura)aura.visible=false;
  const outfit=avatarSlot(body,{scale:.87});
+ const ownBadge=id<2?tag(body,null,2.74,2.15):null;
+ if(ownBadge)ownBadge.visible=false;
  const badge=tag(body,id,2.34,1.82);badge.visible=false;
- return {root,body,shirt,arms,legs,ground,marker,shadow,aura,outfit,badge};
+ return {root,body,shirt,arms,legs,ground,marker,shadow,aura,outfit,badge,ownBadge};
 }
 
 function pose(model,p,time,called,lead,own){
@@ -276,6 +278,7 @@ function pose(model,p,time,called,lead,own){
  const m=p.freeze>0?frozen:p.tagger?reds[p.id%reds.length]:own?lime:blues[p.id%blues.length];
  shirt.material=m;
  model.badge.visible=!p.human;
+ if(model.ownBadge)model.ownBadge.visible=own;
  if(!p.human&&model.cpuSide!==m){model.cpuSide=m;outfit.setLook({cpuId:p.id,team:m.color.getHex()})}
  if(p.human)model.cpuSide=null;
  const swing=Math.sin(p.stride*2.5)*Math.min(.85,p.moving*.11);

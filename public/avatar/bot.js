@@ -1,3 +1,4 @@
+import {playerName} from './player-name.js'
 import * as T from '../vendor/three.module.js'
 import {botName} from './bot-names.js'
 export {botName}
@@ -5,8 +6,8 @@ export function tag(parent,id,y=2.4,w=2){
  const canvas=document.createElement('canvas');canvas.width=384;canvas.height=72
  const ctx=canvas.getContext('2d')
  ctx.fillStyle='#0a1426db';ctx.beginPath();ctx.roundRect(2,2,380,68,27);ctx.fill()
- ctx.textAlign='center';ctx.font='900 38px system-ui';ctx.fillStyle='white';ctx.fillText(botName(id),148,49,260)
- ctx.fillStyle='#95e6ff';ctx.font='800 26px system-ui';ctx.fillText('CPU',328,46)
+ ctx.textAlign='center';ctx.font='900 38px system-ui';ctx.fillStyle='white';ctx.fillText(id===null?playerName:botName(id),192,49,348)
+
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
  const label=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false,transparent:true}))
  label.position.y=y;label.scale.set(w,w*.1875,1);parent.add(label);return label

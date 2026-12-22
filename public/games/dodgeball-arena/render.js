@@ -1,3 +1,4 @@
+import {playerName} from '../../avatar/player-name.js'
 import * as T from '../../vendor/three.module.js';
 import {makeCrowd} from '../breakaway-tag/crowd.js';
 import {target,tally,timed,modes} from './rules.js?v=modes2';
@@ -168,7 +169,7 @@ export function draw(g,seat,t){
   const at=new V(p.x/40,2.09,p.z/40).project(camera);
   const x=(at.x+1)*550;let y=(1-at.y)*325;
   {
-   const text=p.seat<0?p.name+' · CPU':p===me?'YOU':p.name.slice(0,12),size=p.seat<0?13:15;
+   const text=p===me?playerName:p.name,size=p.seat<0?13:15;
    hud.font='900 '+size+'px system-ui';
    const w=hud.measureText(text).width+14;
    while(y>84&&plates.some(q=>Math.abs(x-q.x)<(w+q.w)/2&&Math.abs(y-q.y)<23))y-=23;
