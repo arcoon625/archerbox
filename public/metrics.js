@@ -137,5 +137,4 @@ $('prev').onclick=()=>loadPeople(offset-25);
 $('next').onclick=()=>loadPeople(offset+25);
 $('measure').onchange=drawChart;
 $('refresh').onclick=()=>refresh();
-setInterval(()=>{if(!document.hidden&&!$('refresh').disabled&&!document.activeElement.closest('section,#ranges'))refresh()},60000);
 refresh();
