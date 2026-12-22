@@ -98,3 +98,22 @@ test('a room can be left, restored, and resumed with the same crew and quest pro
  assert.equal(view.match.quest.count,3);
  assert(view.match.x<initial);
 });
+
+test('friends can sail to Coral Cove at level five and share Black Ocean on Abyss Crown',()=>{
+ const voyage=createCrewVoyage('outer');
+ for(const [seat,sailor] of voyage.crew.entries()){
+  near(sailor,-51,43);
+  sailor.level=5;
+  assert(crewAction(voyage,seat,'travel',{id:'coral'}));
+  assert(!crewAction(voyage,seat,'travel',{id:'abyss'}));
+  sailor.level=100;
+  assert(crewAction(voyage,seat,'travel',{id:'abyss'}));
+  near(sailor,160,147);
+ }
+ Object.assign(voyage.crew[0],{fruit:'abyss',fruits:['abyss']});
+ assert(crewAction(voyage,0,'power',{index:1}));
+ const view=crewVoyageView(voyage,1);
+ assert.equal(view.areas[0].fruit,'abyss');
+ assert.equal(view.enemies.length,6);
+ assert(view.enemies.every(e=>e.name==='Abyss Warden'));
+});
