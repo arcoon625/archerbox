@@ -245,3 +245,32 @@ import * as builds from '../public/games/build-battle/rules.js';
  tickRoom(r,start+360000);
  assert.equal(r.status,'finished');
 }
+
+import {starter,buy,valid,equip,recycle,cards,packs} from '../public/games/ultimate-team/rules.js'
+{
+ const one=starter(),two=starter()
+ assert.equal(packs.length,15)
+ one.cash=200000
+ const [star]=buy(one,14)
+ assert.equal(cards.get(star).ovr,99)
+ assert.deepEqual(buy(one,0),[])
+ equip(one,22)
+ assert.ok(one.line.includes(22))
+ assert.equal(recycle(one,[22],false),undefined)
+ one.cash=600
+ for(let i=0;i<5;i++)buy(one,0)
+ const t=cards.get(one.owned[23]).tier
+ one.owned.fill(one.owned[23],23)
+ const [upgrade]=recycle(one,[23,24,25,26,27],true)
+ assert.equal(cards.get(upgrade).tier,t+1)
+ recycle(one,[23],false)
+ assert.ok(one.cash>0)
+ const lineup=one.line.map(i=>one.owned[i])
+ assert.ok(valid(lineup))
+ const match=room('ultimate-team',0,{lineup},{lineup:two.owned})
+ for(const [i,line] of [lineup,two.owned].entries()){
+  const r=match.match.teamRosters[i]
+  assert.deepEqual([...r.offense,...r.defense].map(p=>p.key),line)
+ }
+ advance(match,.1)
+}

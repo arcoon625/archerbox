@@ -18,6 +18,7 @@ export const FRIEND_GAMES=[
  {id:'shark-racing',name:'Shark Racing',arenas:['Coral Cove','Shipwreck Run','Glow Trench'],detail:'2 friends + 4 CPU sharks'},
  {id:'color-rush',name:'Color Rush',arenas:['Prism Plaza','Neon Night','Skyline Deck'],detail:'2 friends + 6 CPU rivals'},
  {id:'touchdown-rush',name:'NFL Football 27',arenas:['Sunday Field','Friday Lights','Harbor Stadium'],detail:'Opposing teams · 11v11 · CPU teammates'},
+ {id:'ultimate-team',name:'NFL Ultimate Team',arenas:['Sunday Field','Friday Lights','Harbor Stadium'],detail:'Opposing teams · 11v11 · CPU teammates'},
  {id:'mini-golf',name:'Mini Golf Mayhem',arenas:['All six holes',...COURSES.map(course=>course.name)],detail:'Two friends · Take turns · Lowest total wins'},
  {id:'fruit-seas',name:'Fruit Seas',arenas:['Starter Island'],detail:'Two friends · Five islands · Shared fights and quests'},
  {id:'bearwatch',name:'Survive 100 Days in a Forest',arenas:['Pine Hollow'],detail:'Two friends · Shared campfire · Survive together'},

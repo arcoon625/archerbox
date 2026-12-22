@@ -1,0 +1,8 @@
+<!doctype html><title>NFL Ultimate Team</title>
+<script type="module" src="../../bridge.js"></script>
+<script>
+const target=new URL('../touchdown-rush/index.html',location.href)
+target.search=location.search
+target.searchParams.set('ultimate','1')
+location.replace(target)
+</script>

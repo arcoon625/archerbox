@@ -19,6 +19,7 @@ export const METRICS=[
  ['jurassic-island','Missions completed',{mission:1},30,5],['snowball-showdown','Rounds won',{'round-win':1},30,5],
  ['disaster-island','Disasters survived',{survive:1},10,3],['laser-maze','Mazes escaped',{finish:1},20,3],
  ['battle-arena','Rounds won',{'round-win':1},60,8],['touchdown-rush','Touchdowns',{touchdown:1},60,8],
+ ['ultimate-team','Touchdowns',{touchdown:1},60,8],
  ['baseball-blast','Home runs',{'home-run':1},120,12],['neon-clash','Kills',{elimination:1},180,12],
  ['turbo-kart-racing','Races finished',{finish:1},12,2],['shark-racing','Races finished',{finish:1},20,3],
  ['alpine-rush','Trails finished',{finish:1},20,3],['ninja-rooftops','Courses finished',{finish:1},20,3],
