@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Build Battle</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(#74c6ff,#dff9ff 70%,#a8defe);color:#203153;font:650 15px system-ui;user-select:none}
+main{display:grid;grid-template-columns:min(330px,35%) 1fr;align-items:center;height:100dvh;padding:2vw;gap:1vw}
+aside{background:#fffdf5f5;border:3px solid white;box-shadow:0 9px 0 #29466737,0 16px 50px #125b8729;border-radius:24px;padding:18px;max-height:95dvh;overflow:auto}
+h1{font:italic 1000 clamp(31px,4.6vw,68px)/.86 system-ui;margin:14px 0;letter-spacing:-.065em;color:#273870}em{color:#f35939}
+h2{margin:6px 0}small{font-weight:900;color:#366192;letter-spacing:1px}
+button,select{font:bold 15px system-ui;border:none;border-radius:11px;background:#dce8fc;color:#203153;padding:11px;cursor:pointer;touch-action:manipulation}
+select,aside>button,#panel button{width:100%;margin-top:8px}
+button:hover{filter:brightness(.94)}button:disabled{opacity:.55;cursor:default}
+#start,#done{background:#ffbe33;box-shadow:0 3px #cd8724}
+#invite,button[aria-pressed=true]{background:#3148a3;color:white}
+#palette{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:12px 0}
+#palette button{padding:0;aspect-ratio:1;border-radius:7px;box-shadow:inset 0 -4px #0002;border:1px solid #152b592b}
+#palette [aria-pressed=true]{outline:3px solid #193370;outline-offset:1px}
+#tools,#stars{display:flex;gap:4px}#tools button,#stars button{flex:1;padding:9px 4px}
+#stars button{background:#ffdc73}#panel span,#panel b{display:block;margin:8px 0;overflow-wrap:anywhere}
+canvas{display:block;width:100%;height:100%;min-width:0;min-height:0;touch-action:none;cursor:crosshair}
+p{line-height:1.4;margin:10px 0}#ranking button{width:100%;margin:2px 0;text-align:left;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+@media(max-width:660px) and (orientation:portrait){main{grid-template-columns:100%;grid-template-rows:minmax(0,1fr) auto;padding:8px}canvas{grid-row:1}aside{max-height:55dvh;padding:12px}h1{font-size:32px}#palette{grid-template-columns:repeat(8,1fr);margin:7px auto;max-width:300px}p{margin:6px 0;font-size:13px}button,select{padding:7px}}
+</style>
+<main><aside>
+<small id="status">4 BUILDERS · 5 MINUTES</small>
+<h1 id="title">BUILD <em>BATTLE</em></h1>
+<h2 id="heading"></h2>
+<p id="hint">Pick a theme, stack blocks and vote for your favorite creations.</p>
+<select id="theme" aria-label="Theme"></select>
+<div id="palette" hidden></div>
+<div id="tools" hidden><button id="rotate">↻ Rotate</button><button id="undo">Undo</button><button id="erase">Erase</button></div>
+<div id="stars" hidden></div><div id="ranking"></div>
+<button id="done" hidden>Finish build</button>
+<button id="start">Play with CPUs</button>
+<button id="invite">Play with friends</button>
+<div id="panel"></div>
+<button id="leave" hidden>Leave match</button>
+</aside><canvas aria-label="Building island"></canvas></main>
+<script type="module" src="../../bridge.js"></script><script type="module" src="./game.js"></script></html>

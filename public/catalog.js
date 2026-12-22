@@ -1,4 +1,11 @@
 export const GAMES=[
+ {id:'build-battle',name:'Build Battle',category:'Party',format:'2D',accent:'#ffc65a',
+ image:'assets/build-battle.jpg',imageAlt:'Colorful block castle on a floating building island',
+ tag:'BUILD & VOTE',summary:'Four builders, one theme and five minutes to impress the judges.',
+ description:'Stack blocks to make a castle, cottage, lighthouse or rocket. Invite up to three friends or compete with CPU builders. Rate the other creations from one to five stars, then reveal the winners.',
+ features:['Four themes','16 shades','Private builds','Star voting'],
+ controls:[['TAP','Stack a block'],['ERASE','Remove the top block'],['ROTATE','Turn the island'],['UNDO','Reverse the last edit']],
+ label:'Solo or with friends',emoji:'🧱'},
  {id:'dodgeball-arena',name:'Dodgeball Arena',category:'Sports',format:'3D',accent:'#ff985b',
  image:'assets/dodgeball-3d.jpg',imageAlt:'Blue and orange squads throwing dodgeballs on the gym floor',
  tag:'8 ON 8',summary:'Throw, catch and dash in an 8v8 gym showdown.',

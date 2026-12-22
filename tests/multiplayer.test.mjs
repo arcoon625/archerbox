@@ -219,3 +219,29 @@ for(const role of [0,1,2]){
  }
 }
 assert.equal(createBay([{name:'Test',config:{model:99}}],1).actors[0].model,0);
+
+import * as builds from '../public/games/build-battle/rules.js';
+{
+ const board=builds.example(0,0);
+ for(let i=0;i<4;i++)assert(builds.valid(builds.example(i,1)));
+ const solo=builds.create(['You'],0,start);
+ builds.act(solo,0,'lock',{board},start);
+ const snapshot=builds.view(solo,0);
+ for(let id=1;id<4;id++)builds.act(solo,0,'rate',{id,stars:4},start);
+ assert.deepEqual(snapshot.ratings,[0,0,0,0]);
+ assert.equal(solo.phase,'finished');
+ const r=makeRoom(crypto.randomUUID(),{id:'a',name:'A'},{id:'b',name:'B'},2,start,'build-battle');
+ readyPlayer(r,'a',{},start);readyPlayer(r,'b',{},start);
+ event(r,0,'save',{board},start);
+ assert.equal(publicRoom(r,'b').match.boards,null);
+ assert.deepEqual(publicRoom(r,'b').match.board,builds.empty());
+ event(r,0,'lock',{board:['bad']},start);
+ assert(!r.match.done[0]);
+ for(const p of r.players)p.seen=start+300000;
+ tickRoom(r,start+300000);
+ assert.equal(r.match.phase,'vote');
+ event(r,0,'rate',{id:0,stars:5},start+300001);
+ assert.equal(r.match.votes[0][0],0);
+ tickRoom(r,start+360000);
+ assert.equal(r.status,'finished');
+}

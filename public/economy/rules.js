@@ -1,6 +1,7 @@
 import {holidayForItem,holidayOffer} from '../events/holidays.js?v=emotes1';
 // Every reward is earned by playing. Avatar items and Ranger Supply purchases share one wallet.
 export const REWARDS=[
+ ['build-battle','Build Battle','win','Building victory','Win a building contest.',24],
  ['shark-attack','Shark Attack','win','Lagoon victory','Win as the shark or the rescue team.',24],
  ['dodgeball-arena','Dodgeball Arena','win','Dodgeball win','Win an 8v8 match.',24],
  ['alpine-archery','Alpine Archery','win','Archery match won','Beat a bot or a friend at the alpine range.',40],
