@@ -19,3 +19,15 @@ h1{font-size:30px}#board{display:grid;grid-template-columns:repeat(4,1fr);gap:9p
 #buy{width:100%}
 @media(max-width:730px){section{flex-direction:column;align-items:stretch;text-align:center;padding:10px}.actions button{flex:1;padding:10px 2px;font-size:14px}nav button{font-size:0}nav button span{font-size:11px;margin:0}.brand,.bank{padding:10px}.bank strong,p{font-size:12px}small{font-size:9px}}
 @media(max-height:530px){.brand,.bank,section{padding:6px 12px}header{top:6px}main{bottom:9px}section{flex-direction:row;text-align:left}nav{margin-bottom:7px}nav button{padding:5px 1px}section small,.brand small,.bank small,nav button span{display:none}nav button{font-size:11px}.actions button{padding:9px;white-space:nowrap}h2{font-size:19px}#notice{top:15%}}
+#walk,#visit{background:var(--gold);box-shadow:0 4px #bc8027}
+nav{display:grid;grid-template-columns:repeat(10,1fr)}
+#map{position:absolute;right:3vw;top:23%;width:min(84px,22vh);border-radius:12px;pointer-events:none}
+footer{position:absolute;bottom:4vh;left:50%;transform:translateX(-50%);text-align:center;background:#0e382ede;border-radius:16px;padding:9px}
+footer small{margin:10px 4px 0;letter-spacing:.03em}#visit{width:100%;font-size:15px;padding:10px}
+#stick{position:absolute;bottom:5vh;left:4vw;width:min(130px,27vw,33vh);aspect-ratio:1;border-radius:50%;background:#113e3799;border:3px solid #fff9;touch-action:none;display:grid;place-items:center}
+#stick i{width:43%;height:43%;border-radius:50%;background:#fff6da;pointer-events:none}
+#details{min-width:0}h2{overflow-wrap:anywhere;font-size:clamp(18px,3vw,28px)}
+@media(max-width:730px){nav{grid-template-columns:repeat(5,1fr)}nav button{font-size:11px;padding:5px 0}nav button span{font-size:9px;margin-bottom:1px}#walk{padding:11px 7px;font-size:13px}.brand,.bank{padding:7px;font-size:14px}header{gap:4px}.bank b,.bank strong{font-size:12px}footer{left:65%;width:60%}footer small{display:none}#visit{font-size:13px}.actions button{white-space:nowrap}}
+@media(max-height:530px){nav{grid-template-columns:repeat(10,1fr)}nav button{font-size:10px}nav button span{display:none}footer small{display:none}}
+@media(max-width:540px) and (max-height:530px){nav{grid-template-columns:repeat(5,1fr)}}
+#walk{pointer-events:auto}#tour[hidden],main[hidden]{display:none}

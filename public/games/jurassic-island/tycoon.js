@@ -1,13 +1,36 @@
-import {park,fresh,count,income,cost,shopCost,act} from './park.js';
-import {habitat} from './habitat.js';
+import {park,fresh,restorePark,count,income,cost,shopCost,act} from './park.js?v=walk1';
+
 import {createCoinRun} from '../../economy/wallet.js?v=rarecoins1';
 const $=id=>document.getElementById(id),nav=document.querySelector('nav'),dialog=document.querySelector('dialog');
 const money=n=>'$'+n.toLocaleString('en-US'),saveKey='archerbox-dino-tycoon-v1',run=createCoinRun('jurassic-island');
 let g=fresh(),mode='',timer,missions=0;
-try{const s=JSON.parse(localStorage.getItem(saveKey));if(s?.levels?.length===6&&Number.isFinite(s.cash))g=s}catch{}
-let i=Math.min(count(g),5),set;
+try{const s=JSON.parse(localStorage.getItem(saveKey));g=restorePark(s)}catch{}
+let i=Math.min(count(g),park.length-1),set=()=>{};
 function note(msg){clearTimeout(timer);$('notice').textContent=msg;timer=setTimeout(()=>$('notice').textContent='',3100)}
-try{set=habitat($('world'))}catch{set=()=>{};note('3D unavailable. You can still manage the park.')}
+function toggleTour(target){
+ const walking=$('tour').hidden;
+ if(!walking&&Number.isInteger(target)){
+  if(target>count(g))return note('Hatch '+park[count(g)].name+' first');
+  i=target;
+ }
+ $('tour').hidden=!walking;
+ document.querySelector('main').hidden=walking;
+ $('walk').textContent=walking?'Exit walk':'Walk park';
+ document.body.classList.toggle('walking',walking);
+ set.walk(walking,i,g);
+ if(!walking)show();
+}
+$('walk').disabled=true;
+$('walk').textContent='Loading 3D…';
+import('./habitat.js?v=walk2').then(({habitat})=>{
+ set=habitat($('world'),toggleTour);
+ set(i,g);
+ $('walk').onclick=()=>toggleTour();
+ $('walk').textContent='Walk park';
+ $('walk').disabled=false;
+}).catch(error=>{
+ console.error(error);$('walk').hidden=true;set=()=>{};note('3D unavailable. You can still manage the park.');
+});
 function save(){try{localStorage.setItem(saveKey,JSON.stringify(g))}catch{note('Storage unavailable. This park cannot save.')}}
 run.begin();
 function funds(){
@@ -23,11 +46,11 @@ function show(hatch=false){
  set(i,g,hatch);
  nav.replaceChildren(...park.map((p,k)=>{
   const b=document.createElement('button');
-  b.innerHTML='<span>'+(k<n?'LV '+g.levels[k]:k===n?'DIG':'#'+(k+1))+'</span>'+['Stego','Raptor','Trike','Anky','Brachio','T. rex'][k];
+  b.innerHTML='<span>'+(k<n?'LV '+g.levels[k]:k===n?'DIG':'#'+(k+1))+'</span>'+['Stego','Raptor','Trike','Anky','Brachio','T. rex','Pachy','Para','Carno','Spino'][k];
   b.title=b.ariaLabel=p.name;b.setAttribute('aria-current',String(k===i));
   b.onclick=()=>{if(k>n)return note('Hatch '+park[n].name+' first');i=k;show()};return b;
  }));
- $('details').innerHTML='<small>'+d.zone.toUpperCase()+' · '+n+'/6 SPECIES</small><h2>'+d.name+'</h2><p>'+(lv?money(d.rate*lv)+'/s before shops · '+(lv===4?'Fully upgraded':'Upgrade to add '+money(d.rate)+'/s'):g.fossils+'/'+d.need+' fossils · '+(d.price?money(d.price)+' to hatch':'First hatch is free'))+'</p>';
+ $('details').innerHTML='<small>'+d.zone.toUpperCase()+' · '+n+'/'+park.length+' SPECIES</small><h2>'+d.name+'</h2><p>'+(lv?money(d.rate*lv)+'/s before shops · '+(lv===4?'Fully upgraded':'Upgrade to add '+money(d.rate)+'/s'):g.fossils+'/'+d.need+' fossils · '+(d.price?money(d.price)+' to hatch':'First hatch is free'))+'</p>';
  funds();
 }
 function close(){dialog.close();mode=''}
@@ -36,7 +59,7 @@ function earn(){run.counter('mission',++missions)}
 function hatch(){
  if(!act(g,'hatch',i))return;
  close();save();show(true);earn();
- note(count(g)===6?'All six species hatched! Max out every habitat.':park[i].name+' hatched! Tap DIG for the next species.');
+ note(count(g)===park.length?'All six species hatched! Max out every habitat.':park[i].name+' hatched! Tap DIG for the next species.');
 }
 function dig(){
  mode='dig';const d=park[i],ready=g.fossils===d.need;

@@ -1,11 +1,15 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dino Tycoon</title><link rel="stylesheet" href="tycoon.css"></head><body>
+<title>Dino Tycoon</title><link rel="stylesheet" href="tycoon.css?v=walk1"></head><body>
 <canvas id="world" aria-label="Dinosaur habitat"></canvas>
-<header><div class="brand"><small>ISLA VERDE</small>DINO <em>TYCOON</em></div><div class="bank"><small>PARK CASH</small><b id="cash"></b> <strong id="rate"></strong></div></header>
+<header><div class="brand"><small>ISLA VERDE</small>DINO <em>TYCOON</em></div><button id="walk">Walk park</button><div class="bank"><small>PARK CASH</small><b id="cash"></b> <strong id="rate"></strong></div></header>
 <div id="notice" role="status"></div>
-<main>
+<aside id="tour" hidden>
+<canvas id="map" width="156" height="324" aria-label="Park map"></canvas>
+<div id="stick"><i></i></div>
+<footer><button id="visit"></button><small>WASD to walk · Drag to look · E to visit</small></footer>
+</aside><main>
 <nav aria-label="Habitats"></nav>
 <section><div id="details"></div><div class="actions"><button id="main"></button><button id="shop">Park shop</button></div></section>
 </main>
 <dialog><button id="close" aria-label="Close">×</button><small id="label"></small><h1></h1><p id="help"></p><div id="board"></div><button id="buy"></button></dialog>
-<script type="module" src="tycoon.js"></script><script type="module" src="../../bridge.js?v=recovery1"></script></body></html>
+<script type="module" src="tycoon.js?v=walk2"></script><script type="module" src="../../bridge.js?v=recovery1"></script></body></html>

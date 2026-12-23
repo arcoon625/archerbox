@@ -4,7 +4,11 @@ export const park=[
  ['trike','Triceratops','Horn Valley',450,12,5],
  ['anky','Ankylosaurus','Boulder Basin',1400,25,6],
  ['brachio','Brachiosaurus','Giant Lagoon',4300,55,7],
- ['trex','T. rex','Rex Summit',12500,130,8]
+ ['trex','T. rex','Rex Summit',12500,130,8],
+ ['pachycephalosaurus','Pachycephalosaurus','Dome Hills',26000,240,8],
+ ['parasaurolophus','Parasaurolophus','Echo Grove',57000,480,9],
+ ['carnotaurus','Carnotaurus','Crimson Cliffs',120000,940,10],
+ ['spinosaurus','Spinosaurus','River Delta',250000,1900,11]
 ].map(([id,name,zone,price,rate,need])=>({id,name,zone,price,rate,need}));
 export const fresh=()=>({cash:0,levels:park.map(()=>0),fossils:0,dug:[],tiles:[],shop:0,eggs:0});
 export const count=g=>g.levels.filter(Boolean).length;
@@ -33,4 +37,17 @@ export function act(g,action,i){
   g.cash-=shopCost(g);g.shop++;
  }else return false;
  return true;
+}
+
+export function restorePark(s){
+ if(!Array.isArray(s?.levels)||![6,park.length].includes(s.levels.length)||!Number.isFinite(s.cash))return fresh();
+ return {...fresh(),...s,levels:park.map((_,i)=>s.levels[i]??0)};
+}
+export const pen=i=>({x:i%2?12:-12,z:-24*Math.floor(i/2)});
+export function move(p,side,forward,dt){
+ const step=dt*7/Math.max(1,Math.hypot(side,forward)),c=Math.cos(p.yaw),s=Math.sin(p.yaw);
+ const clear=(x,z)=>Math.abs(x)<=24&&z>=-110&&z<=14&&park.every((_,i)=>Math.hypot(x-pen(i).x,z-pen(i).z)>9.55);
+ const x=p.x+(side*c+forward*s)*step,z=p.z+(side*s-forward*c)*step;
+ if(clear(x,p.z))p.x=x;
+ if(clear(p.x,z))p.z=z;
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {park,act,fresh,count,cost,income,shopCost} from '../public/games/jurassic-island/park.js';
+import {park,move,pen,restorePark,act,fresh,count,cost,income,shopCost} from '../public/games/jurassic-island/park.js';
 test('free first hatch, no repeat digs, full park and max attractions',()=>{
  let g=fresh();
  assert.equal(income(g),0);
@@ -30,5 +30,18 @@ test('free first hatch, no repeat digs, full park and max attractions',()=>{
  assert(!act(g,'shop'));
  for(let i=0;i<4;i++){const old=income(g);g.cash=shopCost(g);assert(act(g,'shop'));assert(income(g)>old)}
  assert(!act(g,'shop'));
- assert.equal(count(g),6);
+ assert.equal(count(g),10);
+});
+test('old parks keep their levels, cash and fossil progress',()=>{
+ const g=restorePark({...fresh(),cash:540,levels:[4,1,0,0,0,0],fossils:1});
+ assert.deepEqual(g.levels,[4,1,0,0,0,0,0,0,0,0]);
+ assert.equal(g.fossils,1);assert.equal(g.cash,540);
+});
+test('walk the full central path and stop at a habitat fence',()=>{
+ const p={x:0,z:10,yaw:0};
+ for(let j=0;j<200;j++)move(p,0,1,.08);
+ assert(p.z<pen(9).z);
+ p.z=pen(9).z;
+ for(let j=0;j<50;j++)move(p,1,0,.08);
+ assert(p.x>1&&p.x<3);
 });

@@ -1,9 +1,11 @@
 import * as T from '../../vendor/three.module.js';
 import {makeDinosaur} from './dinosaurs.js?v=feet1';
-import {park} from './park.js';
-export function habitat(canvas){
+import {park} from './park.js?v=walk1';
+import {createAnimal,poseAnimal} from '../wildlife-showdown/animal-models.js';
+import {createTour} from './tour.js';
+export function habitat(canvas,visit){
  const renderer=new T.WebGLRenderer({canvas,antialias:true});
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.1,160);
  scene.background=new T.Color(0x9be0ed);scene.fog=new T.FogExp2(0xb5e3df,.017);
@@ -70,36 +72,64 @@ export function habitat(canvas){
   add(p,stone,0x48372d,0,1.35,0,.25,.15,.24);
   for(const x of [-.11,.11])add(p,cube,0x28465c,x,.26,0,.15,.48,.19);
  }
- const models=[],sizes=[1,1.9,1,1.3,.65,.87];
+ const models=[],sizes=[1,1.9,1,1.3,.65,.87,1.45,1.7,1.8,2.1];
+ let tour,walking=false;
+ const rigs=[];
+ function modelFor(i){
+  if(!models[i]){
+   if(i<6)models[i]=makeDinosaur(park[i].id);
+   else{rigs[i]=createAnimal(park[i].id);models[i]=rigs[i].root}
+  }
+  return models[i];
+ }
+ function pose(i,t,x,z,side=1,growth=1){
+  const m=models[i],wave=Math.sin(t*.31+i),yaw=side*(1.95+wave*.32);
+  m.scale.setScalar(sizes[i]*growth);
+  if(rigs[i]){
+   poseAnimal(rigs[i],{effort:.22,anger:t%13<1?.5:0},t);
+   m.position.set(x+wave,walking?.1:0,z);m.rotation.y=yaw;
+  }else{
+   m.userData.pose({x:x+wave,z,yaw,speed:.22,walk:t*.46,id:i,roar:growth<1||t%13<1?1:0},t);
+   if(walking)m.position.y=.1;
+  }
+ }
+ set.walk=(on,i,g)=>{
+  walking=on;drag=null;
+  if(on){tour??=createTour(canvas,visit,modelFor,pose);tour.start(i,g)}
+  else tour.stop();
+ };
  let selected=0,model,turn=.2,drag=null,birth=-100;
- canvas.onpointerdown=e=>{drag=e.clientX;canvas.setPointerCapture(e.pointerId)};
- canvas.onpointermove=e=>{if(drag!==null){turn+=(e.clientX-drag)*.007;drag=e.clientX}};
- canvas.onlostpointercapture=()=>drag=null;
+ canvas.onpointerdown=e=>{if(walking)tour.look(e);else drag=e.clientX;canvas.setPointerCapture(e.pointerId)};
+ canvas.onpointermove=e=>{if(walking&&canvas.hasPointerCapture(e.pointerId))tour.look(e);else if(drag!==null){turn+=(e.clientX-drag)*.007;drag=e.clientX}};
+ canvas.onlostpointercapture=()=>{drag=null;tour?.release()};
  function set(i,g,hatch=false){
   selected=i;turn=.25;
   if(model)model.visible=false;
   egg.visible=!g.levels[i];model=null;
   if(!egg.visible){
-   if(!models[i]){models[i]=makeDinosaur(park[i].id);scene.add(models[i])}
+   scene.add(modelFor(i));
    model=models[i];model.visible=true;
   }
   birth=hatch?performance.now()/1000:-100;
   upgrades.forEach((o,n)=>o.visible=g.levels[i]>n+1);
   guests.forEach((o,n)=>o.visible=n<g.levels.reduce((a,b)=>a+b,0)*2);
-  grass.material.color.set([0x93bd58,0x9bac49,0xa6c978,0xbba871,0x7bb96b,0xcc9b57][i]);
+  grass.material.color.set([0x93bd58,0x9bac49,0xa6c978,0xbba871,0x7bb96b,0xcc9b57,0xb6b566,0x8fb95c,0xc39660,0x7bb6a1][i]);
  }
  function resize(){
   const w=innerWidth,h=innerHeight;
   renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
  }
  resize();window.addEventListener('resize',resize);
+ let rendered=-100;
  renderer.setAnimationLoop(ms=>{
-  if(document.hidden)return;
+  if(document.hidden||ms-rendered<30)return;
+  rendered=ms;
   const t=ms/1000,a=t-birth;
-  if(model){
-   model.scale.setScalar(sizes[selected]*Math.min(1,.05+a*1.4));
-   model.userData.pose({x:Math.sin(t*.31)*1.1,z:0,yaw:1.95+Math.sin(t*.31)*.32,speed:.22,walk:t*.46,id:selected,roar:a<2||t%13<1?1:0},t);
+  if(walking){
+   models.forEach(m=>m.visible=false);
+   renderer.render(...tour.draw(ms));return;
   }
+  if(model)pose(selected,t,0,0,1,Math.min(1,.05+a*1.4));
   egg.rotation.z=Math.sin(t*3)*.06;
   guests.forEach((p,i)=>{if(p.visible){const b=i*2.4+t*.12;p.position.set(Math.sin(b)*10,.06+Math.abs(Math.sin(t*5+i))*.07,Math.cos(b)*10);p.rotation.y=b+1.57}});
   const r=Math.max(15,16/camera.aspect)*(innerHeight<530?1.18:1);
