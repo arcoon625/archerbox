@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>School Trouble</title>
+<style>
+*{box-sizing:border-box;user-select:none}body{margin:0;background:radial-gradient(ellipse,#29445c,#07172a);color:#fff;font:bold 16px system-ui;display:grid;place-items:center;height:100dvh;overflow:hidden}
+main{width:min(100vw,calc((100dvh - 90px)*1.8),1260px)}header,footer{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 8px;font-size:clamp(11px,1.6vw,17px)}header{height:40px}footer{height:50px}strong,b{color:#ffd552}canvas{width:100%;display:block;touch-action:none;border-radius:12px;box-shadow:0 10px 24px #0006}button{font:inherit;cursor:pointer;border:none;border-radius:10px;padding:10px 16px;background:#ffcf43;color:#102338;font-weight:900;box-shadow:0 4px #bc7520}button:hover{filter:brightness(1.12)}button:disabled{filter:grayscale(.8)}footer button{white-space:nowrap;padding:7px 12px}
+section{position:fixed;inset:0;display:grid;place-items:center;background:#04132685;backdrop-filter:blur(2px)}[hidden]{display:none}
+article{width:min(92vw,440px);text-align:center;background:#112b45;padding:22px;border:3px solid #4a718b;border-radius:24px;box-shadow:0 16px 40px #00112488;max-height:98dvh;overflow:auto}
+h1{font:italic 1000 clamp(27px,5vw,44px)/1 Arial;letter-spacing:-1.7px;margin:10px 0;text-shadow:2px 4px #071725}p{line-height:1.45;color:#d3e7f1}small{letter-spacing:3px;color:#6ee7d3}#choices{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding-bottom:5px}#pause{padding:3px 9px}
+@media(max-height:440px){article{padding:10px}p{margin:8px}h1{font-size:30px}}@media(max-width:540px){main{width:100vw}footer{height:auto}}
+</style>
+<main><header><strong>SCHOOL TROUBLE</strong><span id="keys"></span><span id="lives"></span><button id="pause">Ⅱ</button></header><canvas width="1620" height="900"></canvas><footer><span id="hint"></span><button id="bell">Ring bell</button></footer></main>
+<section><article><small id="tag"></small><h1 id="title"></h1><p id="info"></p><div id="choices"></div></article></section>
+<script type="module" src="../../bridge.js"></script><script type="module" src="game.js"></script></html>

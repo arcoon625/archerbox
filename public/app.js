@@ -10,7 +10,7 @@ import {createReloadNotice} from './game-errors.js?v=recovery1';
 import {coinButton,initCoinUI} from './economy/ui.js?v=wildlife1';
 import {openFantasy,closeFantasy} from './fantasy/app.js?v=football27';
 import {initFriends,socialApi,syncFriendAvatar} from './friends.js?v=rush2';
-import {GAMES,CATEGORIES,findGames} from './catalog.js?v=rush2';
+import {GAMES,CATEGORIES,findGames} from './catalog.js?v=school1';
 import {deliverGift} from './economy/gift.js?v=2';
 const acceptedPlayer=await requirePlayer();
 await deliverGift(acceptedPlayer);

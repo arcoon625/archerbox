@@ -22,7 +22,7 @@ export const METRICS=[
  ['ultimate-team','Touchdowns',{touchdown:1},60,8],
  ['baseball-blast','Home runs',{'home-run':1},120,12],['neon-clash','Kills',{elimination:1},180,12],
  ['turbo-kart-racing','Races finished',{finish:1},12,2],['shark-racing','Races finished',{finish:1},20,3],
- ['alpine-rush','Trails finished',{finish:1},20,3],['obstacle-rush','Courses finished',{finish:1},20,3],['ninja-rooftops','Courses finished',{finish:1},20,3],
+ ['alpine-rush','Trails finished',{finish:1},20,3],['school-trouble','School escapes',{finish:1},20,3],['obstacle-rush','Courses finished',{finish:1},20,3],['ninja-rooftops','Courses finished',{finish:1},20,3],
  ['floor-is-lava','Levels escaped',{finish:1},30,5],['color-rush','Rounds survived',{round:1},60,10],
  ['hide-and-seek','Hide & seek points',{find:1,survive:5},60,10],['bakery-rush','Customers served',{serve:1},60,8],
  ['creature-vault','Creatures discovered',{discovery:1},120,30]
