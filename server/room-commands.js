@@ -11,7 +11,7 @@ export function applyRoomCommand(room,user,body,now){
  if(body.action!=='leave'&&!connection)fail('Reconnect to the match.');
  if(!['input','ready','claim','event','recover','emote','leave'].includes(body.action))fail('Unknown match action.');
  const river=room.game==='riverbank-fishing';
- const reconnecting=(isCoopAdventure(room.game)||['build-battle','shark-attack','dodgeball-arena','skyline-chase',DINO].includes(room.game)||river)&&room.status==='playing'&&body.action==='input'&&now-player.seen>=FOREST_PRESENCE_MS;
+ const reconnecting=(isCoopAdventure(room.game)||['build-battle','shark-attack','dodgeball-arena','skyline-chase','obstacle-rush',DINO].includes(room.game)||river)&&room.status==='playing'&&body.action==='input'&&now-player.seen>=FOREST_PRESENCE_MS;
  if(!player.connection||reconnecting||body.action==='claim'||(body.action==='ready'&&room.status==='waiting')){player.connection=connection;player.seq=-1;player.emoteSeq=0;}
  const controlling=player.connection===connection;
  if(controlling)player.seen=now;
@@ -23,7 +23,7 @@ export function applyRoomCommand(room,user,body,now){
    }else if(river){
     player.away=true;player.connection=null;player.riverAt=0;player.river.cast=null;
     if(room.players.every(p=>p.away)){room.status='left';room.message='Everyone left the river.';}
-   }else if(['build-battle','shark-attack','dodgeball-arena','skyline-chase',DINO].includes(room.game)){
+   }else if(['build-battle','shark-attack','dodgeball-arena','skyline-chase','obstacle-rush',DINO].includes(room.game)){
     player.away=true;player.ready=false;player.connection=null;player.input={};player.actions={};
     if(room.players.every(p=>p.away)){room.status='left';room.message='Everyone left the match.';}
    }else{room.status='left';room.message=player.name+' left the match.';}
@@ -41,6 +41,15 @@ export function applyRoomCommand(room,user,body,now){
   return connection;
  }
  if(body.action==='emote'){playRoomEmote(room,player,body,now);return connection;}
+ if(room.game==='obstacle-rush'){
+  if(room.status==='playing'&&Number.isSafeInteger(body.seq)&&body.seq>player.seq&&body.input&&!player.race?.finish){
+   player.seq=body.seq;player.away=false;
+   const value=(key,min,max)=>Math.min(max,Math.max(min,Number(body.input[key])||0));
+   const i=Math.floor(value('i',0,19)),d=value('d',0,18);
+   player.race={i,d,x:value('x',-4,4),y:value('y',-3,9),finish:i===19&&d===18&&body.input.finish&&room.startAt&&now>room.startAt?now:0};
+  }
+  return connection;
+ }
  if(room.game===DINO){
   if(room.status==='playing'&&Number.isSafeInteger(body.seq)&&body.seq>player.seq&&body.input){
    player.seq=body.seq;parkInput(player,body.input,room.players.length,now);

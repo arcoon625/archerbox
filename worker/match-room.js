@@ -61,7 +61,7 @@ export class MatchRoom {
   this.timer=setInterval(()=>{
    try{const status=this.room.status;tickRoom(this.room,Date.now());this.broadcast();this.checkpoint(terminal(this.room)||this.room.game==='fruit-seas'&&status!==this.room.status);if(terminal(this.room)||!this.sockets.size)this.stop();}
    catch(error){console.error('Match tick failed:',error);}
-  },[WILDLIFE,'alpine-archery','build-battle'].includes(this.room.game)?250:isCoopAdventure(this.room.game)||['jurassic-island','riverbank-fishing'].includes(this.room.game)?100:50);
+  },[WILDLIFE,'alpine-archery','build-battle'].includes(this.room.game)?250:isCoopAdventure(this.room.game)||['obstacle-rush','jurassic-island','riverbank-fishing'].includes(this.room.game)?100:50);
  }
  stop(){if(this.timer)clearInterval(this.timer);this.timer=null;}
  disconnect(socket){this.sockets.delete(socket);if(this.retired)return;if(!this.sockets.size){this.stop();this.checkpoint(true);}}
@@ -71,7 +71,7 @@ export class MatchRoom {
   tickRoom(this.room,Date.now());
   const connection=applyRoomCommand(this.room,user,body,Date.now());
   const turnAction=[WILDLIFE,'alpine-archery','build-battle'].includes(this.room.game)&&['ready','event'].includes(body.action);
-  this.checkpoint(terminal(this.room)||turnAction||this.room.game==='fruit-seas'&&(body.action==='leave'||status!==this.room.status)||['build-battle','shark-attack','dodgeball-arena','skyline-chase','riverbank-fishing','jurassic-island'].includes(this.room.game)&&body.action==='leave');
+  this.checkpoint(terminal(this.room)||turnAction||this.room.game==='fruit-seas'&&(body.action==='leave'||status!==this.room.status)||['build-battle','shark-attack','dodgeball-arena','skyline-chase','riverbank-fishing','obstacle-rush','jurassic-island'].includes(this.room.game)&&body.action==='leave');
   return respond?this.view(user,connection,body.requestId):null;
  }
  async forgetPlayer(id,user){

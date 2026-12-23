@@ -41,7 +41,7 @@ async function socialState(db,id){
   FROM social_invites i JOIN social_profiles p ON p.id=i.recipient WHERE i.sender=? AND i.created>? ORDER BY i.created DESC LIMIT 10`).bind(id,t-300000).all()).results;
  const rooms=(await db.prepare(`SELECT id,data FROM social_rooms WHERE ${roomForPlayer} AND (updated>? OR (updated>? AND json_extract(data,'$.game') IN ('bearwatch','fruit-seas'))) ORDER BY updated DESC LIMIT 5`).bind(id,id,id,t-900000,t-FOREST_ROOM_IDLE_MS).all()).results;
  const available=rooms.map(r=>JSON.parse(r.data)).filter(r=>!['left','finished'].includes(r.status)&&
-  (!['build-battle','shark-attack','dodgeball-arena','skyline-chase','riverbank-fishing','jurassic-island'].includes(r.game)||!r.players.find(p=>p.id===id)?.away));
+  (!['build-battle','shark-attack','dodgeball-arena','skyline-chase','riverbank-fishing','obstacle-rush','jurassic-island'].includes(r.game)||!r.players.find(p=>p.id===id)?.away));
  const groupWaiting=await db.prepare(`SELECT p.name,i.game FROM social_invites i JOIN social_profiles p ON p.id=i.sender
   WHERE i.recipient=? AND i.party_id IS NOT NULL AND i.status='accepted' AND i.created>?
   AND NOT EXISTS (SELECT 1 FROM social_rooms WHERE id=i.party_id) ORDER BY i.created DESC LIMIT 1`).bind(id,t-300000).first();
@@ -145,7 +145,7 @@ export async function handleSocial(request,db){
    if(body.action!=='leave'&&!connection)fail('Reconnect to the race.',400);
    const room=await editRoom(db,path[1],id,connection,async (r,t)=>{
     if(r.game===WILDLIFE){applyRoomCommand(r,id,await verifyWildlifeReady(db,r.game,id,body),t);return;}
-    if(body.action==='emote'||r.game==='build-battle'||r.game==='shark-attack'||r.game==='dodgeball-arena'||r.game==='alpine-archery'||r.game==='skyline-chase'||r.game==='breakaway-tag'||r.game==='mini-golf'||r.game==='bearwatch'||r.game==='fruit-seas'||r.game==='jurassic-island'||r.game==='riverbank-fishing'){applyRoomCommand(r,id,body,t);return;}
+    if(body.action==='emote'||r.game==='build-battle'||r.game==='shark-attack'||r.game==='dodgeball-arena'||r.game==='alpine-archery'||r.game==='skyline-chase'||r.game==='breakaway-tag'||r.game==='mini-golf'||r.game==='bearwatch'||r.game==='fruit-seas'||r.game==='obstacle-rush'||r.game==='jurassic-island'||r.game==='riverbank-fishing'){applyRoomCommand(r,id,body,t);return;}
     const p=r.players.find(p=>p.id===id);
     if(!p.connection||body.action==='claim'||(body.action==='ready'&&r.status==='waiting')){p.connection=connection;p.seq=-1;}
     const controlling=p.connection===connection;if(controlling)p.seen=t;

@@ -1,4 +1,5 @@
 export const GAMES=[
+ {id:'obstacle-rush',name:'Ultimate Obstacle Rush',category:'Obby',format:'3D',accent:'#ffcc39',image:'assets/obstacle-rush.jpg',imageAlt:'Steel monkey bars suspended over a jungle river',tag:'20 OBSTACLES',summary:'Swing, climb and sprint to the tower buzzer.',description:'Tackle Jungle River or try the faster Ninja Stadium. Race friends or beat your personal best.',features:['Monkey bars','Rope swings','Checkpoints','2–4 friends'],controls:[['WASD','Move'],['Space','Jump or grab'],['Drag','Look around'],['R','Retry obstacle']],label:'Solo or with friends',emoji:'🏅'},
  {id:'build-battle',name:'Build Battle',category:'Party',format:'2D',accent:'#ffc65a',
  image:'assets/build-battle.jpg',imageAlt:'Colorful block castle on a floating building island',
  tag:'BUILD & VOTE',summary:'Four builders, one theme and five minutes to impress the judges.',

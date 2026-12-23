@@ -41,6 +41,10 @@ export function makeRoom(id,host,guest,track,now,game='turbo-kart-racing',varian
  if(validGame(game)?.groupSize)for(const {id,name,color} of others)r.players.push({id,name,color,seen:now,ready:false,seq:-1,input:{}});
  r.players.forEach(p=>{p.config={};p.eventSeq=-1});
  if(game==='breakaway-tag')prepareBreakawayRoom(r);
+ if(game==='obstacle-rush'){
+  r.status='playing';r.startAt=0;r.deadline=now+30000;r.match={};
+  r.players.forEach(p=>p.ready=true);
+ }
  if(game===DINO)openParks(r,[host,guest,...others],now);
  if(game==='riverbank-fishing')prepareRiverRoom(r,[host,guest,...others],now);
  return r;
@@ -79,6 +83,11 @@ export function tickRoom(room,now){
  if(room.game===BUILD)return advanceBuild(room,now);
  if(room.game===ARCHERY)return advanceDuel(room,now);
  if(room.game===WILDLIFE){advanceWildlife(room,now);return;}
+ if(room.game==='obstacle-rush'){
+  if(!room.startAt&&(now>=room.deadline||room.players.every(p=>p.away||p.race)))room.startAt=now+4000;
+  if(room.players.every(p=>now-p.seen>=900000))room.status='left';
+  return;
+ }
  if(room.game===DINO){
   if(room.players.every(p=>now-p.seen>=900000)){room.status='left';room.message='Park visit ended.'}
   return;
@@ -171,6 +180,7 @@ export function publicRoom(room,user,connection){const now=Date.now(),emotes=roo
  if(room.game===BUILD)return {...data,match:buildView(room.match,seat)};
  if(room.game===ARCHERY)return {...data,match:duelView(room.match,seat)};
  if(room.game==='breakaway-tag')return {...data,match:breakawayView(room.match,seat)};
+ if(room.game==='obstacle-rush')return {...data,match:{actors:room.players.map((p,id)=>({id,i:0,d:0,x:0,y:0,...p.race,away:!!p.away}))}};
  if(room.game===DINO)return {...data,match:parksView(room,now)};
  if(room.game==='riverbank-fishing')return {...data,match:riverView(room,now)};
  if(room.game==='skyline-chase')return {...data,match:skylineView(room,seat)};
