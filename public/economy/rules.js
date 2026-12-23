@@ -19,7 +19,7 @@ export const REWARDS=[
  ['pokemon-meadow','Pokémon: Meadow Quest','badge','Trainer badge','Earn a badge or Champion Star for the first time.',4],
  ['bearwatch','Survive 100 Days in a Forest','survive','Night survived','Survive a full night in Pine Hollow. Earn 5 in-game diamonds, too.',30],
  ['poop-panic','Poop Panic','knockout','Poop Panic knockout','Knock out a CPU with a poop blast during a real run.',105],
- ['jurassic-island','Jurassic Island','mission','Park mission completed','Finish a dinosaur park mission and check in at ranger base.',18],
+ ['jurassic-island','Dino Tycoon','mission','Park milestone','Hatch a dinosaur or upgrade a habitat.',18],
  ['snowball-showdown','Snowball Showdown','round-win','Snowball round won','Win a round with your Glacier snowball team.',45],
  ['disaster-island','Disaster Island','survive','Disaster survived','Survive a full disaster round on the island.',24],
  ['laser-maze','Laser Maze','finish','Maze escaped','Collect both keycards and reach the maze exit.',30],
