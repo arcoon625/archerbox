@@ -1,3 +1,4 @@
+import {arenas as rushArenas} from '../games/obstacle-rush/arenas.js';
 import {themes} from '../games/build-battle/rules.js';
 import {modes} from '../games/dodgeball-arena/rules.js?v=modes2';
 import {DISTRICTS} from '../games/skyline-chase/rules.js?v=citycrew1';
@@ -6,7 +7,7 @@ import {COURSES} from '../games/mini-golf/rules.js?v=golf-friends1';
 
 export const FRIEND_GAMES=[
  {id:'wildlife-showdown',name:'Wildlife Showdown',arenas:['Forest Arena'],detail:'1v1 card duel · Bring three animals from your collection'},
- {id:'obstacle-rush',name:'Ultimate Obstacle Rush',arenas:['Jungle River','Ninja Stadium'],detail:'2–4 friends · Race to the buzzer',groupSize:4},
+ {id:'obstacle-rush',name:'Ultimate Obstacle Rush',arenas:rushArenas.map(a=>a.name),detail:'2–4 friends · Race to the buzzer',groupSize:4},
  {id:'jurassic-island',name:'Dino Tycoon',arenas:['Park visits'],detail:'2–4 friends · Walk through each other’s dinosaur parks',groupSize:4},
  {id:'build-battle',name:'Build Battle',arenas:themes,detail:'2–4 friends · Five minutes to build, then vote',groupSize:4},
  {id:'shark-attack',name:'Shark Attack',arenas:['Escape together','Host is shark','First guest is shark'],detail:'2–4 friends · One shark vs five boats',groupSize:4},

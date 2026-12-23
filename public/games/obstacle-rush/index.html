@@ -1,14 +1,15 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Ultimate Obstacle Rush</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;overflow:hidden;background:#102322;color:white;font:700 15px system-ui}canvas{position:absolute;inset:0}button{font:inherit;cursor:pointer;color:white;background:#ffffff19;border:1px solid #fff4;padding:11px 16px;border-radius:12px}button:hover{border-color:white}#menu,#hud,#end,#board{position:absolute;background:#061826ed;border:1px solid #ffffff38;border-radius:20px;padding:18px;box-shadow:0 12px 48px #0005;text-align:center}#menu,#end{bottom:5%;left:50%;transform:translateX(-50%);width:min(94%,480px)}h1{font:italic 1000 clamp(26px,5vw,43px)/1 Arial;letter-spacing:-2px;margin:6px 0 14px}b,small{color:#ffce44}small{letter-spacing:3px}nav{display:flex;gap:7px}nav button{flex:1}.active,#start,#again,#jump{background:#ffcd39;color:#101f2b}p{font-size:14px;color:#cce2e8;margin:10px 0}#hud{top:10px;left:50%;transform:translateX(-50%);width:min(94%,580px);padding:10px}#hud p{margin:4px}progress{accent-color:#ffce44;width:90%;height:7px}#tools,#board{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);white-space:nowrap}#tools button{background:#061826de}#board{bottom:74px;font-size:13px;padding:8px;pointer-events:none}#pad,#jump{position:absolute;bottom:25px;border-radius:50%}#pad{left:20px;width:134px;height:134px;background:#1022367a;border:2px solid #fff9}#pad i{display:block;background:white;width:52px;height:52px;border-radius:50%;margin:39px}#jump{right:20px;width:96px;height:96px}#friendMatchPanel.compact{display:none}@media(pointer:fine) and (hover:hover){#touch{display:none}}@media(max-height:490px){#menu{padding:9px;bottom:2%}button{padding:7px}h1{margin:3px}p{margin:5px}}
-</style>
+#courses{display:grid;grid-template-columns:repeat(3,1fr)}#courses button{padding:10px 2px;font-size:clamp(12px,3vw,15px)}#menu{max-height:96vh;overflow:auto;touch-action:pan-y}#menu *{touch-action:pan-y}
+@media(max-width:470px){#courses{grid-template-columns:1fr 1fr}#menu nav button{padding:9px 3px}}@media(max-height:390px){#courses button{padding:5px}#menu p:last-child{display:none}}</style>
 <canvas></canvas>
 <section id="menu"><small>ULTIMATE &nbsp; / &nbsp; 20 OBSTACLES</small><h1>OBSTACLE <b>RUSH</b></h1>
-<nav><button id="jungle">Jungle River</button><button id="arena">Ninja Stadium</button></nav>
+<nav id="courses"></nav>
 <p id="best"></p><nav><button id="start">Start run ▶</button><button id="resume" hidden>Continue</button><button id="invite">Race friends</button></nav><p>WASD or arrows to move · Space to jump · Drag to look</p></section>
 <section id="race" hidden><div id="hud"><b id="title"></b> &nbsp; <span id="clock"></span><p id="tip"></p><progress max="360" value="0"></progress></div>
 <div id="tools"><button id="back">Courses</button> <button id="reset">Retry ↻</button></div>
 <div id="touch"><div id="pad"><i></i></div><button id="jump">JUMP</button></div></section>
 <div id="board" hidden></div>
 <section id="end" hidden><small>BUZZER HIT</small><h1>FINISHED!</h1><p id="result"></p><button id="again">Courses</button></section>
-<script type="module" src="../../bridge.js"></script><script type="module" src="./game.js"></script></html>
+<script type="module" src="../../bridge.js"></script><script type="module" src="./game.js?v=arenas2"></script></html>

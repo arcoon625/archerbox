@@ -1,12 +1,16 @@
 import * as T from '../../vendor/three.module.js';
 import {floor,center,height,hazard,stages,span} from './rules.js';
 const TAU=Math.PI*2;
-export function course(canvas,hard){
+import {arenas} from './arenas.js';
+export function course(canvas,track){
+ const hard=track%2,theme=arenas[track];
+ const pine=new T.ConeGeometry(1,1,10),basalt=new T.CylinderGeometry(1,1,1,6);
+ const glow=new T.MeshBasicMaterial({color:track===3?0xff7610:0x33eaff}),pink=new T.MeshBasicMaterial({color:0xff339d});
  const r=canvas.renderer??=new T.WebGLRenderer({canvas,antialias:true});
  r.setPixelRatio(Math.min(1.25,devicePixelRatio,1500/innerWidth));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.outputColorSpace=T.SRGBColorSpace;
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(74,1,.035,140);
- scene.background=new T.Color(hard?0x101930:0xbbe1eb);
- scene.fog=new T.FogExp2(hard?0x1f3049:0xb9d3c5,.029);
+ scene.background=new T.Color(theme.sky);
+ scene.fog=new T.FogExp2(theme.fog,.029);
  scene.add(new T.HemisphereLight(hard?0xd4ebff:0xfff7e5,hard?0x665177:0x788664,1.85));
  const sun=new T.DirectionalLight(hard?0xd6edff:0xffebc8,2.65);scene.add(sun,sun.target);sun.castShadow=true;
  Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16});sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.025;
@@ -23,7 +27,7 @@ export function course(canvas,hard){
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
   return new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.028,roughness:type==='steel'?.34:.84,metalness:type==='steel'?.47:0});
  }
- const wood=surface('#ae7848','wood'),metal=surface('#98b0be','steel'),dark=surface('#233043','steel'),rubber=surface('#1d242c','rubber'),pad=surface(hard?'#206ccc':'#147e72','rubber'),deck=hard?rubber:wood,red=surface('#cc3425','rubber'),yellow=surface('#ffb91f','rubber');
+ const wood=surface('#ae7848','wood'),metal=surface('#98b0be','steel'),dark=surface('#233043','steel'),rubber=surface('#1d242c','rubber'),pad=surface(theme.pad,'rubber'),deck=hard?rubber:wood,red=surface('#cc3425','rubber'),yellow=surface('#ffb91f','rubber');
  const mats=new Map(),cube=new T.BoxGeometry(),cylinder=new T.CylinderGeometry(1,1,1,16),ball=new T.SphereGeometry(1,20,14);
  const light=new T.MeshBasicMaterial({color:0xeaffff});
  function mesh(g,geo,m,x,y,d,w=1,h=1,l=1){
@@ -67,7 +71,77 @@ export function course(canvas,hard){
  leaf.computeVertexNormals();
  const crowd=new T.SphereGeometry(1,8,6),rock=new T.DodecahedronGeometry(1,1);
  function backdrop(g){
-  if(hard){
+  if(track===2){
+   box(g,0x8ec9e3,0,-3,9,62,.5,18);
+   for(const s of [-1,1]){
+    for(let j=0;j<5;j++){
+     const d=j*4,x=s*(14+rand()*9),h=11+rand()*18;
+     mesh(g,rock,0x627489,x,-3,d,8,h,6);
+     mesh(g,rock,0xeaf7ff,x,h*.41-3,d,6.85,h*.62,5.15);
+     mesh(g,rock,0xe2f6ff,s*10,-2.7,d,6,2+rand()*2,4);
+     const tx=s*(6+rand()*4),size=1+rand();
+     rod(g,wood,tx,-2,d,tx,3*size,d,.18);
+     for(let k=0;k<4;k++){
+      mesh(g,pine,0x124448,tx,k*size,d,(1.3-k*.21)*size,2*size,(1.3-k*.21)*size);
+      mesh(g,pine,0xf4fbff,tx,(k+.26)*size,d,(1.08-k*.17)*size,1.8*size,(1.08-k*.17)*size)
+     }
+    }
+   }
+   for(let k=0;k<130;k++)mesh(g,rock,light,rand()*18-9,rand()*11-2,rand()*18,.026,.026,.026)
+  }else if(track===3){
+   box(g,glow,0,-2.8,9,34,.3,18);
+   for(let j=0;j<80;j++)mesh(g,rock,j%3?0x492528:0xca3a13,rand()*22-11,-2.73,rand()*18,rand()*2,.23,rand()*1.8);
+   for(const s of [-1,1]){
+    for(let j=0;j<10;j++){
+     const h=3+rand()*14;
+     mesh(g,basalt,0x352228,s*(8+rand()*3),h/2-3,j*2,2,h,2);
+     mesh(g,rock,0x382028,s*6,-2,j*2,1.9,rand()*3,2)
+    }
+    for(const d of [1,10]){
+     box(g,dark,s*4.6,3,d,.65,12,.65);
+     box(g,glow,s*4.25,3,d,.05,10,.14);
+     rod(g,metal,s*4.6,6,d,s*2,9,d,.18);
+     box(g,dark,s*2.3,9,d,4.65,.52,.6);
+     for(let j=0;j<6;j++)box(g,yellow,s*(.4+j*.72),9,d-.31,.3,.53,.04).rotation.z=.42
+    }
+   }
+   g.add(new T.HemisphereLight(0xffba81,0xff4200,.65))
+  }else if(track===4){
+   box(g,0x127894,0,-3,9,90,.5,18);
+   for(let k=0;k<100;k++)box(g,0xffdcab,rand()*32-16,-2.74,rand()*18,rand()*1.8,.01,.055);
+   for(const s of [-1,1]){
+    const x=s*10;
+    for(let j=0;j<7;j++)box(g,j===6?yellow:wood,x,-2.9+j*.46,9,4+j*.45,.45,11+j*.72);
+    for(const d of [4,12]){
+     rod(g,wood,x,0,d,x,11,d,.18);
+     for(const side of [-1,1])rod(g,wood,x+side*3,0,d,x,9,d,.045);
+     for(let j=0;j<2;j++){
+      const w=3-j,y=5+j*4;
+      rod(g,dark,x-w,y,d,x+w,y,d,.09);
+      for(let k=0;k<12;k++)box(g,k%3===0?pad:0xffe1b3,x+(k-5.5)*w/6,y-1.62,d,w/6+.01,3.1,.09).rotation.x=.13;
+     }
+     box(g,dark,x+1,10.35,d,2,1,.08);
+     for(const a of [-.45,.45])box(g,light,x+1,10.35,d-.055,1.35,.1,.02).rotation.z=a
+    }
+    for(let k=0;k<7;k++)rod(g,metal,x-s*3,.4,2+k*2,x-s*3.8,.75,2+k*2,.2)
+   }
+  }else if(track===5){
+   box(g,0x100b23,0,-22,9,65,1,18);
+   for(const s of [-1,1])for(let k=0;k<3;k++){
+    const x=s*(10+rand()*4),d=k*6+3,h=6+rand()*16;
+    box(g,0x181631,x,h/2-10,d,7,h+20,5.8);
+    for(let j=-6;j<h-1;j++)for(let n=-2;n<=2;n++)if(rand()>.43)
+     box(g,j%3?glow:light,x-s*3.51,j,d+n,.04,.45,.59);
+    box(g,pink,x-s*3.54,h-.2,d,.1,.24,5.9);
+    box(g,glow,x-s*3.54,h/2-10,d-2.8,.12,h+20,.1);
+    if(k===1){
+     rod(g,dark,s*4,-20,d,s*4,9,d,.2);
+     box(g,pink,s*4,5,d,.46,8,.5);
+     box(g,glow,s*2,9,d,4,.18,.4)
+    }
+   }
+  }else if(hard){
+
    box(g,0x101622,0,15,9,56,1,18);
    for(const s of [-1,1]){
     for(let j=0;j<6;j++){
@@ -228,7 +302,7 @@ export function course(canvas,hard){
   orb(hand,wood,-s*.08,-.01,.04,.042,.065,.04);return hand
  });
  const rivals=[];
- return (p,menu,look,others)=>{
+ const draw=(p,menu,look,others)=>{
   if(canvas.width!==Math.floor(innerWidth*r.getPixelRatio())||canvas.height!==Math.floor(innerHeight*r.getPixelRatio())){r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
   for(const {g} of sections.values())g.visible=false;
   for(let j=p.i;j<=Math.min(19,p.i+1);j++){
@@ -252,4 +326,15 @@ export function course(canvas,hard){
   sun.position.set(7,17,5-p.d);sun.target.position.z=-p.d-7;
   r.render(scene,cam)
  }
+
+ draw.dispose=()=>{
+  const resources=new Set();
+  scene.traverse(o=>{
+   if(o.isInstancedMesh)o.dispose();
+   if(o.geometry)resources.add(o.geometry);
+   if(o.material){resources.add(o.material);if(o.material.map)resources.add(o.material.map)}
+  });
+  resources.forEach(o=>o.dispose());sun.shadow.dispose();
+ };
+ return draw
 }

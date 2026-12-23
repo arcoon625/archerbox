@@ -36,3 +36,11 @@ for(const {id} of players)applyRoomCommand(room,id,{action:'input',clientId:cryp
 tickRoom(room,201);
 assert.equal(room.startAt,4201);
 assert.equal(publicRoom(room,'a').match.actors.length,3);
+import {friendGame} from '../public/multiplayer/catalog.js';
+import {arenas} from '../public/games/obstacle-rush/arenas.js';
+assert.equal(arenas.length,6);
+for(const [track,arena] of arenas.entries()){
+ assert.equal(friendGame('obstacle-rush').arenas[track],arena.name);
+ const match=makeRoom('arena',players[0],players[1],track,100,'obstacle-rush');
+ assert.equal(publicRoom(match,'b').track,track);
+}

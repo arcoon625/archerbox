@@ -1,34 +1,38 @@
 import {fresh,retry,step,stages,clamp} from './rules.js';
-import {course} from './scene.js';
+import {course} from './scene.js?v=arenas2';
 import {createCoinRun} from '../../economy/wallet.js?v=rarecoins1';
-import {connectMatch} from '../../multiplayer/client.js?v=rush1';
+import {connectMatch} from '../../multiplayer/client.js?v=rush2';
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),url=new URL(location.href);
 const multi=url.searchParams.has('room'),coinRun=createCoinRun('obstacle-rush'),keys=new Set(),look={x:0,y:0};
-const views=[];
-let idle=0,p,draw,hard,playing=false,full=true,jump=false,side=0,f=0,drag=null,others=[],wait=multi?'Connecting…':'',last=performance.now(),acc=0,room;
+import {arenas} from './arenas.js';
+const buttons=arenas.map(({name},i)=>{
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>select(i);
+ $('courses').append(b);return b
+});
+let idle=0,p,draw,track,playing=false,full=true,jump=false,side=0,f=0,drag=null,others=[],wait=multi?'Connecting…':'',last=performance.now(),acc=0,room;
 const time=t=>Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0');
 function select(n){
- idle=0;if(n!==hard){hard=n;draw=views[n]??=course(canvas,n)}
- p=fresh(n);playing=false;$('menu').hidden=multi;$('race').hidden=!multi;$('end').hidden=true;
- $('arena').classList.toggle('active',!!n);$('jungle').classList.toggle('active',!n);
+ idle=0;if(n!==track){draw?.dispose();track=n;draw=course(canvas,n)}
+ p=fresh(n%2);playing=false;$('menu').hidden=multi;$('race').hidden=!multi;$('end').hidden=true;
+ buttons.forEach((b,i)=>b.classList.toggle('active',i===n));
  const best=Number(localStorage['rushBest'+n]);
- $('best').textContent=(n?'Faster hazards':'Classic course')+'   •   '+(best?'Best '+time(best):'Checkpoint every 5');
+ $('best').textContent=(n%2?'Faster hazards':'Classic course')+'   •   '+(best?'Best '+time(best):'Checkpoint every 5');
  $('resume').hidden=![5,10,15].includes(+localStorage['rushSave'+n]);
 }
 function begin(i=0){
- p=fresh(hard);p.i=i;full=!i;playing=true;coinRun.begin();jump=false;acc=0;
+ p=fresh(track%2);p.i=i;full=!i;playing=true;coinRun.begin();jump=false;acc=0;
  $('race').hidden=false;$('menu').hidden=true;$('back').hidden=multi;
 }
 select(0);
-$('start').onclick=()=>begin();$('resume').onclick=()=>begin(+localStorage['rushSave'+hard]);
-$('jungle').onclick=()=>select(0);$('arena').onclick=()=>select(1);
-$('back').onclick=()=>select(hard);$('reset').onclick=()=>retry(p);
-$('again').onclick=()=>multi?parent.postMessage({type:'archerbox:lobby'},location.origin):select(hard);
-$('invite').onclick=()=>parent.postMessage({type:'archerbox:rush-friends',track:hard},location.origin);
+$('start').onclick=()=>begin();$('resume').onclick=()=>begin(+localStorage['rushSave'+track]);
+
+$('back').onclick=()=>select(track);$('reset').onclick=()=>retry(p);
+$('again').onclick=()=>multi?parent.postMessage({type:'archerbox:lobby'},location.origin):select(track);
+$('invite').onclick=()=>parent.postMessage({type:'archerbox:rush-friends',track:track},location.origin);
 if(multi)connectMatch({game:'obstacle-rush',startButton:'invite',resumeOnReload:true,
  input:()=>({i:p.i,x:p.x,y:p.y,d:p.d,finish:p.finish}),
  onRoom:data=>{
-  if(!room){select(Number(data.track)===1?1:0);begin()}
+  if(!room){select(arenas[data.track]?Number(data.track):0);begin()}
   room=data;
   wait=!data.controlling?'Open in another tab':!data.startAt?'Waiting for friends…':data.now<data.startAt?'Ready… '+Math.ceil((data.startAt-data.now)/1000):'';
   others=data.match.actors.filter(a=>a.id!==data.seat&&!a.away);
@@ -59,13 +63,13 @@ function frame(now){
    const i=p.i;
    step(p,{f:f||down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),side:side||down('KeyD','ArrowRight')-down('KeyA','ArrowLeft'),jump},1/90);
    acc-=1/90;jump=false;
-   if(i!==p.i&&p.i%5===0&&!multi)localStorage['rushSave'+hard]=p.i;
+   if(i!==p.i&&p.i%5===0&&!multi)localStorage['rushSave'+track]=p.i;
   }
   if(p.finish){
    playing=false;$('race').hidden=true;$('end').hidden=false;
    $('result').textContent=time(p.elapsed)+' • '+p.falls+' retries'+(full?'':' • From checkpoint');
-   if(!multi)localStorage.removeItem('rushSave'+hard);
-   if(full){localStorage['rushBest'+hard]=Math.min(+localStorage['rushBest'+hard]||Infinity,p.elapsed);coinRun.counter('finish',1)}
+   if(!multi)localStorage.removeItem('rushSave'+track);
+   if(full){localStorage['rushBest'+track]=Math.min(+localStorage['rushBest'+track]||Infinity,p.elapsed);coinRun.counter('finish',1)}
   }
  }
  if(!$('race').hidden){
