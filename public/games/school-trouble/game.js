@@ -1,4 +1,5 @@
 import {rooms,spot,center,room,distance,exit,guards,fresh,tick,path,bell,quiz} from './rules.js';
+import {bindJoystick} from '../bearwatch/touch-controls.js?v=forest1';
 import {createCoinRun} from '../../economy/wallet.js?v=rarecoins1';
 const coinRun=createCoinRun('school-trouble'),$=id=>document.getElementById(id),canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),modal=document.querySelector('section');
 c.scale(1.5,1.5);
@@ -73,6 +74,17 @@ function person(x,y,guard,dir,skin){
  else{for(let j=-1;j<=1;j++)dot(x+j*10,y-28,9,'#47302a');label('YOU',x,y+30,15,navy)}
 }
 let p=fresh(),pressed=new Set(),last=performance.now(),note='',until=0,elapsed=0;
+const touch=navigator.maxTouchPoints>0||matchMedia('(any-pointer: coarse)').matches;
+document.body.classList.toggle('touch',touch);
+let stickX=0,stickY=0;
+const stick=bindJoystick($('stick'),{
+ enabled:()=>modal.hidden,
+ onMove(x,y){
+  stickX=x;stickY=y;
+  if(x||y)p.route=[];
+ }
+});
+window.addEventListener('resize',stick.reset);
 function render(){
  school();
  for(let i=0;i<6;i++){
@@ -94,10 +106,10 @@ function render(){
  person(p.x,p.y,false,0,'#e5a26c');
  $('keys').textContent=p.keys.length+'/6 keys';$('lives').textContent='❤️'.repeat(p.lives);
  $('bell').disabled=p.cool>0;$('bell').textContent=p.freeze?'Frozen '+Math.ceil(p.freeze)+'s':p.cool?'Bell '+Math.ceil(p.cool)+'s':'Ring bell';
- $('hint').textContent=elapsed<until?note:p.keys.length===6?'All keys collected! Run to EXIT →':'Tap a gold key or use WASD. Avoid the red beams!'
+ $('hint').textContent=elapsed<until?note:p.keys.length===6?'All keys collected! Run to EXIT →':touch?'Steer or tap a key. Avoid red beams!':'Tap a gold key or use WASD. Avoid the red beams!'
 }
 function show(tag,title,info,actions){
- pressed.clear();p.route=[];modal.hidden=false;$('tag').textContent=tag;$('title').innerHTML=title;$('info').textContent=info;$('choices').replaceChildren();
+ stick.reset();pressed.clear();p.route=[];modal.hidden=false;$('tag').textContent=tag;$('title').innerHTML=title;$('info').textContent=info;$('choices').replaceChildren();
  for(const [text,fn] of actions){const b=document.createElement('button');b.textContent=text;b.onclick=fn;$('choices').append(b)}
 }
 function resume(){modal.hidden=true}
@@ -119,7 +131,7 @@ $('pause').onclick=pause;
 function ring(){if(modal.hidden&&bell(p))tell('Bell rang! Run while the monitors are distracted.')}
 $('bell').onclick=ring;
 canvas.onpointerdown=e=>{
- if(!modal.hidden)return;
+ if(!modal.hidden||stickX||stickY)return;
  const b=canvas.getBoundingClientRect(),to={x:(e.clientX-b.left)*1080/b.width,y:(e.clientY-b.top)*600/b.height};
  const i=room(to);
  if(i>=0&&!p.keys.includes(i))Object.assign(to,spot(i));
@@ -133,14 +145,14 @@ function frame(now){
  const dt=Math.min(.035,(now-last)/1000);last=now;
  if(modal.hidden){
   elapsed+=dt;
-  const event=tick(p,dt,key('KeyD','ArrowRight')-key('KeyA','ArrowLeft'),key('KeyS','ArrowDown')-key('KeyW','ArrowUp'));
+  const event=stickX||stickY?tick(p,dt,stickX,stickY):tick(p,dt,key('KeyD','ArrowRight')-key('KeyA','ArrowLeft'),key('KeyS','ArrowDown')-key('KeyW','ArrowUp'));
   const i=room(p);
   if(!p.lives||p.won)end();
-  else if(event==='caught')tell('Caught! You kept your keys. Try the bell!');
+  else if(event==='caught'){stick.reset();tell('Caught! You kept your keys. Try the bell!')}
   else if(i>=0&&!p.keys.includes(i)&&distance(p,spot(i))<39)challenge(i);
   render()
  }
  requestAnimationFrame(frame)
 }
-render();show('AFTER SCHOOL  /  3 CHANCES','SCHOOL <b>TROUBLE</b>','Solve six room challenges and escape through the red exit. Tap a room to walk there. Ring the bell to freeze the hall monitors for 4 seconds.',[['Start escape',start]]);
+render();show('AFTER SCHOOL  /  3 CHANCES','SCHOOL <b>TROUBLE</b>','Solve six room challenges and escape through the red exit. '+(touch?'Drag the joystick or tap a room.':'Use WASD or tap a room.')+' Ring the bell to freeze the hall monitors for 4 seconds.',[['Start escape',start]]);
 $('choices').firstChild.id='start';requestAnimationFrame(frame)

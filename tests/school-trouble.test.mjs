@@ -19,3 +19,13 @@ for(const i of [0,3,4,1,2,5]){
 go(exit);assert(p.won);
 const q=fresh();Object.assign(q,exit,{shield:2});tick(q,.02,0,0);assert(!q.won);
 Object.assign(q,guards(q)[0],{shield:0});assert.equal(tick(q,.02,0,0),'caught');assert.equal(q.lives,2)
+// A light push cancels tap-to-walk and moves at half speed. Release stops immediately.
+const manual=fresh();
+manual.route=path(manual,spot(3));
+tick(manual,.04,.5,0);
+assert.equal(manual.route.length,0);
+assert.equal(manual.x,184.5);
+tick(manual,.04,0,0);
+assert.equal(manual.x,184.5);
+tick(manual,.04,1,1);
+assert.ok(Math.abs(Math.hypot(manual.x-184.5,manual.y-170)-9)<1e-6);

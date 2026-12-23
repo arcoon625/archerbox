@@ -40,7 +40,7 @@ export function tick(p,dt,dx,dy){
   dx=p.route[0].x-p.x;dy=p.route[0].y-p.y;
   if(Math.hypot(dx,dy)<6){p.route.shift();dx=dy=0}
  }
- const scale=225*dt/(Math.hypot(dx,dy)||1);
+ const scale=225*dt/Math.max(1,Math.hypot(dx,dy));
  walk(p,p.x+dx*scale,p.y+dy*scale);
  if(!p.freeze&&!p.shield&&room(p)===-1)for(const g of guards(p)){
   const ahead=(p.x-g.x)*g.dir;
