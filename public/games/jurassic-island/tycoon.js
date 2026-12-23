@@ -3,6 +3,11 @@ import {park,fresh,restorePark,count,income,cost,shopCost,act} from './park.js?v
 import {createCoinRun} from '../../economy/wallet.js?v=rarecoins1';
 const $=id=>document.getElementById(id),nav=document.querySelector('nav'),dialog=document.querySelector('dialog');
 const money=n=>'$'+n.toLocaleString('en-US'),saveKey='archerbox-dino-tycoon-v1',run=createCoinRun('jurassic-island');
+let session;
+const inRoom=/^[a-f0-9-]{36}$/.test(new URLSearchParams(location.search).get('room')||'');
+$('invite').hidden=inRoom;
+$('leavePark').hidden=!inRoom;
+$('invite').onclick=()=>{if(parent===window)location.assign('../../#friends/jurassic-island');else parent.postMessage({type:'archerbox:park-friends'},location.origin)};
 let g=fresh(),mode='',timer,missions=0;
 try{const s=JSON.parse(localStorage.getItem(saveKey));g=restorePark(s)}catch{}
 let i=Math.min(count(g),park.length-1),set=()=>{};
@@ -10,6 +15,7 @@ function note(msg){clearTimeout(timer);$('notice').textContent=msg;timer=setTime
 function toggleTour(target){
  const walking=$('tour').hidden;
  if(!walking&&Number.isInteger(target)){
+  if(session?.inspect(target))return;
   if(target>count(g))return note('Hatch '+park[count(g)].name+' first');
   i=target;
  }
@@ -17,17 +23,23 @@ function toggleTour(target){
  document.querySelector('main').hidden=walking;
  $('walk').textContent=walking?'Exit walk':'Walk park';
  document.body.classList.toggle('walking',walking);
+ if(walking&&session?.enter())return;
+ session?.exit();
  set.walk(walking,i,g);
  if(!walking)show();
 }
 $('walk').disabled=true;
 $('walk').textContent='Loading 3D…';
-import('./habitat.js?v=walk2').then(({habitat})=>{
+import('./habitat.js?v=parks1').then(({habitat})=>{
  set=habitat($('world'),toggleTour);
  set(i,g);
  $('walk').onclick=()=>toggleTour();
  $('walk').textContent='Walk park';
  $('walk').disabled=false;
+ if(inRoom){
+  note('Connecting to friends…');
+  import('./visits.js').then(({visits})=>{session=visits(g,set,toggleTour,note)}).catch(()=>note('Visit unavailable. Try inviting again.'));
+ }
 }).catch(error=>{
  console.error(error);$('walk').hidden=true;set=()=>{};note('3D unavailable. You can still manage the park.');
 });

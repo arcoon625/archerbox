@@ -5,6 +5,7 @@ import {GAME as RESCUE,validModel} from '../public/games/shark-attack/rules.js';
 import {GAME as DODGE} from '../public/games/dodgeball-arena/rules.js';
 import {ARCHERY,createDuel,advanceDuel,submitArrow,duelView} from './archery-match.js';
 import {prepareBreakawayRoom,readyBreakaway,advanceBreakaway,breakawayAction,breakawayView} from './breakaway-match.js';
+import {DINO,openParks,parksView} from './dino-visits.js';
 import {prepareRiverRoom,advanceRiver,riverView} from './riverbank-match.js';
 import {roomEmotes} from './match-emotes.js';
 import {advanceSkyline,readySkyline,skylineAction,skylineView} from './skyline-match.js';
@@ -40,6 +41,7 @@ export function makeRoom(id,host,guest,track,now,game='turbo-kart-racing',varian
  if(validGame(game)?.groupSize)for(const {id,name,color} of others)r.players.push({id,name,color,seen:now,ready:false,seq:-1,input:{}});
  r.players.forEach(p=>{p.config={};p.eventSeq=-1});
  if(game==='breakaway-tag')prepareBreakawayRoom(r);
+ if(game===DINO)openParks(r,[host,guest,...others],now);
  if(game==='riverbank-fishing')prepareRiverRoom(r,[host,guest,...others],now);
  return r;
 }
@@ -77,6 +79,10 @@ export function tickRoom(room,now){
  if(room.game===BUILD)return advanceBuild(room,now);
  if(room.game===ARCHERY)return advanceDuel(room,now);
  if(room.game===WILDLIFE){advanceWildlife(room,now);return;}
+ if(room.game===DINO){
+  if(room.players.every(p=>now-p.seen>=900000)){room.status='left';room.message='Park visit ended.'}
+  return;
+ }
  if(room.game==='riverbank-fishing'){advanceRiver(room,now);return;}
  if(room.game==='skyline-chase'){advanceSkyline(room,now);return;}
  const forest=room.game==='bearwatch',fruit=room.game==='fruit-seas',adventure=isCoopAdventure(room.game);
@@ -165,6 +171,7 @@ export function publicRoom(room,user,connection){const now=Date.now(),emotes=roo
  if(room.game===BUILD)return {...data,match:buildView(room.match,seat)};
  if(room.game===ARCHERY)return {...data,match:duelView(room.match,seat)};
  if(room.game==='breakaway-tag')return {...data,match:breakawayView(room.match,seat)};
+ if(room.game===DINO)return {...data,match:parksView(room,now)};
  if(room.game==='riverbank-fishing')return {...data,match:riverView(room,now)};
  if(room.game==='skyline-chase')return {...data,match:skylineView(room,seat)};
  if(room.game==='mini-golf')return {...data,match:golfMatchView(room.match)};

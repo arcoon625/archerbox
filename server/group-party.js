@@ -19,7 +19,7 @@ export async function inviteGroup(db,host,ids,meta,track,now){
  for(const {id} of friends){
   statements.push(db.prepare("UPDATE social_invites SET status='cancelled' WHERE sender=? AND recipient=? AND status='pending'").bind(host,id));
   statements.push(db.prepare("INSERT INTO social_invites (id,sender,recipient,status,track,game,variant,created,expires,party_id) VALUES (?,?,?,'pending',?,?,?,?,?,?)")
-   .bind(crypto.randomUUID(),host,id,track,meta.id,meta.id==='riverbank-fishing'?'coop':'versus',now,now+120000,party));
+   .bind(crypto.randomUUID(),host,id,track,meta.id,['riverbank-fishing','jurassic-island'].includes(meta.id)?'coop':'versus',now,now+120000,party));
  }
  await db.batch(statements);
  return friends.map(f=>f.name);

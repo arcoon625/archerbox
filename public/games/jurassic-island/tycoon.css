@@ -31,3 +31,13 @@ footer small{margin:10px 4px 0;letter-spacing:.03em}#visit{width:100%;font-size:
 @media(max-height:530px){nav{grid-template-columns:repeat(10,1fr)}nav button{font-size:10px}nav button span{display:none}footer small{display:none}}
 @media(max-width:540px) and (max-height:530px){nav{grid-template-columns:repeat(5,1fr)}}
 #walk{pointer-events:auto}#tour[hidden],main[hidden]{display:none}
+#tools{pointer-events:auto;display:flex;gap:8px}#invite,#leavePark{background:#fff7dc}
+#parks{position:absolute;top:19%;left:50%;transform:translateX(-50%);max-width:88vw;padding:10px 14px;border-radius:12px;background:#113e37;color:#fff7dc;border:1px solid #bae2c8;font:800 14px system-ui}
+.walking #notice{top:31%;font-size:14px}
+#friendMatchPanel.compact{display:none}
+@media(max-width:760px){#tools button{padding:10px 8px;font-size:12px}#tools{gap:5px}.brand{max-width:86px}.bank{max-width:110px}}
+@media(max-width:530px){#tools{flex-direction:column;gap:7px}#tools button{padding:6px 8px;font-size:11px}#parks{top:16%;font-size:12px}}
+@media(max-height:500px){#parks{top:22%;padding:5px 10px}.walking #notice{top:36%}}
+
+@media(max-width:760px){.walking #parks{top:auto;bottom:23%;left:66%;max-width:60vw;font-size:12px;padding:6px 9px}.walking #map{width:min(65px,17vh);top:24%}}
+@media(max-width:530px) and (min-height:530px){.walking #parks{bottom:16%}}

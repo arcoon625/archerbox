@@ -6,6 +6,7 @@ import {COURSES} from '../games/mini-golf/rules.js?v=golf-friends1';
 
 export const FRIEND_GAMES=[
  {id:'wildlife-showdown',name:'Wildlife Showdown',arenas:['Forest Arena'],detail:'1v1 card duel · Bring three animals from your collection'},
+ {id:'jurassic-island',name:'Dino Tycoon',arenas:['Park visits'],detail:'2–4 friends · Walk through each other’s dinosaur parks',groupSize:4},
  {id:'build-battle',name:'Build Battle',arenas:themes,detail:'2–4 friends · Five minutes to build, then vote',groupSize:4},
  {id:'shark-attack',name:'Shark Attack',arenas:['Escape together','Host is shark','First guest is shark'],detail:'2–4 friends · One shark vs five boats',groupSize:4},
  {id:'dodgeball-arena',name:'Dodgeball Arena',arenas:modes.flatMap(name=>[name+' · Team up',name+' · Against friends']),detail:'8v8 · 2–4 friends · CPUs fill both teams',groupSize:4},

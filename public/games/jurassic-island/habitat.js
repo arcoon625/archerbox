@@ -2,7 +2,7 @@ import * as T from '../../vendor/three.module.js';
 import {makeDinosaur} from './dinosaurs.js?v=feet1';
 import {park} from './park.js?v=walk1';
 import {createAnimal,poseAnimal} from '../wildlife-showdown/animal-models.js';
-import {createTour} from './tour.js';
+import {createTour} from './tour.js?v=parks1';
 export function habitat(canvas,visit){
  const renderer=new T.WebGLRenderer({canvas,antialias:true});
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
@@ -93,9 +93,11 @@ export function habitat(canvas,visit){
    if(walking)m.position.y=.1;
   }
  }
- set.walk=(on,i,g)=>{
+ set.position=()=>tour?.position()||{x:0,z:10,yaw:0};
+ set.friends=(room,host)=>tour.friends(room,host);
+ set.walk=(on,i,g,seat)=>{
   walking=on;drag=null;
-  if(on){tour??=createTour(canvas,visit,modelFor,pose);tour.start(i,g)}
+  if(on){tour??=createTour(canvas,visit,modelFor,pose);tour.start(i,g,seat)}
   else tour.stop();
  };
  let selected=0,model,turn=.2,drag=null,birth=-100;
