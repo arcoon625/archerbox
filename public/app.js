@@ -11,7 +11,7 @@ import {coinButton,initCoinUI} from './economy/ui.js?v=wildlife1';
 import {openFantasy,closeFantasy} from './fantasy/app.js?v=football27';
 import {initFriends,socialApi,syncFriendAvatar} from './friends.js?v=schoolteam1';
 import {GAMES,CATEGORIES,findGames} from './catalog.js?v=bloom1';
-import {deliverGift} from './economy/gift.js?v=2';
+import {deliverGift} from './economy/gift.js?v=3';
 const acceptedPlayer=await requirePlayer();
 await deliverGift(acceptedPlayer);
 window.addEventListener('pageshow',event=>{if(event.persisted)void requirePlayer()});
