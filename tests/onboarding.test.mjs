@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import fs from 'node:fs';
-import worker from '../worker/index.js';
+import worker,{RecentPlayer} from '../worker/index.js';
+import {reliableRead} from '../worker/profile-recovery.js';
 import {fantasyDatabase} from './helpers/fantasy-db.mjs';
 import {GAMES} from '../public/catalog.js';
 import {usernameChoice} from '../public/onboarding/rules.js';
@@ -166,5 +167,112 @@ test('sustained outage keeps games locked, stops automatic reloads and preserves
   assert.equal(reloads,3);
   db.prepare=prepare;
   assert.deepEqual((await (await call('/api/session',{cookie})).json()).profile,profile);
+  sqlite.close();
+});
+
+function recentPlayers(){
+  const objects=new Map();
+  return {objects,idFromName:key=>key,get(key){
+    if(!objects.has(key)){
+      const data=new Map();
+      const storage={
+        get:k=>data.get(k),put:(k,v)=>data.set(k,v),
+        setAlarm:time=>data.set('alarm',time),deleteAll:()=>data.clear()
+      };
+      objects.set(key,new RecentPlayer({storage}));
+    }
+    return objects.get(key);
+  }};
+}
+
+test('a recent private page check survives a database outage but cannot authorize other players, API calls or resets',async t=>{
+  const {call,env,db,sqlite}=fixture(),prepare=db.prepare;
+  t.mock.method(console,'warn',()=>{});
+  t.mock.method(console,'error',()=>{});
+  env.RECENT_PLAYERS=recentPlayers();
+  const registration=await call('/api/session',{body:{username:'FirstPlayer'}});
+  const cookie=registration.headers.get('Set-Cookie').split(';')[0];
+  const {profile}=await registration.json();
+  const other=await call('/api/session',{body:{username:'SecondPlayer'}});
+  const second=other.headers.get('Set-Cookie').split(';')[0];
+  const path='/games/school-trouble/';
+  const live=await call('/',{cookie});
+  assert.equal(live.headers.get('X-Archerbox-Connection'),null);
+  const [key,object]=[...env.RECENT_PLAYERS.objects][0];
+  assert(!cookie.includes(key));
+  const record=await object.storage.get('last');
+  assert.deepEqual(record.profile,profile);
+  const offline=()=>{throw Error('daily limit')};
+  db.prepare=offline;
+  const recovered=await call(path,{cookie});
+  assert.equal(recovered.status,200);
+  assert.equal(recovered.headers.get('X-Archerbox-Connection'),'recent-check');
+  assert.equal(recovered.headers.get('Cache-Control'),'private, no-store');
+  assert((await recovered.text()).includes(profile.code));
+  assert((await (await call('/',{cookie})).text()).includes('FirstPlayer'));
+  assert.equal((await call(path,{cookie:second})).status,503);
+  assert.equal((await call(path)).status,303);
+  assert.equal((await call('/api/session',{cookie})).ok,false);
+  assert.equal((await call('/api/session/reset',{cookie,body:{confirm:true}})).ok,false);
+  assert.deepEqual(await object.storage.get('last'),record);
+  db.prepare=prepare;
+  assert.equal((await call('/api/session/reset',{cookie,body:{confirm:true}})).status,200);
+  assert.equal((await object.storage.get('last')).profile,undefined);
+  await object.fetch(new Request('https://test.invalid/',{method:'PUT',body:JSON.stringify({...record,expires:record.until})}));
+  db.prepare=offline;
+  assert.equal((await call(path,{cookie})).status,503);
+  db.prepare=prepare;
+  assert.equal((await call(path,{cookie})).status,303);
+  sqlite.close();
+});
+
+test('recent profile never outlives its browser session or the 30 minute fallback window',async t=>{
+  let now=Date.now();
+  t.mock.method(Date,'now',()=>now);
+  for(const lifetime of [1000,86400000]){
+    const object=recentPlayers().get('test');
+    const data={profile:{name:'Sky',code:'abcdef1234'},checked:now,expires:now+lifetime};
+    await object.fetch(new Request('https://test.invalid/',{method:'PUT',body:JSON.stringify(data)}));
+    const read=async()=> (await object.fetch(new Request('https://test.invalid/'))).json();
+    now+=Math.min(1800000,lifetime)-1;
+    assert.deepEqual(await read(),data.profile);
+    now++;
+    assert.equal(await read(),null);
+    await object.alarm();
+    assert.equal(await object.storage.get('last'),undefined);
+  }
+});
+
+test('a stuck profile read gets a deadline and a single retry, and a failed HTML fetch recovers separately',async t=>{
+  const warnings=t.mock.method(console,'warn',()=>{});
+  let attempts=0;
+  assert.equal(await reliableRead('profile',()=>++attempts===1?new Promise(()=>{}):'ready',10),'ready');
+  assert.equal(attempts,2);
+  assert.equal(warnings.mock.calls[0].arguments[0].reason,'timeout');
+  const {call,env,sqlite}=fixture(),asset=env.ASSETS.fetch;
+  let responses=0;
+  env.ASSETS.fetch=async req=>++responses===1?new Response('down',{status:503}):asset(req);
+  const page=await call('/',{extra:{Accept:'text/html'}});
+  assert.equal(page.status,200);
+  assert((await page.text()).includes('Every player'));
+  assert.equal(warnings.mock.calls[1].arguments[0].stage,'page_asset');
+  sqlite.close();
+});
+
+test('every real game document installs the player runtime before game scripts, even with an implicit head',async()=>{
+  const {call,env,sqlite}=fixture();
+  const registration=await call('/api/session',{body:{username:'PlayAgain'},cookie:'archerbox_restart=1'});
+  const cookie=registration.headers.get('Set-Cookie').split(';')[0],{profile}=await registration.json();
+  env.ASSETS.fetch=async req=>new Response(fs.readFileSync(new URL('../public'+new URL(req.url).pathname,import.meta.url)),{headers:{'Content-Type':'text/html'}});
+  for(const game of GAMES){
+    const page=await call('/games/'+game.id+'/index.html',{cookie,extra:{Accept:'text/html'}});
+    const html=await page.text();
+    assert.equal(page.status,200,game.id);
+    assert(html.includes('name="archerbox-player-key" content="'+profile.code+'"'),game.id);
+    assert.match(html.match(/<script[^>]*>/i)?.[0]||'',/player-runtime\.js/,game.id);
+  }
+  const body={game:'school-trouble'};
+  assert.equal((await call('/api/charts/play',{cookie,body})).status,409);
+  assert.equal((await call('/api/charts/play',{cookie,body,extra:{'X-Archerbox-Player':profile.code}})).status,200);
   sqlite.close();
 });

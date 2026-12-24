@@ -1,3 +1,5 @@
+import {pagePlayer,forgetPagePlayer,reliableRead} from './profile-recovery.js';
+export {RecentPlayer} from './profile-recovery.js';
 import {metrics} from '../server/metrics.js';
 import {resetPlayer,resetConfirmation} from './reset-player.js';
 import {privateResponse,savedPlayer,registrationBody,gateDocument,reconnectPage} from './onboarding.js';
@@ -14,27 +16,24 @@ const json = (body, status) => Response.json(body, {status, headers: {'Cache-Con
 const cookieValue = request => (request.headers.get('Cookie') || '').split(';').map(s => s.trim()).find(s => s.startsWith(COOKIE + '='))?.slice(COOKIE.length + 1);
 const tokenHash = async token => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))), n => n.toString(16).padStart(2, '0')).join('');
 
-// Only retry reads. A missing/expired cookie is a valid result, not an outage.
-async function checkedPlayer(request,db) {
-  try {return await browserIdentity(request,db,false,true);}
-  catch(error) {
-    if(/quota|daily limit|exceeded.*limit/i.test(error.message))throw error;
-    await new Promise(resolve=>setTimeout(resolve,150));
-    return browserIdentity(request,db,false,true);
-  }
+async function sessionKey(request){
+  const token=cookieValue(request);
+  return token&&/^[a-f0-9]{64}$/.test(token)?tokenHash(token):null;
 }
+const checkedPlayer=(request,db)=>reliableRead('session',()=>browserIdentity(request,db,false,true));
 
-async function browserIdentity(request, db, create, includeProfile=false) {
-  const token = cookieValue(request), now = Date.now();
-  if (token && /^[a-f0-9]{64}$/.test(token)) {
+async function browserIdentity(request, db, create, includeProfile=false,key) {
+  if(key===undefined)key=await sessionKey(request);
+  const now = Date.now();
+  if (key) {
     const query = includeProfile
-      ? `SELECT b.user_id,b.generation_guard,b.resetting,p.name,p.color,p.code
+      ? `SELECT b.user_id,b.generation_guard,b.resetting,b.expires,p.name,p.color,p.code
          FROM browser_sessions b LEFT JOIN social_profiles p ON p.id=b.user_id
          WHERE b.token_hash=? AND b.expires>?`
       : 'SELECT user_id,generation_guard,resetting FROM browser_sessions WHERE token_hash=? AND expires>?';
-    const row = await db.prepare(query).bind(await tokenHash(token), now).first();
+    const row = await db.prepare(query).bind(key, now).first();
     if (row) return {
-      id:row.user_id,guard:row.generation_guard===1,resetting:row.resetting===1,
+      id:row.user_id,expires:row.expires,guard:row.generation_guard===1,resetting:row.resetting===1,
       profile:row.code?{name:row.name,color:row.color,code:row.code}:null
     };
   }
@@ -50,7 +49,7 @@ async function browserIdentity(request, db, create, includeProfile=false) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     // Compatibility links open the browser-profile screen; no external sign-in.
     if (['/signin-with-chatgpt', '/signout-with-chatgpt'].includes(url.pathname)) {
@@ -67,9 +66,12 @@ export default {
       }
     }
     if (!url.pathname.startsWith('/api/')) {
-      try {return await gateDocument(request,env,()=>checkedPlayer(request,env.DB));}
+      try {return await gateDocument(request,env,async()=>{
+        const key=await sessionKey(request);
+        return pagePlayer(()=>browserIdentity(request,env.DB,false,true,key),env.RECENT_PLAYERS,key,ctx);
+      });}
       catch(error){
-        console.error('Page delivery:',error);
+        console.error({event:'page_unavailable',stage:'delivery'});
         if(request.headers.get('Accept')?.includes('text/html'))return reconnectPage();
         return privateResponse(new Response('Archerbox is temporarily unavailable.',{status:503}));
       }
@@ -101,6 +103,7 @@ export default {
       if(restarting){
         if(request.method!=='POST')return privateResponse(json({error:'Use POST to confirm a restart.'},405));
         await resetConfirmation(request);
+        if(identity.id)await forgetPagePlayer(env.RECENT_PLAYERS,await sessionKey(request));
         if(identity.id&&!await resetPlayer(env.DB,identity.id,env.MATCH_ROOMS))return privateResponse(json({reset:false,pending:true},200));
         const response=privateResponse(json({reset:true},200)),secure=url.protocol==='https:'?'; Secure':'';
         response.headers.append('Set-Cookie',`${COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${secure}`);
@@ -139,7 +142,7 @@ export default {
       if (identity.cookie) response.headers.append('Set-Cookie', identity.cookie);
       return response;
     } catch (error) {
-      if(!error.status)console.error('Archerbox API:', error);
+      if(!error.status)console.error({event:'api_unavailable',stage:handler?'game':'session'});
       return json({error:error.status?error.message:'Online features could not connect. Please try again.'},error.status||500);
     }
   }

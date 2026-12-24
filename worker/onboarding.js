@@ -1,3 +1,4 @@
+import {reliableRead} from './profile-recovery.js';
 import {usernameChoice} from '../public/onboarding/rules.js';
 export const privateResponse=response=>{
   const copy=new Response(response.body,response);
@@ -21,11 +22,20 @@ export async function registrationBody(request) {
   const choice=usernameChoice(body.username);if(choice.error)fail(choice.error);
   return {name:choice.name,color:'#c0f16b'};
 }
-export async function runtimeDocument(asset,request,env,profile){
+async function pageAsset(env,request){
+  if(!['GET','HEAD'].includes(request.method))return env.ASSETS.fetch(request);
+  return reliableRead('page_asset',async()=>{
+    const response=await env.ASSETS.fetch(request);
+    if(response.status>=500)throw Error('Asset service unavailable');
+    return response;
+  },3500);
+}
+
+export async function runtimeDocument(asset,request,env,profile,recovered=false){
   if(asset.status===304){
     const headers=new Headers(request.headers);
     for(const name of ['If-None-Match','If-Modified-Since','Range'])headers.delete(name);
-    asset=await env.ASSETS.fetch(new Request(request,{method:'GET',headers,redirect:'follow'}));
+    asset=await pageAsset(env,new Request(request,{method:'GET',headers,redirect:'follow'}));
   }
   const code=/^[a-z0-9]{10}$/i.test(profile?.code||'')?profile.code:'';
   // The private lobby response already has a verified profile. Reuse it on
@@ -33,18 +43,25 @@ export async function runtimeDocument(asset,request,env,profile){
   const lobby=code&&['/','/index','/index.html'].includes(new URL(request.url).pathname);
   const initial=lobby?'<meta name="archerbox-profile" content="'+encodeURIComponent(JSON.stringify(profile))+'">':'';
   const markup=initial+'<meta name="archerbox-player-key" content="'+code+'"><script src="/player-runtime.js?v=restart1"></script>';
-  const html=(await asset.text()).replace(/<head(?:\s[^>]*)?>/i,match=>match+markup);
+  // HTML allows an implicit head or even an omitted <html> tag. Install the
+  // same session and save guards before the first game script in every case.
+  const source=await asset.text();
+  const anchor=/<head(?:\s[^>]*)?>/i.test(source)?/<head(?:\s[^>]*)?>/i:
+    /<html(?:\s[^>]*)?>/i.test(source)?/<html(?:\s[^>]*)?>/i:/^\s*(?:<!doctype[^>]*>)?/i;
+  const html=source.replace(anchor,match=>match+markup);
   const headers=new Headers(asset.headers);
   for(const name of ['Content-Length','Content-Encoding','ETag','Last-Modified'])headers.delete(name);
+  if(recovered)headers.set('X-Archerbox-Connection','recent-check');
   return privateResponse(new Response(html,{status:asset.status,headers}));
 }
 export async function gateDocument(request,env,getIdentity) {
-  const asset=await env.ASSETS.fetch(request);
+  const navigation=request.headers.get('Accept')?.includes('text/html')||['document','iframe'].includes(request.headers.get('Sec-Fetch-Dest'));
+  const asset=navigation?await pageAsset(env,request):await env.ASSETS.fetch(request);
   let contentType=asset.headers.get('Content-Type');
   if(asset.status===304&&!contentType){
     const headers=new Headers(request.headers);
     for(const name of ['If-None-Match','If-Modified-Since','Range'])headers.delete(name);
-    const metadata=await env.ASSETS.fetch(new Request(request,{method:'HEAD',headers}));
+    const metadata=await pageAsset(env,new Request(request,{method:'HEAD',headers}));
     contentType=metadata.headers.get('Content-Type');
   }
   // A 304 still asks the browser to use a cached HTML page. Check the profile
@@ -55,15 +72,15 @@ export async function gateDocument(request,env,getIdentity) {
   if(!env.DB)return reconnectPage();
   let identity;
   try {identity=await getIdentity();}
-  catch(error){console.error('Player lookup:',error);return reconnectPage();}
+  catch{console.error({event:'page_unavailable',stage:'profile'});return reconnectPage();}
   const {profile}=identity,url=new URL(request.url);
   if(identity.resetting||url.pathname.startsWith('/reset/recover')){
-    const recovery=await env.ASSETS.fetch(new Request(new URL('/reset/recover.html',url)));
+    const recovery=await pageAsset(env,new Request(new URL('/reset/recover.html',url)));
     return runtimeDocument(recovery,request,env,profile);
   }
   if(profile){
     if(url.pathname.startsWith('/onboarding'))return privateResponse(Response.redirect(new URL('/',url),303));
-    return runtimeDocument(asset,request,env,profile);
+    return runtimeDocument(asset,request,env,profile,identity.recovered);
   }
   let path=url.pathname;try{path=decodeURIComponent(path)}catch{}
   const game=path.replace(/\/{2,}/g,'/').match(/^\/games\/([a-z0-9-]+)(?:\/|$)/)?.[1];
@@ -72,7 +89,7 @@ export async function gateDocument(request,env,getIdentity) {
     return privateResponse(Response.redirect(target,303));
   }
   const welcome=new URL('/onboarding/index.html',url);
-  return runtimeDocument(await env.ASSETS.fetch(new Request(welcome,{method:request.method==='HEAD'?'HEAD':'GET'})),request,env,null);
+  return runtimeDocument(await pageAsset(env,new Request(welcome,{method:request.method==='HEAD'?'HEAD':'GET'})),request,env,null);
 }
 
 // This page must work even when the game bundle or database is unavailable.

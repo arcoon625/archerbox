@@ -4,6 +4,9 @@
   "main": "worker/index.js",
   "compatibility_date": "2026-05-15",
   "workers_dev": true,
+  "observability": {
+    "logs": { "enabled": true, "invocation_logs": false }
+  },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
@@ -32,6 +35,10 @@
       {
         "name": "MATCH_ROOMS",
         "class_name": "MatchRoom"
+      },
+      {
+        "name": "RECENT_PLAYERS",
+        "class_name": "RecentPlayer"
       }
     ]
   },
@@ -41,6 +48,10 @@
       "new_sqlite_classes": [
         "MatchRoom"
       ]
+    },
+    {
+      "tag": "recent-player-v1",
+      "new_sqlite_classes": ["RecentPlayer"]
     }
   ]
 }
