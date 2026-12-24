@@ -5,6 +5,7 @@ import {GAME as RESCUE,validModel} from '../public/games/shark-attack/rules.js';
 import {GAME as DODGE} from '../public/games/dodgeball-arena/rules.js';
 import {ARCHERY,createDuel,advanceDuel,submitArrow,duelView} from './archery-match.js';
 import {prepareBreakawayRoom,readyBreakaway,advanceBreakaway,breakawayAction,breakawayView} from './breakaway-match.js';
+import {SCHOOL,openSchool,advanceSchool,schoolView} from './school-escape.js';
 import {DINO,openParks,parksView} from './dino-visits.js';
 import {prepareRiverRoom,advanceRiver,riverView} from './riverbank-match.js';
 import {roomEmotes} from './match-emotes.js';
@@ -41,6 +42,7 @@ export function makeRoom(id,host,guest,track,now,game='turbo-kart-racing',varian
  if(validGame(game)?.groupSize)for(const {id,name,color} of others)r.players.push({id,name,color,seen:now,ready:false,seq:-1,input:{}});
  r.players.forEach(p=>{p.config={};p.eventSeq=-1});
  if(game==='breakaway-tag')prepareBreakawayRoom(r);
+ if(game===SCHOOL)openSchool(r,now);
  if(game==='obstacle-rush'){
   r.status='playing';r.startAt=0;r.deadline=now+30000;r.match={};
   r.players.forEach(p=>p.ready=true);
@@ -83,6 +85,7 @@ export function tickRoom(room,now){
  if(room.game===BUILD)return advanceBuild(room,now);
  if(room.game===ARCHERY)return advanceDuel(room,now);
  if(room.game===WILDLIFE){advanceWildlife(room,now);return;}
+ if(room.game===SCHOOL)return advanceSchool(room,now);
  if(room.game==='obstacle-rush'){
   if(!room.startAt&&(now>=room.deadline||room.players.every(p=>p.away||p.race)))room.startAt=now+4000;
   if(room.players.every(p=>now-p.seen>=900000))room.status='left';
@@ -180,6 +183,7 @@ export function publicRoom(room,user,connection){const now=Date.now(),emotes=roo
  if(room.game===BUILD)return {...data,match:buildView(room.match,seat)};
  if(room.game===ARCHERY)return {...data,match:duelView(room.match,seat)};
  if(room.game==='breakaway-tag')return {...data,match:breakawayView(room.match,seat)};
+ if(room.game===SCHOOL)return {...data,match:schoolView(room,seat,now)};
  if(room.game==='obstacle-rush')return {...data,match:{actors:room.players.map((p,id)=>({id,i:0,d:0,x:0,y:0,...p.race,away:!!p.away}))}};
  if(room.game===DINO)return {...data,match:parksView(room,now)};
  if(room.game==='riverbank-fishing')return {...data,match:riverView(room,now)};

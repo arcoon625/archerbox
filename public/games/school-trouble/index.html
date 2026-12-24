@@ -22,7 +22,11 @@ h1{font:italic 1000 clamp(27px,5vw,44px)/1 Arial;letter-spacing:-1.7px;margin:10
  .touch footer{display:flex;padding:6px 2px}
  .touch #hint{text-align:left}
 }
+#friendMatchPanel.compact,body:has(#endTeam) #friendMatchPanel{display:none}
+#hint{overflow-wrap:anywhere}
+#choices button:nth-child(2):last-child{background:#6ee7d3;box-shadow:0 4px #208372}
+@media(max-height:370px){article{font-size:14px}#choices button{padding:8px 12px}}
 </style>
-<main><header><strong>SCHOOL TROUBLE</strong><span id="keys"></span><span id="lives"></span><button id="pause">Ⅱ</button></header><canvas width="1620" height="900"></canvas><footer><div id="stick" role="group" aria-label="Movement joystick"><i></i></div><span id="hint"></span><button id="bell">Ring bell</button></footer></main>
+<main><header><strong id="team">SCHOOL TROUBLE</strong><span id="keys"></span><span id="lives"></span><button id="pause">Ⅱ</button></header><canvas width="1620" height="900"></canvas><footer><div id="stick" role="group" aria-label="Movement joystick"><i></i></div><span id="hint"></span><button id="bell">Ring bell</button></footer></main>
 <section><article><small id="tag"></small><h1 id="title"></h1><p id="info"></p><div id="choices"></div></article></section>
-<script type="module" src="../../bridge.js"></script><script type="module" src="game.js?v=stick1"></script></html>
+<script type="module" src="../../bridge.js"></script><script type="module" src="game.js?v=schoolteam1"></script></html>

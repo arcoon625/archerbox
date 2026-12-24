@@ -31,10 +31,17 @@ export function bell(p){
  if(p.cool<=0){p.freeze=4;p.cool=15;return true}
  return false
 }
+export function advanceClock(p,dt){
+ p.cool=Math.max(0,p.cool-dt);p.freeze=Math.max(0,p.freeze-dt);
+ if(!p.freeze)p.t+=dt;
+}
 export function tick(p,dt,dx,dy){
  if(p.won||!p.lives)return;
- p.shield=Math.max(0,p.shield-dt);p.cool=Math.max(0,p.cool-dt);p.freeze=Math.max(0,p.freeze-dt);
- if(!p.freeze)p.t+=dt;
+ advanceClock(p,dt);
+ return moveStudent(p,dt,dx,dy,p);
+}
+export function moveStudent(p,dt,dx,dy,school){
+ p.shield=Math.max(0,p.shield-dt);
  if(dx||dy)p.route=[];
  else if(p.route.length){
   dx=p.route[0].x-p.x;dy=p.route[0].y-p.y;
@@ -42,13 +49,13 @@ export function tick(p,dt,dx,dy){
  }
  const scale=225*dt/Math.max(1,Math.hypot(dx,dy));
  walk(p,p.x+dx*scale,p.y+dy*scale);
- if(!p.freeze&&!p.shield&&room(p)===-1)for(const g of guards(p)){
+ if(!school.freeze&&!p.shield&&room(p)===-1)for(const g of guards(school)){
   const ahead=(p.x-g.x)*g.dir;
   if(distance(p,g)<32||ahead>=0&&ahead<117&&Math.abs(p.y-g.y)<14+ahead*.38){
    Object.assign(p,{lives:p.lives-1,x:180,y:170,route:[],shield:3});return 'caught'
   }
  }
- if(p.keys.length===6&&distance(p,exit)<37){p.won=true;return 'won'}
+ if(school.keys.length===6&&distance(p,exit)<37){p.won=true;return 'won'}
 }
 export function quiz(i,random=Math.random){
  const n=2+Math.floor(random()*8),m=3+Math.floor(random()*7);

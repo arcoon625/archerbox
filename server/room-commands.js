@@ -1,3 +1,4 @@
+import {SCHOOL,schoolInput} from './school-escape.js';
 import {DINO,parkInput} from './dino-visits.js';
 import {riverInput} from './riverbank-match.js';
 import {playRoomEmote} from './match-emotes.js';
@@ -11,7 +12,7 @@ export function applyRoomCommand(room,user,body,now){
  if(body.action!=='leave'&&!connection)fail('Reconnect to the match.');
  if(!['input','ready','claim','event','recover','emote','leave'].includes(body.action))fail('Unknown match action.');
  const river=room.game==='riverbank-fishing';
- const reconnecting=(isCoopAdventure(room.game)||['build-battle','shark-attack','dodgeball-arena','skyline-chase','obstacle-rush',DINO].includes(room.game)||river)&&room.status==='playing'&&body.action==='input'&&now-player.seen>=FOREST_PRESENCE_MS;
+ const reconnecting=(isCoopAdventure(room.game)||['build-battle','shark-attack','dodgeball-arena','skyline-chase','obstacle-rush',SCHOOL,DINO].includes(room.game)||river)&&room.status==='playing'&&body.action==='input'&&now-player.seen>=FOREST_PRESENCE_MS;
  if(!player.connection||reconnecting||body.action==='claim'||(body.action==='ready'&&room.status==='waiting')){player.connection=connection;player.seq=-1;player.emoteSeq=0;}
  const controlling=player.connection===connection;
  if(controlling)player.seen=now;
@@ -23,7 +24,7 @@ export function applyRoomCommand(room,user,body,now){
    }else if(river){
     player.away=true;player.connection=null;player.riverAt=0;player.river.cast=null;
     if(room.players.every(p=>p.away)){room.status='left';room.message='Everyone left the river.';}
-   }else if(['build-battle','shark-attack','dodgeball-arena','skyline-chase','obstacle-rush',DINO].includes(room.game)){
+   }else if(['build-battle','shark-attack','dodgeball-arena','skyline-chase','obstacle-rush',SCHOOL,DINO].includes(room.game)){
     player.away=true;player.ready=false;player.connection=null;player.input={};player.actions={};
     if(room.players.every(p=>p.away)){room.status='left';room.message='Everyone left the match.';}
    }else{room.status='left';room.message=player.name+' left the match.';}
@@ -41,6 +42,7 @@ export function applyRoomCommand(room,user,body,now){
   return connection;
  }
  if(body.action==='emote'){playRoomEmote(room,player,body,now);return connection;}
+ if(room.game===SCHOOL){schoolInput(room,player,body,now);return connection}
  if(room.game==='obstacle-rush'){
   if(room.status==='playing'&&Number.isSafeInteger(body.seq)&&body.seq>player.seq&&body.input&&!player.race?.finish){
    player.seq=body.seq;player.away=false;
