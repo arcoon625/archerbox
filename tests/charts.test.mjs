@@ -71,6 +71,25 @@ const insertProfile=sqlite.prepare('INSERT INTO social_profiles (id,code,name,co
 for(let n=0;n<55;n++){const id='rank-'+n;insertProfile.run(id,'rankcode'+String(n).padStart(2,'0'),'Player '+n,'#77d9dc',clock,clock);insertScore.run('score-'+n,id,'touchdown-rush','fixture','touchdown','fixture',n+1,n+1,n+1,clock)}
 b=await call('leaderboard?game=touchdown-rush&period=daily',{id:'rank-0'});assert.equal(b.entries.length,50);assert.equal(b.totalPlayers,56);assert.equal(b.yourEntry.rank,55);assert.equal(b.yourEntry.score,1);
 assert.equal(b.entries.some(e=>e.name==='Player 0'),false);
+// The cap spans games, permits equal timestamps and rolls off one start at a time.
+const active='rank-2';
+const start=()=>call('play',{id:active,body:{game:'neon-clash'}});
+await play('bearwatch',active);
+clock+=100;
+for(let i=0;i<118;i++)await play('school-trouble',active);
+clock-=50; // Late arrival still sorts between the other starts.
+await play('bearwatch',active);
+const starts=()=>JSON.parse(sqlite.prepare('SELECT starts FROM chart_start_windows WHERE user_id=?').get(active).starts);
+assert.equal(starts().length,120);
+assert.equal(starts()[1],clock);
+assert.equal((await start()).status,429);
+clock+=3600000-50;
+assert.equal((await start()).status,429);
+clock++;
+assert.equal((await start()).status,200);
+assert.equal(starts().length,120);
+assert.equal((await start()).status,429);
+assert.equal((await play('bearwatch','rank-3')).length,36);
 sqlite.close();console.log('Charts passed: '+GAMES.length+' games × 4 periods, UTC resets, shared ranking, unique-player trends, identity checks, duplicate/reordered submissions, discovery deduplication, Rivals match validation, rate limits and own rank beyond top 50.');
 
 // Rolling metrics count profiles once across games and retain repeat sessions.

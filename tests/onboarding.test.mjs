@@ -5,7 +5,8 @@ import worker from '../worker/index.js';
 import {fantasyDatabase} from './helpers/fantasy-db.mjs';
 import {GAMES} from '../public/catalog.js';
 import {usernameChoice} from '../public/onboarding/rules.js';
-import {readPlayer} from '../public/onboarding/session.js';
+import vm from 'node:vm';
+import {initialPlayer,readPlayer} from '../public/onboarding/session.js';
 import {createTracker} from '../public/charts/client.js';
 
 function fixture(){
@@ -13,9 +14,9 @@ function fixture(){
   const assets={async fetch(request){
     let p=decodeURIComponent(new URL(request.url).pathname).replace(/\/{2,}/g,'/');
     if(p.startsWith('/onboarding'))return new Response(fs.readFileSync(new URL('../public/onboarding/index.html',import.meta.url)),{headers:{'Content-Type':'text/html'}});
-    if(p==='/'||p==='/index.html'||p==='/index')return new Response('<main id="lobby">Lobby</main>',{headers:{'Content-Type':'text/html'}});
+    if(p==='/'||p==='/index.html'||p==='/index')return new Response('<head></head><main id="lobby">Lobby</main>',{headers:{'Content-Type':'text/html'}});
     if(p.endsWith('.js'))return new Response('game module',{headers:{'Content-Type':'text/javascript'}});
-    if(p.startsWith('/games/'))return new Response('<main id="game">Playable game</main>',{headers:{'Content-Type':'text/html; charset=utf-8'}});
+    if(p.startsWith('/games/'))return new Response('<head></head><main id="game">Playable game</main>',{headers:{'Content-Type':'text/html; charset=utf-8'}});
     return new Response('Not found',{status:404});
   }};
   const env={DB:db,ASSETS:assets};
@@ -109,4 +110,61 @@ test('tracking clients never create an automatic default username',async()=>{
   assert.equal(await readPlayer(async()=>Response.json({ready:false,profile:null})),null);
   assert.deepEqual(await readPlayer(async()=>Response.json({ready:true,profile:{name:'Volt'}})),{name:'Volt'});
   await assert.rejects(()=>readPlayer(async()=>Response.json({error:'Try again'},{status:503})),/Try again/);
+});
+
+test('a temporary lookup failure recovers with one joined read and no new player',async()=>{
+  const {call,db,sqlite}=fixture();
+  const signup=await call('/api/session',{body:{username:'SkyPilot'}});
+  const cookie=signup.headers.get('Set-Cookie').split(';')[0],{profile}=await signup.json();
+  let reads=0;
+  const prepare=db.prepare;
+  db.prepare=sql=>{
+    if(sql.includes('FROM browser_sessions')&&++reads===1)throw Error('temporary disconnect');
+    assert(!sql.includes('FROM social_profiles'));
+    return prepare(sql);
+  };
+  const page=await call('/',{cookie}),html=await page.text();
+  assert.equal(page.status,200);
+  assert.equal(reads,2);
+  assert.equal(page.headers.get('Set-Cookie'),null);
+  assert.equal(page.headers.get('Cache-Control'),'private, no-store');
+  const encoded=html.match(/name="archerbox-profile" content="([^"]+)"/)[1];
+  const fakeDoc=code=>({querySelector:query=>({content:query.includes('player-key')?code:encoded})});
+  assert.deepEqual(initialPlayer(fakeDoc(profile.code)),profile);
+  assert.equal(initialPlayer(fakeDoc('wrong')),null);
+  assert.deepEqual((await (await call('/api/session',{cookie})).json()).profile,profile);
+  assert.equal(reads,3);
+  const game=await (await call('/games/school-trouble/',{cookie})).text();
+  assert(game.includes('Playable game')&&!game.includes('archerbox-profile'));
+  assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM browser_sessions').get().n,1);
+  sqlite.close();
+});
+
+test('sustained outage keeps games locked, stops automatic reloads and preserves the player',async t=>{
+  const {call,db,sqlite}=fixture(),prepare=db.prepare;
+  const signup=await call('/api/session',{body:{username:'SkyPilot'}});
+  const cookie=signup.headers.get('Set-Cookie').split(';')[0],{profile}=await signup.json();
+  const errors=t.mock.method(console,'error',()=>{});
+  let reads=0;
+  db.prepare=()=>{reads++;throw Error('daily limit')};
+  const page=await call('/games/school-trouble/',{cookie}),html=await page.text();
+  assert.equal(page.status,503);
+  assert.equal(page.headers.get('Set-Cookie'),null);
+  assert.equal(page.headers.get('Cache-Control'),'private, no-store');
+  assert.equal(reads,1);
+  assert.equal(errors.mock.callCount(),1);
+  assert(html.includes('Try again')&&!html.includes('Playable game')&&!html.includes('SkyPilot'));
+  const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const timers=[];
+  let storage,reloads=0;
+  for(let i=0;i<5;i++)vm.runInNewContext(script,{
+    sessionStorage:{getItem:()=>storage,setItem:(key,value)=>{storage=value}},
+    document:{getElementById:()=>({})},location:{reload:()=>reloads++},
+    setTimeout:(cb,delay)=>{timers.push(delay);cb()}
+  });
+  assert.deepEqual(timers,[3000,10000,30000]);
+  assert.equal(reloads,3);
+  db.prepare=prepare;
+  assert.deepEqual((await (await call('/api/session',{cookie})).json()).profile,profile);
+  sqlite.close();
 });

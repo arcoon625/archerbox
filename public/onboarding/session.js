@@ -4,6 +4,15 @@ export async function readPlayer(fetcher=globalThis.fetch) {
   if(!response.ok)throw Error(state.error||'Your player profile could not connect.');
   return state.ready&&state.profile?state.profile:null;
 }
+export function initialPlayer(doc=globalThis.document) {
+  const encoded=doc?.querySelector('meta[name="archerbox-profile"]')?.content;
+  if(!encoded)return null;
+  try {
+    const profile=JSON.parse(decodeURIComponent(encoded));
+    if(profile?.name&&profile.code&&profile.code===doc.querySelector('meta[name="archerbox-player-key"]')?.content)return profile;
+  } catch {}
+  return null;
+}
 export async function requirePlayer() {
   try {
     const player=await readPlayer();if(player)return player;

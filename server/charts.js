@@ -127,8 +127,7 @@ export async function handleCharts(request,db,{now=()=>Date.now(),getRoomScore}=
   if(path==='presence'){await updatePresence(db,id,body,t);return json({ok:true});}
   if(path==='play'){
    if(!metricFor(body.game))fail('Choose a game.');
-   const count=await db.prepare('SELECT COUNT(*) AS count FROM chart_sessions WHERE user_id=? AND started>=?').bind(id,t-3600000).first();
-   if(count.count>=120)fail('Too many game starts. Try again shortly.',429);
+   // The chart_start_limit trigger enforces the rolling hour atomically.
    const session=crypto.randomUUID();await db.batch([
     db.prepare('INSERT INTO chart_sessions (id,user_id,game,started) VALUES (?,?,?,?)').bind(session,id,body.game,t),
     db.prepare('INSERT OR IGNORE INTO chart_plays (user_id,game,day,created) VALUES (?,?,?,?)').bind(id,body.game,Math.floor(t/DAY)*DAY,t)
@@ -136,5 +135,7 @@ export async function handleCharts(request,db,{now=()=>Date.now(),getRoomScore}=
   }
   if(path==='progress')return json(await progress(db,id,body,t,getRoomScore));
   fail('This chart could not be found.',404);
- }catch(error){const status=error.status||(error.message==='Choose a valid time period.'?400:500);if(status===500)console.error('Charts API:',error);return json({error:status===500?'Charts could not connect. Please try again.':error.message},status)}
+ }catch(error){
+  if(error.message?.includes('chart_start_limit'))return json({error:'Too many game starts. Try again shortly.'},429);
+  const status=error.status||(error.message==='Choose a valid time period.'?400:500);if(status===500)console.error('Charts API:',error);return json({error:status===500?'Charts could not connect. Please try again.':error.message},status)}
 }

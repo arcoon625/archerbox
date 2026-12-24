@@ -28,7 +28,11 @@ export async function runtimeDocument(asset,request,env,profile){
     asset=await env.ASSETS.fetch(new Request(request,{method:'GET',headers,redirect:'follow'}));
   }
   const code=/^[a-z0-9]{10}$/i.test(profile?.code||'')?profile.code:'';
-  const markup='<meta name="archerbox-player-key" content="'+code+'"><script src="/player-runtime.js?v=restart1"></script>';
+  // The private lobby response already has a verified profile. Reuse it on
+  // first paint only. History restores must still revalidate the current cookie.
+  const lobby=code&&['/','/index','/index.html'].includes(new URL(request.url).pathname);
+  const initial=lobby?'<meta name="archerbox-profile" content="'+encodeURIComponent(JSON.stringify(profile))+'">':'';
+  const markup=initial+'<meta name="archerbox-player-key" content="'+code+'"><script src="/player-runtime.js?v=restart1"></script>';
   const html=(await asset.text()).replace(/<head(?:\s[^>]*)?>/i,match=>match+markup);
   const headers=new Headers(asset.headers);
   for(const name of ['Content-Length','Content-Encoding','ETag','Last-Modified'])headers.delete(name);
@@ -48,8 +52,11 @@ export async function gateDocument(request,env,getIdentity) {
   if((asset.status!==304&&(asset.status<200||asset.status>=300))||!contentType?.toLowerCase().includes('text/html'))return asset;
   // Inspect the actual asset type rather than trusting URL spelling, extensions, or
   // browser headers. Extensionless and URL-encoded game documents get the same gate.
-  if(!env.DB)return privateResponse(new Response('Archerbox is reconnecting. Reload to choose your username and play.',{status:503}));
-  const identity=await getIdentity(),profile=await savedPlayer(env.DB,identity.id),url=new URL(request.url);
+  if(!env.DB)return reconnectPage();
+  let identity;
+  try {identity=await getIdentity();}
+  catch(error){console.error('Player lookup:',error);return reconnectPage();}
+  const {profile}=identity,url=new URL(request.url);
   if(identity.resetting||url.pathname.startsWith('/reset/recover')){
     const recovery=await env.ASSETS.fetch(new Request(new URL('/reset/recover.html',url)));
     return runtimeDocument(recovery,request,env,profile);
@@ -66,4 +73,33 @@ export async function gateDocument(request,env,getIdentity) {
   }
   const welcome=new URL('/onboarding/index.html',url);
   return runtimeDocument(await env.ASSETS.fetch(new Request(welcome,{method:request.method==='HEAD'?'HEAD':'GET'})),request,env,null);
+}
+
+// This page must work even when the game bundle or database is unavailable.
+// Keep the requested game/room URL. Never create or reset a player here.
+export function reconnectPage(){
+  const html=`<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Reconnecting · Archerbox</title>
+<style>
+body{margin:0;min-height:100svh;display:grid;place-items:center;background:#141720;color:#f8fafc;font:16px/1.5 system-ui,sans-serif}
+main{padding:28px;max-width:26rem;text-align:center}strong{color:#c0f16b;letter-spacing:.1em}h1{font-size:1.7rem;margin:.7em 0 .3em}
+p{color:#d1d5e0;margin:.6em auto 1.4em}button{font:inherit;font-weight:750;color:#182613;background:#c0f16b;padding:12px 26px;border:none;border-radius:12px;cursor:pointer}
+</style></head><body><main><strong>ARCHERBOX</strong><h1>Let’s reconnect</h1>
+<p>Archerbox couldn’t connect just now. Your progress hasn’t been reset.</p>
+<p id="status" role="status">Try again in a moment.</p><button onclick="location.reload()">Try again</button></main>
+<script>
+try {
+  const key='archerbox-connection-attempts', now=Date.now();
+  const recent=JSON.parse(sessionStorage.getItem(key)||'[]').filter(t=>now-t<120000);
+  const delay=[3,10,30][recent.length];
+  if(delay){
+    document.getElementById('status').textContent='Trying again automatically in '+delay+' seconds…';
+    setTimeout(()=>{
+      sessionStorage.setItem(key,JSON.stringify([...recent,Date.now()]));
+      location.reload();
+    },delay*1000);
+  }
+} catch {}
+</script></body></html>`;
+  return privateResponse(new Response(html,{status:503,headers:{'Content-Type':'text/html; charset=utf-8','Retry-After':'3'}}));
 }

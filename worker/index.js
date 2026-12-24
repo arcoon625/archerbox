@@ -1,6 +1,6 @@
 import {metrics} from '../server/metrics.js';
 import {resetPlayer,resetConfirmation} from './reset-player.js';
-import {privateResponse,savedPlayer,registrationBody,gateDocument} from './onboarding.js';
+import {privateResponse,savedPlayer,registrationBody,gateDocument,reconnectPage} from './onboarding.js';
 import {handleSocial} from '../server/social.js';
 import {handleFantasy} from '../server/fantasy.js';
 import {handleWildlife} from '../server/wildlife.js';
@@ -14,11 +14,29 @@ const json = (body, status) => Response.json(body, {status, headers: {'Cache-Con
 const cookieValue = request => (request.headers.get('Cookie') || '').split(';').map(s => s.trim()).find(s => s.startsWith(COOKIE + '='))?.slice(COOKIE.length + 1);
 const tokenHash = async token => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))), n => n.toString(16).padStart(2, '0')).join('');
 
-async function browserIdentity(request, db, create) {
+// Only retry reads. A missing/expired cookie is a valid result, not an outage.
+async function checkedPlayer(request,db) {
+  try {return await browserIdentity(request,db,false,true);}
+  catch(error) {
+    if(/quota|daily limit|exceeded.*limit/i.test(error.message))throw error;
+    await new Promise(resolve=>setTimeout(resolve,150));
+    return browserIdentity(request,db,false,true);
+  }
+}
+
+async function browserIdentity(request, db, create, includeProfile=false) {
   const token = cookieValue(request), now = Date.now();
   if (token && /^[a-f0-9]{64}$/.test(token)) {
-    const row = await db.prepare('SELECT user_id,generation_guard,resetting FROM browser_sessions WHERE token_hash=? AND expires>?').bind(await tokenHash(token), now).first();
-    if (row) return {id:row.user_id,guard:row.generation_guard===1,resetting:row.resetting===1};
+    const query = includeProfile
+      ? `SELECT b.user_id,b.generation_guard,b.resetting,p.name,p.color,p.code
+         FROM browser_sessions b LEFT JOIN social_profiles p ON p.id=b.user_id
+         WHERE b.token_hash=? AND b.expires>?`
+      : 'SELECT user_id,generation_guard,resetting FROM browser_sessions WHERE token_hash=? AND expires>?';
+    const row = await db.prepare(query).bind(await tokenHash(token), now).first();
+    if (row) return {
+      id:row.user_id,guard:row.generation_guard===1,resetting:row.resetting===1,
+      profile:row.code?{name:row.name,color:row.color,code:row.code}:null
+    };
   }
   if (!create) return {};
   const fresh = Array.from(crypto.getRandomValues(new Uint8Array(32)), n => n.toString(16).padStart(2, '0')).join('');
@@ -41,16 +59,20 @@ export default {
     if (url.pathname==='/api/metrics') {
       if(request.method!=='GET')return json({error:'Use GET.'},405);
       try {
-        const identity=await browserIdentity(request,env.DB,false);
-        if(identity.resetting||!await savedPlayer(env.DB,identity.id))return json({error:'Open Archerbox first.'},401);
+        const identity=await checkedPlayer(request,env.DB);
+        if(identity.resetting||!identity.profile)return json({error:'Open Archerbox first.'},401);
         return privateResponse(json(await metrics(env.DB,url.searchParams),200));
       } catch(error) {
         return json({error:error.status===400?error.message:'Metrics unavailable.'},error.status===400?400:503);
       }
     }
     if (!url.pathname.startsWith('/api/')) {
-      try {return await gateDocument(request,env,()=>browserIdentity(request,env.DB,false));}
-      catch(error){console.error('Player welcome:',error);return privateResponse(new Response('Archerbox could not check your player profile. Reload to try again.',{status:503}));}
+      try {return await gateDocument(request,env,()=>checkedPlayer(request,env.DB));}
+      catch(error){
+        console.error('Page delivery:',error);
+        if(request.headers.get('Accept')?.includes('text/html'))return reconnectPage();
+        return privateResponse(new Response('Archerbox is temporarily unavailable.',{status:503}));
+      }
     }
     if (!['GET', 'POST'].includes(request.method)) return json({error:'Use GET or POST.'},405);
     if (request.method === 'POST' && request.headers.get('Origin') !== url.origin) return json({error:'Open Archerbox to make changes.'},403);
@@ -64,7 +86,9 @@ export default {
     try {
       // Only an explicit username submission may create a new browser profile.
       const registration=url.pathname==='/api/session'&&request.method==='POST'?await registrationBody(request):null;
-      const identity = await browserIdentity(request, env.DB, !!registration);
+      const identity = url.pathname==='/api/session'&&!registration
+        ? await checkedPlayer(request,env.DB)
+        : await browserIdentity(request,env.DB,!!registration);
       // Never trust identity headers supplied by an internet visitor.
       const headers = new Headers(request.headers);
       for (const name of [...headers.keys()]) if (name.startsWith('oai-authenticated-user-')) headers.delete(name);
@@ -86,7 +110,7 @@ export default {
       if(identity.resetting&&url.pathname!=='/api/session')return privateResponse(json({error:'Your player restart is in progress.',resetting:true},409));
       if(url.pathname==='/api/session'){
         if(identity.resetting){if(registration)return privateResponse(json({error:'Finish your player restart first.',resetting:true},409));return privateResponse(json({ready:false,profile:null,resetting:true},200));}
-        if(!registration){const profile=await savedPlayer(env.DB,identity.id);return privateResponse(json({ready:!!profile,profile},200));}
+        if(!registration){const profile=identity.profile??null;return privateResponse(json({ready:!!profile,profile},200));}
         const profileUrl=new URL('/api/social/profile',url);
         const result=await handleSocial(new Request(profileUrl,{method:'POST',headers,body:JSON.stringify(registration)}),env.DB);
         if(!result.ok)return privateResponse(result);

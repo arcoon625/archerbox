@@ -58,7 +58,7 @@ test('restart requires explicit confirmation and deletes only the current player
  assert.equal((await live.fetch(new Request('https://match.internal/_restart/'+roomId,{method:'POST',headers:{'oai-authenticated-user-id':'outsider'}}))).status,403);
  const response=await call('/api/session/reset',{cookie:a.cookie,body:{confirm:true,userId:b.id}});assert.equal(response.status,200);assert.equal((await response.json()).reset,true);
  assert(response.headers.getSetCookie().some(c=>c.includes('archerbox_session=;')&&c.includes('Max-Age=0')));assert(response.headers.getSetCookie().some(c=>c.startsWith('archerbox_restart=1;')));
- for(const table of ['browser_sessions','chart_scores','chart_progress','chart_plays','chart_sessions','fantasy_players'])assert.equal(sqlite.prepare(`SELECT COUNT(*) n FROM ${table} WHERE user_id=?`).get(a.id).n,0,table);
+ for(const table of ['browser_sessions','chart_scores','chart_progress','chart_plays','chart_start_windows','chart_sessions','fantasy_players'])assert.equal(sqlite.prepare(`SELECT COUNT(*) n FROM ${table} WHERE user_id=?`).get(a.id).n,0,table);
  assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM social_profiles WHERE id=?').get(a.id).n,0);
  assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM social_friends WHERE a=? OR b=?').get(a.id,a.id).n,0);
  assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM social_invites WHERE sender=? OR recipient=?').get(a.id,a.id).n,0);
