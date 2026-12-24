@@ -31,7 +31,7 @@ export const REWARDS=[
  ['turbo-kart-racing','Turbo Kart Racing','finish','Race finished','Cross the finish line after all three laps.',24],
  ['shark-racing','Shark Racing','finish','Race finished','Finish a shark race.',27],
  ['alpine-rush','Alpine Rush','finish','Trail finished','Finish a ski trail.',24],
- ['school-trouble','School Trouble','finish','School escape','Collect six keys and escape.',24],['obstacle-rush','Ultimate Obstacle Rush','finish','Course finished','Hit the tower buzzer.',24],['ninja-rooftops','Ninja Rooftops','finish','Course finished','Reach the end of a rooftop course.',24],
+ ['bloom-valley','Bloom Valley','harvest','Crops harvested','Pick ripe crops from your garden.',160],['school-trouble','School Trouble','finish','School escape','Collect six keys and escape.',24],['obstacle-rush','Ultimate Obstacle Rush','finish','Course finished','Hit the tower buzzer.',24],['ninja-rooftops','Ninja Rooftops','finish','Course finished','Reach the end of a rooftop course.',24],
  ['floor-is-lava','Floor Is Lava','finish','Level finished','Escape a lava level.',36],
  ['color-rush','Color Rush','round','Round survived','Stay alive through a color round.',75],
  ['hide-and-seek','Hide and Seek','find','Hider found','Find a hider as the seeker.',90],
