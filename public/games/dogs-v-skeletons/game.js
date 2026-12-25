@@ -1,5 +1,5 @@
 import {battle,step,dogs,equip,restore,checkpoint,clamp,stats} from './rules.js';
-import {createView} from './view.js';
+import {createView} from './view.js?v=player3';
 import {readJoystick} from '../touch-joystick.js';
 import {createCoinRun} from '../../economy/wallet.js?v=dogs1';
 const $=id=>document.getElementById(id),store=$('store'),result=$('result'),key='archerbox-dogs-v-skeletons-v1';

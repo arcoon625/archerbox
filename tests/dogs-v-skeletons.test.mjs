@@ -88,3 +88,25 @@ test('the Glitch Mask handles first frames before the clock starts, then cycles 
   assert.deepEqual(displays.map(m=>m.visible),[0,1,2].map(i=>i===index));
  }
 });
+
+test('the complete ranger and saved avatar can walk, fire and animate a Glitch Mask',async t=>{
+ const {makePlayer}=await import('../public/games/dogs-v-skeletons/player.js');
+ const {DEFAULT_LOOK,ALL_ITEMS}=await import('../public/avatar/catalog.js');
+ const mask=ALL_ITEMS.find(a=>a.kind==='glitchmask');
+ assert.ok(mask);
+ const ctx=new Proxy({},{get:(o,k)=>o[k]??(()=>{})});
+ globalThis.document={createElement:()=>({width:256,height:256,getContext:()=>ctx})};
+ t.after(()=>{delete globalThis.document});
+ for(const look of [null,DEFAULT_LOOK,{...DEFAULT_LOOK,face:mask.id}]){
+  const {hero,animate}=makePlayer(look);
+  const model=hero.getObjectByName('Archerbox avatar');
+  assert.equal(!!model,!!look);
+  for(const time of [0,.16,2.6,5.1,7.4]){
+   animate(time,time>0,1);
+   if(model)for(const arm of model.userData.arms)assert.ok(Math.abs(arm.rotation.x+.98)<1e-6);
+   animate(time,false,0);
+   hero.updateMatrixWorld(true);
+   hero.traverse(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite)));
+  }
+ }
+});

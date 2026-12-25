@@ -1,16 +1,14 @@
 import * as T from '../../vendor/three.module.js';
-import {dogModel,skeleton,ranger,group,box,ball,cyl,lit,pi} from './models.js';
+import {dogModel,skeleton,group,box,ball,cyl,lit,pi} from './models.js';
 import {buildWorld,shadow,ring} from './world.js';
 import {clamp,dogs} from './rules.js';
-import {avatarSlot} from '../../avatar/world-avatar.js?v=playavatar1';
-import {readSavedLook} from '../../avatar/catalog.js?v=emotes1';
+import {makePlayer} from './player.js';
 
 export function createView(canvas,tags){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
  const camera=new T.PerspectiveCamera(46,1,.1,130);
  const world=buildWorld(),{scene,camp,arena}=world;
- const {hero,body,blaster}=ranger();
- const avatar=avatarSlot(hero,{scale:.89,pets:false,hide:[body]});avatar.setLook(readSavedLook());
+ const {hero,animate}=makePlayer();
  const dogCache=dogs.map(d=>dogModel(d.index));
  const mascot=dogModel(0),guard=skeleton(0);
  mascot.position.set(-4,.316,-1.12);mascot.rotation.y=.356;
@@ -147,12 +145,7 @@ export function createView(canvas,tags){
   camera.updateMatrixWorld();
   hero.position.set(p.x,0,p.z);hero.rotation.y=p.angle;
   hero.visible=!b||p.inv<=0||Math.floor(t*20)%3!==0;
-  hero.userData.tick(t,p.running,playerShot);
-  avatar.animate(t,p.running);
-  if(avatar.equipped){
-   for(const arm of avatar.equipped.userData.arms)arm.rotation.x=-1.14+playerShot*.16;
-   blaster.position.y=1.18;
-  }
+  animate(t,p.running,playerShot);
   foot.position.set(p.x,.04,p.z);
   if(pet)paws.position.set(pet.position.x,.04,pet.position.z);
   playerShot=Math.max(0,playerShot-dt*8);petShot=Math.max(0,petShot-dt*10);
