@@ -69,7 +69,8 @@ export function makeGlitchMask(item){
  });
  let active=0;
  root.userData={item:item.id,animate(time){
-  const next=Math.floor(time/2.4)%displays.length;
+  // A game can render before its clock starts. Keep the first face until then.
+  const next=Number.isFinite(time)&&time>0?Math.floor(time/2.4)%displays.length:0;
   if(next===active)return;
   displays[active].visible=false;
   active=next;

@@ -3,7 +3,7 @@ import {medalFace} from './medal-face.js?v=medal1';
 import {buildSneaker,isSneaker} from './sneakers.js?v=kicks1';
 import {petBuilders} from './pet-builders.js?v=emotes1';
 import {makeBackGear} from './back-gear.js?v=emotes1';
-import {makeGlitchMask} from './glitch-mask.js?v=glitchdrop1';
+import {makeGlitchMask} from './glitch-mask.js?v=clock2';
 import * as THREE from '../vendor/three.module.js';
 import {validateLook,itemById} from './catalog.js?v=emotes1';
 import {surface,fabricType,roundedBox} from './surfaces.js?v=scan2';

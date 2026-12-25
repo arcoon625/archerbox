@@ -78,3 +78,13 @@ test('skeleton eliminations count toward XP, rare Archcoins and the four leaderb
  assert.equal(metricFor(game).events.elimination,1);
  for(const list of [XP_REWARDS,REWARDS])assert.ok(list.some(r=>r.game===game&&r.event==='elimination'));
 });
+
+test('the Glitch Mask handles first frames before the clock starts, then cycles normally',async()=>{
+ const {makeGlitchMask}=await import('../public/avatar/glitch-mask.js');
+ const mask=makeGlitchMask({id:'mask',name:'Glitch Mask',color:'#151b27',accent:'#71fbd4'});
+ const displays=mask.children.filter(m=>m.isInstancedMesh);
+ for(const [time,index] of [[-.009,0],[0,0],[2.5,1],[5,2],[7.3,0],[NaN,0],[3,1]]){
+  mask.userData.animate(time);
+  assert.deepEqual(displays.map(m=>m.visible),[0,1,2].map(i=>i===index));
+ }
+});

@@ -155,7 +155,8 @@ function walk(dt,x,z){
  }
 }
 function loop(now){
- const dt=Math.min(.09,(now-last)/1000);last=now;
+ // The browser may timestamp a frame before our initial script or resume callback.
+ const dt=clamp((now-last)/1000,0,.09);last=now;
  if(store.open){t+=dt;view.display($('picture'),selected,t)}
  else if(!result.open){
   t+=dt;
