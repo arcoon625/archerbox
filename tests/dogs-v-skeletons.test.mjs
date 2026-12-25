@@ -1,0 +1,80 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {fresh,restore,equip,stats,dogs,enemies,battle,step,wavePlan,spawn,checkpoint} from '../public/games/dogs-v-skeletons/rules.js';
+import {dogModel,skeleton} from '../public/games/dogs-v-skeletons/models.js';
+import {metricFor} from '../public/charts/rules.js';
+import {XP_REWARDS} from '../public/progression/rules.js';
+import {REWARDS} from '../public/economy/rules.js';
+const idle={x:0,z:0},noop=()=>{};
+function run(b,save,controls,emit=noop,limit=5400){
+ for(let i=0;i<limit;i++){
+  const state=step(b,save,controls(i/60),1/60,emit);
+  if(state!=='fight')return state;
+ }
+ return 'fight';
+}
+test('starting cash buys a Beagle and saves cash, purchases and the selected dog',()=>{
+ const s=fresh();
+ assert.equal(s.cash,10);assert.equal(s.dog,-1);
+ assert.equal(equip(s,1),false);
+ assert.ok(equip(s,0));assert.equal(s.cash,0);
+ assert.equal(stats(0).damage,stats(-1).damage*1.04);
+ assert.ok(stats(0).speed>stats(-1).speed);
+ assert.equal(equip(s,1),false);
+ s.cash=40;assert.ok(equip(s,1));assert.ok(equip(s,0));assert.equal(s.cash,0);
+ assert.deepEqual(restore(JSON.parse(JSON.stringify(s))),s);
+ assert.deepEqual(restore(null),fresh());
+ assert.equal(restore({owned:[0],dog:9}).dog,0);
+});
+test('the top five hold guns and each upgrade boosts strength, speed and companion damage per second',()=>{
+ assert.equal(dogs.filter(d=>d.armed).length,5);
+ for(const d of dogs){
+  const model=dogModel(d.index);
+  assert.equal(!!model.children[0].userData.gun,d.index>=dogs.length-5);
+  model.userData.tick(1,true,.5);
+  if(!d.index)continue;
+  const prev=dogs[d.index-1];
+  assert.ok(d.strength>prev.strength&&d.price>prev.price&&d.speed>prev.speed);
+  assert.ok(d.power/d.delay>prev.power/prev.delay);
+ }
+ assert.equal(dogs.at(-1).name,'French Bulldog');assert.equal(dogs.at(-1).weapon,'Minigun');
+});
+test('first wave, player and companion attacks, cash and new enemies',()=>{
+ assert.deepEqual(wavePlan(1),[0]);
+ const seen=new Set();
+ for(let w=1;w<=10;w++)for(const n of wavePlan(w))seen.add(n);
+ assert.equal(seen.size,enemies.length);
+ for(const n of seen){
+  assert.ok(spawn(n,9,0,0).hp>spawn(n,8,0,0).hp);
+  skeleton(n).userData.tick(1,spawn(n,1,0,0));
+ }
+ for(const dog of [-1,0,9]){
+  const save=fresh(),b=battle(1);
+  if(dog>=0){save.cash=dogs[dog].price;equip(save,dog)}
+  const cash=save.cash;
+  assert.equal(run(b,save,()=>({...idle,fire:dog<0})),'won');
+  assert.equal(save.cash,cash+10);assert.equal(save.best,1);assert.equal(b.kills,1);
+ }
+ assert.equal(checkpoint(4),1);assert.equal(checkpoint(5),6);assert.equal(checkpoint(10),11);
+});
+test('Blood Howler hits for exactly 50, has a dodge window, and can be beaten while moving',()=>{
+ const boss=enemies.at(-1);
+ assert.equal(boss.name,'Blood Howler');assert.equal(boss.hit,50);
+ assert.ok(enemies.slice(0,-1).every(n=>n.hit<boss.hit));
+ assert.equal(wavePlan(9).includes(5),false);assert.equal(wavePlan(10)[0],5);
+ const b=battle(10),damage=[];b.queue=[5];b.total=1;
+ assert.equal(run(b,fresh(),()=>idle,(ev,n,info)=>{if(ev==='hurt')damage.push(info)}),'lost');
+ assert.deepEqual(damage,[50,50]);
+ const dodge=battle(10),n=spawn(5,10,0,3);
+ dodge.queue=[];dodge.foes.push(n);n.wind=.05;
+ run(dodge,fresh(),()=>({x:1,z:0,dash:true}),noop,10);
+ assert.equal(dodge.hero.hp,100);assert.ok(dodge.hero.dash>0);
+ const fight=battle(10),save=fresh();save.cash=dogs[9].price;equip(save,9);
+ assert.equal(run(fight,save,t=>({x:Math.cos(t),z:-Math.sin(t),fire:true})),'won');
+ assert.equal(fight.kills,wavePlan(10).length);assert.equal(save.best,10);
+});
+test('skeleton eliminations count toward XP, rare Archcoins and the four leaderboard periods',()=>{
+ const game='dogs-v-skeletons';
+ assert.equal(metricFor(game).events.elimination,1);
+ for(const list of [XP_REWARDS,REWARDS])assert.ok(list.some(r=>r.game===game&&r.event==='elimination'));
+});

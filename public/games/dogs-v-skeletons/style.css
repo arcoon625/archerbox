@@ -1,0 +1,123 @@
+:root{font:800 clamp(14px,1.5vw,18px)/1.2 "Trebuchet MS",system-ui,sans-serif;color:#fff7e8;--night:#16162e;--gold:#ffcf49;--aqua:#48e8d6}
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;overflow:hidden;background:#171334;touch-action:none}
+svg{width:1.55em;height:1.55em;fill:currentColor;flex:none}
+canvas#world,#tags,#flash{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#tags,#flash{pointer-events:none}
+#flash{box-shadow:inset 0 0 12vmin #ff163f;opacity:0}
+#tags span{position:absolute;transform:translate(-50%,-100%);font-weight:1000;text-shadow:0 2px 1px #180e2b,1px 0 2px #180e2b,-1px 0 2px #180e2b;white-space:nowrap}
+#tags .hp{font-size:clamp(9px,1.6vmin,13px);text-align:center;background:#141029c9;padding:3px 5px;border-radius:6px}
+#tags .hp i{display:block;height:4px;background:#fc5371;margin-top:2px;transform-origin:left;border-radius:4px}
+header,.right,.chip,#logo,button,#dock,#arenaHelp,.shopTitle,h2,#boost,#choices{display:flex;align-items:center}
+header{position:fixed;top:max(env(safe-area-inset-top),2.7vh);left:2.4vw;right:2.4vw;justify-content:space-between;pointer-events:none;gap:8px}
+.right{gap:.6em;margin-left:auto}
+#logo{text-shadow:0 .11em #23152f,0 0 9px #150f30;gap:.56em;transform:rotate(-3deg)}
+#logo svg{color:var(--gold);width:2.25em;height:2.25em;transform:rotate(-10deg);filter:drop-shadow(0 3px 0 #29153e)}
+h1,h2,h3{margin:0;line-height:.97;letter-spacing:-.03em;font-weight:1000}
+h1{font-size:clamp(18px,2.55vw,32px);font-style:italic}
+h1 i{font-size:.74em;color:#ff6263}
+h1 b{color:var(--gold);font-size:.82em;letter-spacing:-.035em}
+.chip,#pause,#stats,#arenaHelp,#prompt{background:#18152fe8;border:2px solid #ffffff29;box-shadow:0 3px #100f25a8;border-radius:15px}
+.chip{gap:.42em;min-height:2.52em;padding:.42em .84em .42em .51em;white-space:nowrap}
+.chip svg{color:var(--gold)}
+#record{font-size:.84em}
+#cash,#balance{color:var(--gold);font-weight:1000;font-size:1.16em}
+button{border:0;cursor:pointer;background:transparent;color:inherit;font:inherit;justify-content:center;gap:.54em;transition:transform .12s,filter .12s;pointer-events:auto;touch-action:manipulation}
+button:hover:enabled{filter:brightness(1.09);transform:translateY(-2px)}
+button:active:enabled{transform:translateY(2px)}
+button:focus-visible{outline:3px solid white;outline-offset:3px}
+button:disabled{cursor:default;filter:saturate(.3);opacity:.78}
+.action,#triggers button{font-size:clamp(15px,2vw,23px);font-weight:1000;letter-spacing:-.027em;border:3px solid var(--night);border-radius:19px;min-height:2.85em;padding:.47em 1.15em;box-shadow:inset 0 3px #fff7,inset 0 -5px #0a102021,0 5px var(--night);white-space:nowrap}
+.yellow{background:linear-gradient(#ffe571,#ffb92f);color:#412216}
+.aqua{background:linear-gradient(#6bf9e3,#1dc5c7);color:#0f2e42}
+kbd{font:900 .66em system-ui;border:1px solid currentColor;padding:.13em .41em;border-radius:6px;opacity:.76}
+#base,#arenaHelp{position:fixed;bottom:max(env(safe-area-inset-bottom),3.1vh);left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
+#dock,#arenaHelp{justify-content:center;gap:.88em}
+#keys{font-size:.78em;margin-top:1.35em;text-shadow:0 2px #15112c,0 0 5px #15112c}
+#prompt{display:inline-flex;padding:.42em .966em;font-size:.86em;margin-bottom:1em;color:#fff3c9}
+#stats{width:min(24vw,207px);padding:9px 13px}
+#stats>div{background:#312843;height:.55em;border-radius:8px;margin:.22em 0;overflow:hidden}
+#bar{display:block;background:#52ef98;height:100%;border-radius:8px}
+#partner{color:#8bf3ec}
+#number{font-size:1.43em;letter-spacing:.02em}
+#wave{position:absolute;left:50%;transform:translateX(-50%);text-align:center;text-shadow:0 2px #120c29,0 0 6px #120c29}
+#wave small{display:block;color:#ffdd70}
+#pause,.close{border-radius:12px;width:2.33em;height:2.33em;font-weight:900}
+#arenaHelp{padding:.55em 1em;font-size:.82em;gap:1.75em;pointer-events:none}
+#arenaHelp kbd{font-size:.86em}
+#banner{position:fixed;left:50%;top:16%;transform:translateX(-50%);text-shadow:0 3px #190e33,0 0 8px #170e31;text-align:center;font-size:clamp(18px,3vw,38px);font-weight:1000;pointer-events:none}
+#touch{display:none}
+dialog{padding:0;color:#fffaec;background:linear-gradient(145deg,#2c2850,#15152d);border:2px solid #6c618e;border-radius:25px;box-shadow:0 10px #100c26,0 15px 90px #0e092c;overflow:hidden}
+dialog::backdrop{background:#090520a8;backdrop-filter:blur(5px)}
+#store{width:min(92vw,780px);height:min(88dvh,569px)}
+.shopTitle{padding:0 4%;gap:1.2em;height:14%;background:#151329;border-bottom:2px solid #474168}
+h2{font-size:1.5em;gap:.5em}
+.shopTitle svg{color:var(--aqua);width:1.09em}
+#balance{margin-left:auto}
+.close{font-size:1.28em;background:#393353;width:1.65em;height:1.65em}
+.columns{display:grid;grid-template-columns:42% 58%;height:86%}
+#breeds{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#6a5e92 #231d40;padding:10px}
+#breeds button{padding:.85em .65em;width:100%;font-size:.85em;background:#ffffff0a;border:2px solid #ffffff0c;border-radius:12px;margin-bottom:6px;text-align:left;min-height:3.89em;touch-action:pan-y}
+#breeds button[aria-pressed=true]{border-color:var(--aqua);background:#174558}
+#breeds b{margin-left:auto;color:var(--gold);font-size:.95em}
+#breeds i{font-style:normal;color:#b4a9da;font-size:.8em}
+#preview{display:flex;align-items:center;flex-direction:column;min-height:0;padding:0 4% 5%;background:radial-gradient(circle at 50% 32%,#6262ab,#312956 60%,#262042);text-align:center;gap:.45em}
+#picture{position:relative;width:100%;min-height:0;flex:1}
+#picture canvas{position:absolute;inset:0;width:100%;height:100%}
+#rarity{color:var(--gold);letter-spacing:.14em;font-size:.74em}
+#breed{font-size:1.56em}
+#boost{color:var(--aqua);font-size:.86em;gap:1em}
+#ability{font-size:.8em;color:#e6ddff}
+#buy{font-size:1em;width:94%;margin-top:.42em}
+#result{width:min(92vw,450px);max-height:94dvh;overflow:auto;padding:1.7em;text-align:center}
+#summary svg{width:3.8em;height:3.8em;color:var(--gold);margin-bottom:.75em}
+#summary h2{justify-content:center;font-size:1.88em}
+#summary p{font-size:.93em;color:#dbd2ef}
+#choices{flex-direction:column;gap:1em;margin-top:1.3em}
+#choices button{width:100%;font-size:1em}
+[hidden]{display:none!important}
+@media(pointer:coarse),(max-width:760px){
+ #touch{display:block}
+ #stick,#triggers{position:fixed;bottom:4.5vh}
+ #stick{left:3vw;background:#21194577;border:2px solid #ffffff66;border-radius:50%;touch-action:none;width:var(--touch-stick-size);height:var(--touch-stick-size)}
+ #stick i{background:#fffde9c9;border-radius:50%}
+ #triggers{right:3vw;display:flex;align-items:end;gap:9px}
+ #triggers button{border-radius:50%;width:4.26em;height:4.26em;padding:0;touch-action:none}
+ #triggers #dash{font-size:13px}
+ #keys,#arenaHelp,kbd{display:none}
+ #base{left:auto;right:3vw;transform:none;bottom:5vh}
+}
+@media(max-width:620px){
+ #base{right:2.8vw;max-width:52vw}
+ #dock{flex-direction:column;gap:12px}
+ #dock button{width:100%;padding:.44em .8em}
+ #prompt{white-space:normal;padding:.4em .6em}
+ #logo svg{width:1.65em;height:1.65em}
+ .chip{font-size:.9em;padding:.38em .58em}
+ #record{font-size:.72em}
+ #stats{font-size:.83em;width:29vw;padding:6px}
+ #wave{font-size:.83em}
+ #partner{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ #store{height:82dvh;width:95vw}
+ .columns{grid-template-columns:39% 61%}
+ #breeds{padding:5px}
+ #breeds button{flex-direction:column;align-items:start;gap:3px;padding:8px}
+ #breeds b{margin:0}
+ #breeds i{display:none}
+ #preview{padding-bottom:16px}
+ #boost{flex-direction:column;gap:.33em}
+ #buy{font-size:.96em;padding:5px}
+}
+@media(max-height:500px){
+ .shopTitle{height:15%}.columns{height:85%}
+ #preview{font-size:12px;gap:3px;padding-bottom:10px}
+ #buy{margin:1px;min-height:2.4em}
+ #stats{font-size:12px;padding:5px 8px}
+ #breeds button{padding:.48em;font-size:12px;min-height:3em}
+ #banner{top:19%;font-size:14px}
+ #result{font-size:12px;padding:12px}
+ #summary svg{display:none}
+ #base{bottom:5vh}
+ #prompt{margin-bottom:.57em}
+ .action{font-size:15px}
+}

@@ -21,7 +21,7 @@ export const XP_REWARDS = [
  ['ultimate-team','touchdown',50],
   ['baseball-blast','home-run',25], ['neon-clash','elimination',10],
   ['turbo-kart-racing','finish',75], ['shark-racing','finish',75],
-  ['alpine-rush','finish',60], ['bloom-valley','harvest',5],['school-trouble','finish',60],['obstacle-rush','finish',75],['ninja-rooftops','finish',75],
+  ['alpine-rush','finish',60], ['dogs-v-skeletons','elimination',5],['bloom-valley','harvest',5],['school-trouble','finish',60],['obstacle-rush','finish',75],['ninja-rooftops','finish',75],
   ['floor-is-lava','finish',50], ['color-rush','round',15],
   ['hide-and-seek','find',10], ['hide-and-seek','survive',50],
   ['bakery-rush','serve',25], ['creature-vault','discovery',15]
