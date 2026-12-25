@@ -79,7 +79,7 @@ test('restart requires explicit confirmation and deletes only the current player
  const fresh=await register('FreshPlayer','archerbox_restart=1');assert.notEqual(fresh.id,a.id);assert.equal((await call('/api/charts/player',{cookie:fresh.cookie})).status,409,'old pages cannot use the new player cookie');
  assert.equal((await (await call('/api/charts/player',{cookie:fresh.cookie,headers:{'X-Archerbox-Player':fresh.profile.code}})).json()).totalXP,0);
  assert.equal((await call('/api/session/reset',{cookie:fresh.cookie,body:{confirm:true},headers:{'X-Archerbox-Player':a.profile.code}})).status,409);
- const html=await (await call('/',{cookie:fresh.cookie})).text();assert(html.includes('content="'+fresh.profile.code+'"'));assert(html.includes('/player-runtime.js?v=restart1'));
+ const html=await (await call('/',{cookie:fresh.cookie})).text();assert(html.includes('content="'+fresh.profile.code+'"'));assert(html.includes('/player-runtime.js?v=settings1'));
  const wsId=crypto.randomUUID();objects.set(wsId,{fetch:async()=>Response.json({forwarded:true})});
  assert.equal((await call('/api/social/room/'+wsId+'/connect?playerKey='+fresh.profile.code,{cookie:fresh.cookie,headers:{Upgrade:'websocket'}})).status,200);
  assert.equal((await call('/api/social/room/'+wsId+'/connect?playerKey=wrong',{cookie:fresh.cookie,headers:{Upgrade:'websocket'}})).status,409);

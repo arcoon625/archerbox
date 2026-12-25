@@ -22,3 +22,13 @@ form.addEventListener('submit',async event=>{
 // Recheck when returning from another tab, where this browser may have finished setup.
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
 input.focus();
+
+const transfer=document.getElementById('transferFile');
+transfer.onchange=async()=>{
+ const file=transfer.files[0];if(!file||saving)return;
+ transfer.value='';
+ if(!confirm('Move your existing Archerbox player to this browser? Only open a file you made yourself. Your other device will sign out.'))return;
+ saving=true;transfer.disabled=true;update();status.textContent='Checking your transfer…';
+ try{await (await import('../settings/transfer.js')).importPlayer(file)}
+ catch(e){saving=false;transfer.disabled=false;update();error.hidden=false;error.textContent=e instanceof SyntaxError?'Choose a valid Archerbox file.':e.message;status.textContent='Your transfer did not finish.'}
+};

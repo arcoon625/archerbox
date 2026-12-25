@@ -42,7 +42,8 @@ export async function runtimeDocument(asset,request,env,profile,recovered=false)
   // first paint only. History restores must still revalidate the current cookie.
   const lobby=code&&['/','/index','/index.html'].includes(new URL(request.url).pathname);
   const initial=lobby?'<meta name="archerbox-profile" content="'+encodeURIComponent(JSON.stringify(profile))+'">':'';
-  const markup=initial+'<meta name="archerbox-player-key" content="'+code+'"><script src="/player-runtime.js?v=restart1"></script>';
+  const gameScript=new URL(request.url).pathname.startsWith('/games/')?'<script src="/settings/game.js?v=1"></script>':'';
+  const markup=initial+'<meta name="archerbox-player-key" content="'+code+'"><script src="/player-runtime.js?v=settings1"></script>'+gameScript;
   // HTML allows an implicit head or even an omitted <html> tag. Install the
   // same session and save guards before the first game script in every case.
   const source=await asset.text();

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>Choose your username · Archerbox</title>
-<link rel="stylesheet" href="/onboarding/style.css?v=welcome1">
+<link rel="stylesheet" href="/onboarding/style.css?v=move1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23bdf167'/%3E%3Ctext x='8' y='25' font-size='26' font-weight='bold' fill='%23161c18'%3EA%3C/text%3E%3C/svg%3E">
 </head>
 <body>
@@ -23,11 +23,15 @@
         <button id="saveUsername" type="submit" disabled>Save username &amp; play <span>↗</span></button>
         <p id="usernameStatus" class="usernameStatus" role="status">Save your username to unlock the games.</p>
       </form>
+      <details class="movePlayer"><summary>Already play? Transfer your account</summary>
+       <p>On your other device, open Settings → Account → Move player. Choose your own one-use file here within 10 minutes. Never use someone else’s file.</p>
+       <input type="file" id="transferFile" aria-label="Choose player file" accept=".archerbox">
+      </details>
       <noscript><p class="usernameError">Turn on JavaScript to choose your username and play. A username is required.</p></noscript>
     </div>
   </section>
-  <p class="welcomeFooter">25 GAMES TO EXPLORE <span>✦</span> ONE NAME TO MAKE YOURS</p>
+  <p class="welcomeFooter">38 GAMES TO EXPLORE <span>✦</span> ONE NAME TO MAKE YOURS</p>
 </main>
-<script type="module" src="/onboarding/app.js?v=welcome1"></script>
+<script type="module" src="/onboarding/app.js?v=move1"></script>
 </body>
 </html>

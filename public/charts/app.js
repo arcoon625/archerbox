@@ -1,4 +1,4 @@
-import {friendAction} from '../friends.js?v=glitchdrop1';
+import {friendAction} from '../friends.js?v=settings1';
 import {PERIODS,metricFor} from './rules.js?v=wildlife1';
 import {flushStats} from './client.js?v=wildlife1';
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

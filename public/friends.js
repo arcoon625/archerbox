@@ -39,6 +39,7 @@ const badgeText=count=>count>99?'99+':String(count);
 export async function socialApi(path,body){
  const response=await fetch('/api/social/'+path,{method:body===undefined?'GET':'POST',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});
  let data;try{data=await response.json()}catch{throw new Error('Friends needs an online connection. Try again in a moment.')}
+ if(response.status===401&&localStorage.getItem('archerbox-outgoing-move'))location.reload();
  if(!response.ok){const e=new Error(data.error||'Friends could not connect.');e.status=response.status;e.signIn=data.signIn;throw e}return data;
 }
 let avatarSync=null,lastSharedLook=null;
@@ -123,12 +124,14 @@ export async function friendAction(path,body){
  try{const next=await socialApi(path,body);applyState(next);message(next.message||'Friends updated.');return next;}
  finally{busy=false;}
 }
+document.addEventListener('archerbox:preferences',()=>{if(state)render()});
 function render(){
  if(!state)return;
+ const prefs=window.archerPreferences||{};
  const unread=state.friends.reduce((sum,friend)=>sum+(friend.unread||0),0);
  for(const id of ['profileChatBadge','friendChatTabBadge']){
   const badge=$(id);
-  badge.hidden=!unread;
+  badge.hidden=!unread||prefs.messages===false;
   badge.textContent=unread?badgeText(unread):'';
   badge.setAttribute('aria-label',unreadLabel(unread));
  }
@@ -162,7 +165,7 @@ function render(){
   $('friendsContent').querySelectorAll('['+attribute+']').forEach(b=>b.onclick=()=>run(()=>socialApi(path,{request:b.getAttribute(attribute),accept})));
  }
  const request=requests.incoming[0];
- $('friendRequestToast').hidden=!request||!!state.incoming.length;
+ $('friendRequestToast').hidden=prefs.friendAlerts===false||!request||(prefs.inviteAlerts!==false&&!!state.incoming.length);
  if(request){$('friendRequestToastText').textContent=request.name+' wants to be your friend!';$('friendRequestAccept').onclick=()=>run(()=>socialApi('friend-response',{request:request.id,accept:true}));$('friendRequestDecline').onclick=()=>run(()=>socialApi('friend-response',{request:request.id,accept:false}));}
  $('incomingInvites').innerHTML=state.incoming.map(i=>`<article class="incomingInvite"><b>${escape(i.name)} invited you!</b><small>${escape(friendGame(i.game).name)} · ${escape(friendGame(i.game).arenas[i.track])} · ${escape(friendGame(i.game).detail)}</small><div><button type="button" data-accept="${i.id}">Accept ▶</button><button type="button" data-decline="${i.id}">Decline</button></div></article>`).join('');
  $('incomingInvites').querySelectorAll('[data-accept]').forEach(b=>b.onclick=()=>respond(b.dataset.accept,true));$('incomingInvites').querySelectorAll('[data-decline]').forEach(b=>b.onclick=()=>respond(b.dataset.decline,false));
@@ -174,7 +177,7 @@ function render(){
   const id=b.dataset.fruitResume;ignoredRooms.delete(id);currentRoom=id;openRace(id,'fruit-seas');
  });
  const invite=state.incoming[0];
- $('inviteToast').hidden=!invite&&!state.groupWaiting;
+ $('inviteToast').hidden=prefs.inviteAlerts===false||(!invite&&!state.groupWaiting);
  $('toastAccept').hidden=$('toastDecline').hidden=!invite;
  if(invite){$('inviteToastText').textContent=invite.name+' invited you to '+friendGame(invite.game).name+'!';lastInvite=invite.id;}
  else if(state.groupWaiting)$('inviteToastText').textContent='Waiting for '+state.groupWaiting.name+' to open '+friendGame(state.groupWaiting.game).name+'…';

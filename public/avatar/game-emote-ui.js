@@ -58,7 +58,7 @@ export function initGameEmotes({button,menu,stack,frame,profile}){
  }
  for(const emote of EMOTES){
   const item=document.createElement('button');
-  item.type='button';item.textContent=emote.name;
+  item.type='button';item.textContent=emote.name;item.dataset.emote=emote.id;
   item.addEventListener('pointerdown',event=>event.preventDefault());
   item.addEventListener('click',()=>choose(emote));
   choices.append(item);
@@ -66,6 +66,14 @@ export function initGameEmotes({button,menu,stack,frame,profile}){
  button.addEventListener('pointerdown',event=>event.preventDefault());
  button.addEventListener('click',event=>{
   if(!menu.hidden){close();return;}
+  const favorite=document.documentElement.dataset.favoriteEmote;
+  for(const option of choices.children){
+   const emote=emoteById(option.dataset.emote);
+   option.textContent=(favorite===emote.id?'★ ':'')+emote.name;
+   if(favorite===emote.id)option.style.order='-1';else option.style.order='';
+  }
+  const first=Array.from(choices.children).find(el=>el.dataset.emote===favorite);
+  if(first)choices.prepend(first);
   menu.hidden=false;button.setAttribute('aria-expanded','true');
   if(event.detail===0)choices.querySelector('button')?.focus();
  });

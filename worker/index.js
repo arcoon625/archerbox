@@ -22,6 +22,60 @@ async function sessionKey(request){
 }
 const checkedPlayer=(request,db)=>reliableRead('session',()=>browserIdentity(request,db,false,true));
 
+const newToken=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)), n => n.toString(16).padStart(2, '0')).join('');
+function sessionCookie(request,token) {
+  return COOKIE+'='+token+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+LIFETIME+(new URL(request.url).protocol==='https:'?'; Secure':'');
+}
+
+async function transfer(request,env,identity){
+  if(request.method!=='POST'||!request.headers.get('Content-Type')?.startsWith('application/json'))return json({error:'Send a transfer request.'},400);
+  const raw=await request.text();
+  if(raw.length>600)return json({error:'Invalid transfer.'},400);
+  let input;
+  try{input=JSON.parse(raw)}catch{return json({error:'Invalid transfer.'},400)}
+  const db=env.DB,now=Date.now(),hash=/^[a-f0-9]{64}$/;
+  if(input?.action==='claim'||input?.action==='stage'){
+    if(identity.id)return json({error:'This browser already has a player.'},409);
+    const invalid=()=>json({error:'This transfer has expired, changed or already been used.'},410);
+    if(!hash.test(input.secret)||!hash.test(input.digest))return invalid();
+    const proof=await tokenHash(input.secret+input.digest);
+    const session=await db.prepare('SELECT b.token_hash,b.move_target,p.code FROM browser_sessions b JOIN social_profiles p ON p.id=b.user_id WHERE move_hash=? AND move_until>? AND expires>? AND resetting=0').bind(proof,now,now).first();
+    if(!session)return invalid();
+    // Install a fresh cookie before moving anything. If cookies are disabled,
+    // or the last response is lost, there is still a device with the session.
+    if(input.action==='stage'){
+      const token=newToken();
+      const staged=await db.prepare('UPDATE browser_sessions SET move_target=? WHERE move_hash=? AND resetting=0')
+        .bind(await tokenHash(token),proof).run();
+      if(!staged.meta.changes)return invalid();
+      const result=privateResponse(json({player:session.code},200));
+      result.headers.append('Set-Cookie',sessionCookie(request,token));
+      return result;
+    }
+    const target=await sessionKey(request);
+    if(!target||session.move_target!==target)return json({error:'Allow cookies and reopen your transfer file.'},409);
+    await forgetPagePlayer(env.RECENT_PLAYERS,session.token_hash);
+    const at=Date.now();
+    // Rotate the existing session in one conditional update. Only one claim wins.
+    const claimed=await db.prepare('UPDATE browser_sessions SET token_hash=?,expires=?,generation_guard=1,move_hash=NULL,move_target=NULL,move_until=NULL WHERE move_target=? AND move_hash=? AND move_until>? AND expires>? AND resetting=0')
+      .bind(target,at+LIFETIME*1000,target,proof,at,at).run();
+    if(!claimed.meta.changes)return invalid();
+    return privateResponse(json({ok:true},200));
+  }
+  const profile=await savedPlayer(db,identity.id);
+  if(!profile||request.headers.get('X-Archerbox-Player')!==profile.code)return json({error:'Reopen your player to transfer.'},403);
+  if(input?.action==='cancel'){
+    await db.prepare('UPDATE browser_sessions SET move_hash=NULL,move_target=NULL,move_until=NULL WHERE token_hash=?').bind(await sessionKey(request)).run();
+    return json({ok:true},200);
+  }
+  if(input?.action!=='prepare'||!hash.test(input.digest))return json({error:'Invalid transfer.'},400);
+  const secret=newToken(),expires=now+600000;
+  const saved=await db.prepare('UPDATE browser_sessions SET move_hash=?,move_target=NULL,move_until=? WHERE token_hash=? AND resetting=0')
+    .bind(await tokenHash(secret+input.digest),expires,await sessionKey(request)).run();
+  if(!saved.meta.changes)return json({error:'Please reopen your profile.'},409);
+  return privateResponse(json({secret,expires},200));
+}
+
 async function browserIdentity(request, db, create, includeProfile=false,key) {
   if(key===undefined)key=await sessionKey(request);
   const now = Date.now();
@@ -38,14 +92,13 @@ async function browserIdentity(request, db, create, includeProfile=false,key) {
     };
   }
   if (!create) return {};
-  const fresh = Array.from(crypto.getRandomValues(new Uint8Array(32)), n => n.toString(16).padStart(2, '0')).join('');
+  const fresh=newToken();
   const id = crypto.randomUUID();
   await db.batch([
     db.prepare('DELETE FROM browser_sessions WHERE expires<=?').bind(now),
     db.prepare('INSERT INTO browser_sessions (token_hash,user_id,expires,generation_guard) VALUES (?,?,?,?)').bind(await tokenHash(fresh),id,now+LIFETIME*1000,/(?:^|;\s*)archerbox_restart=1(?:;|$)/.test(request.headers.get('Cookie')||'')?1:0)
   ]);
-  const secure = new URL(request.url).protocol === 'https:' ? '; Secure' : '';
-  return {id, cookie: `${COOKIE}=${fresh}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${LIFETIME}${secure}`};
+  return {id,cookie:sessionCookie(request,fresh)};
 }
 
 export default {
@@ -84,7 +137,7 @@ export default {
       : url.pathname.startsWith('/api/charts/') ? handleCharts
       : url.pathname==='/api/river-trade' ? handleRiverTrade
       : url.pathname==='/api/wildlife' ? handleWildlife : null;
-    if (!handler && !['/api/session','/api/session/reset'].includes(url.pathname)) return json({error:'Unknown API route.'},404);
+    if (!handler && !['/api/session','/api/session/reset','/api/session/transfer'].includes(url.pathname)) return json({error:'Unknown API route.'},404);
     try {
       // Only an explicit username submission may create a new browser profile.
       const registration=url.pathname==='/api/session'&&request.method==='POST'?await registrationBody(request):null;
@@ -111,6 +164,7 @@ export default {
         return response;
       }
       if(identity.resetting&&url.pathname!=='/api/session')return privateResponse(json({error:'Your player restart is in progress.',resetting:true},409));
+      if(url.pathname==='/api/session/transfer')return await transfer(request,env,identity);
       if(url.pathname==='/api/session'){
         if(identity.resetting){if(registration)return privateResponse(json({error:'Finish your player restart first.',resetting:true},409));return privateResponse(json({ready:false,profile:null,resetting:true},200));}
         if(!registration){const profile=identity.profile??null;return privateResponse(json({ready:!!profile,profile},200));}

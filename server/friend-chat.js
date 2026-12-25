@@ -43,6 +43,7 @@ export async function friendChat(db,user,method,params,body){
  const friend=method==='GET'?params.get('friend'):body.friend;
  if(typeof friend!=='string'||!friend||friend.length>128||friend===user)noFriend();
  const pair=[user,friend].sort();
+ if(await db.prepare("SELECT id FROM social_profiles WHERE id IN (?,?) AND json_extract(preferences,'$.chat')=0 LIMIT 1").bind(...pair).first())fail('Friend chat is turned off.',403);
  if(method==='GET'){
   const newer=params.has('after'),key=newer?'after':'before';
   const cursor=params.has(key)?Number(params.get(key)):Number.MAX_SAFE_INTEGER;

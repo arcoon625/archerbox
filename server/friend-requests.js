@@ -1,3 +1,4 @@
+import {canConnect} from './settings.js';
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status})};
 const pair=(a,b)=>[a,b].sort();
 
@@ -12,6 +13,7 @@ export async function requestFriend(db,id,playerId){
  const other=await db.prepare('SELECT id,name FROM social_profiles WHERE public_id=?').bind(playerId).first();
  if(!other)fail('This player could not be found.',404);
  if(other.id===id)fail('That is you! Choose another player.');
+ await canConnect(db,id,other.id,'requests');
  const [a,b]=pair(id,other.id),t=Date.now();
  if(await db.prepare('SELECT a FROM social_friends WHERE a=? AND b=?').bind(a,b).first())return 'You are already friends!';
  const previous=await db.prepare('SELECT * FROM social_friend_requests WHERE a=? AND b=?').bind(a,b).first();

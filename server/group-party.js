@@ -1,3 +1,4 @@
+import {canConnect} from './settings.js';
 import {makeRoom,encodeRoom} from './matches.js';
 
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status});};
@@ -13,6 +14,7 @@ export async function inviteGroup(db,host,ids,meta,track,now){
   const [a,b]=[host,id].sort();
   const friend=await db.prepare('SELECT id,name FROM social_profiles WHERE id=? AND EXISTS (SELECT 1 FROM social_friends WHERE a=? AND b=?)').bind(id,a,b).first();
   if(!friend)fail('Add each player as a friend first.',403);
+  await canConnect(db,host,id,'invites');
   return friend;
  }));
  const party=crypto.randomUUID(),statements=[];

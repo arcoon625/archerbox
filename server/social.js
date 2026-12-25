@@ -1,3 +1,4 @@
+import {settings,privacy,canConnect} from './settings.js';
 import {GAME as WILDLIFE} from '../public/games/wildlife-showdown/cards.js';
 import {verifyWildlifeReady} from './wildlife.js';
 import {friendRequests,requestFriend,answerFriendRequest,cancelFriendRequest} from './friend-requests.js';
@@ -31,7 +32,7 @@ async function ensureProfile(db,id,body){
 async function areFriends(db,a,b){return db.prepare('SELECT a FROM social_friends WHERE a=? AND b=?').bind(...pair(a,b)).first();}
 async function socialState(db,id){
  const t=now(),profile=await getProfile(db,id);
- const friends=(await db.prepare(`SELECT p.id,p.name,p.color,p.seen,
+ const friends=(await db.prepare(`SELECT p.id,p.name,p.color,p.preferences,p.seen,
   (SELECT COUNT(*) FROM social_chat_messages m WHERE m.a=f.a AND m.b=f.b AND m.sender=p.id AND m.read_at IS NULL) AS unread
   FROM social_friends f JOIN social_profiles p ON p.id=CASE WHEN f.a=? THEN f.b ELSE f.a END
   WHERE f.a=? OR f.b=? ORDER BY p.name`).bind(id,id,id).all()).results;
@@ -48,7 +49,7 @@ async function socialState(db,id){
  const savedFruit=available.filter(r=>r.game==='fruit-seas'&&r.status==='playing');
  const active=available.find(r=>!savedFruit.includes(r));
  const fruitVoyages=savedFruit.map(r=>({id:r.id,friend:r.players.find(p=>p.id!==id)?.name||'Your friend'}));
- return {profile:{name:profile.name,color:profile.color,code:profile.code},friends:friends.map(f=>({id:f.id,name:f.name,color:f.color,online:t-f.seen<16000,unread:f.unread})),friendRequests:await friendRequests(db,id),incoming,outgoing:outgoing.map(i=>({...i,status:i.status==='pending'&&i.expires<=t?'expired':i.status})),activeRoom:active?.id||null,activeGame:active?active.game||'turbo-kart-racing':null,fruitVoyages,cityWaiting:groupWaiting?.game==='skyline-chase'?groupWaiting.name:null,groupWaiting:groupWaiting||null};
+ return {profile:{name:profile.name,color:profile.color,code:profile.code},friends:friends.map(f=>({id:f.id,name:f.name,color:f.color,online:!privacy(f).offline&&t-f.seen<16000,unread:privacy(profile).chat&&privacy(f).chat?f.unread:0})),friendRequests:await friendRequests(db,id),incoming,outgoing:outgoing.map(i=>({...i,status:i.status==='pending'&&i.expires<=t?'expired':i.status})),activeRoom:active?.id||null,activeGame:active?active.game||'turbo-kart-racing':null,fruitVoyages,cityWaiting:groupWaiting?.game==='skyline-chase'?groupWaiting.name:null,groupWaiting:groupWaiting||null};
 }
 async function editRoom(db,id,user,connection,edit){
  for(let retry=0;retry<5;retry++){
@@ -74,6 +75,7 @@ export async function handleSocial(request,db){
   let body={};try{body=raw?JSON.parse(raw):{}}catch{fail('Invalid message.');}if(!body||typeof body!=='object'||Array.isArray(body))fail('Invalid message.');
   if(path[0]==='profile'&&method==='POST'){await ensureProfile(db,id,body);return json(await socialState(db,id));}
   const me=await getProfile(db,id);if(!me)fail('Save your profile to turn on Friends.',428);
+  if(path[0]==='settings')return json(await settings(db,me,method,body));
   if(path[0]==='chat'&&path.length===1)return json(await friendChat(db,id,method,url.searchParams,body));
   if(path[0]==='avatar'&&path.length===1){
    if(method==='POST'){
@@ -97,6 +99,7 @@ export async function handleSocial(request,db){
   if(path[0]==='add'&&method==='POST'){
    const code=typeof body.code==='string'?body.code.trim().toLowerCase():'';if(!/^[a-z0-9]{10}$/.test(code))fail('Enter the 10 letters and numbers from your friend’s code.');
    const friend=await db.prepare('SELECT * FROM social_profiles WHERE code=?').bind(code).first();if(!friend)fail('No player has that code. Check it and try again.',404);if(friend.id===id)fail('That is your code! Ask your friend for theirs.');
+   await canConnect(db,id,friend.id,'requests');
    const [a,b]=pair(id,friend.id);await db.batch([db.prepare('INSERT OR IGNORE INTO social_friends (a,b,created) VALUES (?,?,?)').bind(a,b,now()),db.prepare("UPDATE social_friend_requests SET status='accepted',updated=? WHERE a=? AND b=? AND status='pending'").bind(now(),a,b)]);return json({message:'You and '+friend.name+' are now friends!',...await socialState(db,id)});
   }
   if(path[0]==='remove'&&method==='POST'){
@@ -110,6 +113,7 @@ export async function handleSocial(request,db){
     return json({message:'Invite sent to '+names.join(', ')+'.',...await socialState(db,id)});
    }
    const other=String(body.friend||'');if(!await areFriends(db,id,other))fail('Add this player as a friend first.',403);
+   await canConnect(db,id,other,'invites');
    const invite=crypto.randomUUID();await db.batch([db.prepare("UPDATE social_invites SET status='cancelled' WHERE sender=? AND recipient=? AND status='pending'").bind(id,other),db.prepare("INSERT INTO social_invites (id,sender,recipient,status,track,game,variant,created,expires) VALUES (?,?,?,'pending',?,?,?,?,?)").bind(invite,id,other,track,game,variant,t,t+120000)]);return json({message:'Invite sent to '+(await getProfile(db,other)).name+'.',...await socialState(db,id)});
   }
   if(['group-party','skyline-party'].includes(path[0])&&method==='POST'){
