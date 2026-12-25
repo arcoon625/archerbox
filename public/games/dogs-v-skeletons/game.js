@@ -1,10 +1,14 @@
-import {battle,step,dogs,equip,restore,checkpoint,clamp,stats} from './rules.js';
-import {createView} from './view.js?v=player3';
+import {battle,step,dogs,equip,restore,checkpoint,clamp,stats} from './rules.js?v=pack1';
+import {createView} from './view.js?v=pack1';
+import {connectTeam,collect} from './team.js?v=pack1';
 import {readJoystick} from '../touch-joystick.js';
 import {createCoinRun} from '../../economy/wallet.js?v=dogs1';
 const $=id=>document.getElementById(id),store=$('store'),result=$('result'),key='archerbox-dogs-v-skeletons-v1';
 const bucks=n=>'$'+n.toLocaleString('en-US');
 const run=createCoinRun('dogs-v-skeletons');
+const roomId=new URLSearchParams(location.search).get('room');
+const coop=/^[a-f0-9-]{36}$/.test(roomId||'');
+let connection,me,team=[],controller=false;
 let save;
 try{save=restore(JSON.parse(localStorage.getItem(key)))}catch{save=restore()}
 const view=createView($('world'),$('tags'));
@@ -42,6 +46,9 @@ function lobby(){
  toggleHud(false);persist();
 }
 function toggleHud(fight){
+ document.body.classList.toggle('fighting',fight);
+ $('invite').hidden=fight;
+ $('rescue').hidden=true;
  for(const id of ['logo','record','base'])$(id).hidden=fight;
  for(const id of ['arenaHelp','stats','wave','triggers','pause'])$(id).hidden=!fight;
 }
@@ -60,7 +67,7 @@ function list(){
  dogInfo(selected);
 }
 function shop(){
- if(mode==='fight'||store.open)return;
+ if(mode==='fight'||store.open||coop&&me?.ready)return;
  stop();result.close();store.showModal();tone(470,720);
  selected=dogs.find(d=>!save.owned.includes(d.index))?.index??save.dog;
  list();$('breeds').children[selected].scrollIntoView({block:'nearest'});
@@ -75,6 +82,7 @@ $('buy').onclick=()=>{
 };
 function closeShop(){
  store.close();stop();
+ if(coop)return;
  if(mode==='camp')lobby();else end(mode);
 }
 $('closeShop').onclick=closeShop;
@@ -100,6 +108,7 @@ function panel(icon,title,note){
 }
 function fight(){
  if(mode!=='camp')return;
+ if(coop){connection?.vote(!me?.ready);return}
  const wave=checkpoint(save.best);
  if(wave===1)return start(wave);
  mode='choose';
@@ -117,12 +126,18 @@ function end(state){
 function resume(){stop();mode='fight';result.close();last=performance.now()}
 function pause(){
  if(mode!=='fight')return;
+ if(coop){
+  panel('paw','Team menu','The wave is still running. Stand near a fallen friend for two seconds to revive them.');
+  if(!controller)option('Play in this tab',()=>{connection.vote(false);result.close()},'aqua');
+  option('Keep playing',()=>result.close(),'yellow');
+  option('Leave team',()=>connection.leave());return;
+ }
  mode='pause';
  panel('fight','Wave '+b.wave+' paused','Hold Fire or Space to attack the nearest skeleton.<br>Dash out of red circles to dodge hits.');
  option('Resume',resume,'yellow');option('Back to lobby',lobby);
 }
 $('pause').onclick=pause;
-result.oncancel=e=>{e.preventDefault();if(mode==='pause')resume();else lobby()};
+result.oncancel=e=>{e.preventDefault();if(coop)result.close();else if(mode==='pause')resume();else lobby()};
 function hud(){
  if(!b)return;
  const p=b.hero;
@@ -154,22 +169,99 @@ function walk(dt,x,z){
   if(player.x<0)shop();else fight();
  }
 }
+function controls(){
+ const pressed=(a,b)=>Number(keys.has(a)||keys.has(b));
+ const x=axis.x+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft');
+ const z=axis.z+pressed('KeyS','ArrowDown')-pressed('KeyW','ArrowUp');
+ const len=Math.max(1,Math.hypot(x,z));
+ return {x:x/len,z:z/len};
+}
+function lobbyExit(){
+ if(parent===window)location.assign('../../');
+ else parent.postMessage({type:'archerbox:lobby'},location.origin);
+}
+$('invite').onclick=()=>{
+ if(coop){connection?.leave();return}
+ if(parent===window)location.assign('../../#friends/dogs-v-skeletons');
+ else parent.postMessage({type:'archerbox:dogs-friends'},location.origin);
+};
+function join(){
+ $('invite').querySelector('span').textContent='Leave team';
+ $('party').hidden=false;$('party').textContent='Joining friends…';
+ $('play').disabled=true;$('fightText').textContent='Connecting…';
+ $('pause').textContent='☰';$('pause').setAttribute('aria-label','Team menu');
+ run.begin();
+ connection=connectTeam(roomId,{
+  exit:lobbyExit,notice,
+  input(){
+   const value=store.open||result.open||document.hidden?{x:0,z:0}:{...controls(),fire:shot||keys.has('Space'),dash};
+   dash=false;return {...value,dog:save.dog};
+  },
+  credit(g){
+   if(collect(save,roomId,g))persist();
+   if(g.kills)run.counter('elimination',g.kills);
+  },
+  change(g,players,world,changed,controlling){
+   team=players;me=team.find(a=>a.you);controller=controlling;
+   if(changed){
+    result.close();store.close();stop();view.clear();notice('');
+    b=world;mode=b?'fight':'camp';toggleHud(!!b);
+    view.select(b?me.dog:save.dog);
+    if(b){
+     $('number').textContent='WAVE '+g.wave;
+     $('partner').textContent=dogs[me.dog]?.name||'Ranger';
+     notice(g.wave%10?'Stick together!':'Blood Howler • Dodge the red circle!');
+     tone(170,470,.4,'triangle',.12);
+    }else{
+     $('flash').style.opacity=0;
+     if(g.phase==='won')jingle();
+    }
+   }
+   const online=team.filter(a=>a.online),ready=online.filter(a=>a.ready).length;
+   const targetWave=g.wave+Number(g.phase==='won');
+   if(b){
+    $('party').hidden=controller;
+    if(!controller)$('party').textContent='Open ☰ to play in this tab';
+    const down=online.find(a=>!a.hero.hp);
+    $('rescue').hidden=!down;
+    if(down)$('rescue').textContent=(down.you?'Down! A friend can revive you':'Stand beside '+down.name+' to revive')+(down.hero.revive?' • '+Math.round(down.hero.revive*50)+'%':'');
+    hud();
+   }else{
+    $('party').hidden=false;
+    $('party').textContent=team.filter(a=>!a.left).map(a=>a.name+(a.ready?' ✓':a.online?'':' …')).join('   •   ');
+    $('play').disabled=!me.ready&&online.length<2&&controller;
+    $('shop').disabled=me.ready;
+    $('fightText').textContent=!controller?'Play here':me.ready?'Unready':('Ready • Wave '+targetWave);
+    const report=g.phase==='camp'?'':(g.phase==='won'?'Wave cleared!':'Team down')+' +'+bucks(g.battle.earned)+' • ';
+    $('prompt').textContent=report+(online.length<2?'Waiting for friends':ready+' / '+online.length+' ready');
+   }
+  },
+  event(e,owner,world){
+   const local=e.seat===me.seat;
+   const info=e.kind==='strike'?{from:e.fromPet?owner.pet:owner.hero,damage:e.damage,pet:e.fromPet,remote:!local,dog:owner.dog}:e.damage;
+   view.effect(e.kind,e,info,world);
+   if(e.kind==='strike'&&local)tone(e.fromPet?180:270,56,.1,'triangle');
+   if(e.kind==='kill')tone(688,1022,.19);
+   if(e.kind==='revive')tone(359,899,.36);
+   if(e.kind==='hurt'&&local)tone(128,44,.24,'sawtooth');
+   if(e.kind==='howl')tone(69,194,.7,'sawtooth');
+  }
+ });
+}
 function loop(now){
  // The browser may timestamp a frame before our initial script or resume callback.
  const dt=clamp((now-last)/1000,0,.09);last=now;
  if(store.open){t+=dt;view.display($('picture'),selected,t)}
  else if(!result.open){
   t+=dt;
-  const pressed=(a,b)=>Number(keys.has(a)||keys.has(b));
-  const x=axis.x+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft');
-  const z=axis.z+pressed('KeyS','ArrowDown')-pressed('KeyW','ArrowUp');
-  const len=Math.max(1,Math.hypot(x,z));
-  if(mode==='camp')walk(dt,x/len,z/len);
+  const {x,z}=controls();
+  if(coop)connection.frame(dt);
+  else if(mode==='camp')walk(dt,x,z);
   else if(mode==='fight'){
    let left=dt;
    while(left>0){
     const delta=Math.min(1/60,left);
-    const state=step(b,save,{x:x/len,z:z/len,fire:shot||keys.has('Space'),dash},delta,emit);
+    const state=step(b,save,{x,z,fire:shot||keys.has('Space'),dash},delta,emit);
     dash=false;left-=delta;
     if(state!=='fight'){
      if(state==='won')jingle();else tone(175,53,.7,'triangle',.16);
@@ -178,7 +270,7 @@ function loop(now){
    }
    hud();
   }
-  view.draw(t,dt,player,b);
+  view.draw(t,dt,me?.hero||player,b,team);
  }
  requestAnimationFrame(loop);
 }
@@ -197,8 +289,8 @@ window.addEventListener('keydown',e=>{
  }
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
-window.addEventListener('blur',()=>{stop();pause()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+window.addEventListener('blur',()=>{stop();if(!coop)pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!coop)pause()});
 for(const id of ['world','fire']){
  const el=$(id);
  el.onpointerdown=e=>{
@@ -217,4 +309,4 @@ stick.onpointermove=e=>{if(e.pointerId===stickID)axis=readJoystick(stick,e)};
 stick.onpointercancel=stick.onpointerup=stick.onlostpointercapture=e=>{
  if(e.pointerId===stickID){axis={x:0,z:0};stickID=null;stick.firstElementChild.style.transform=''}
 };
-lobby();requestAnimationFrame(loop);
+lobby();if(coop)join();requestAnimationFrame(loop);

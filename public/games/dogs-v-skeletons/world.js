@@ -154,12 +154,117 @@ function gate(root,g){
  const light=new T.PointLight(0xc653ff,23,7);light.position.set(4.12,1.5,-2.71);root.add(light);
  return portal;
 }
+// Painted floor maps are generated once. Individual stones, grass, joints and
+// inscriptions share a single draw call in each area.
+function paving(root,battle){
+ const map=texture(1536,1536,(c,w)=>{
+  const num=battle?18:26,tile=w/num;
+  c.fillStyle=battle?'#181f38':'#397568';c.fillRect(0,0,w,w);
+  function path(x,y){
+   const z=(y-.5)*26,d=Math.abs((x-.5)*26);
+   return Math.abs(d-Math.min(4,Math.max(0,(3-z)*.89)))<1.85||(z>-.66&&d<2.84);
+  }
+  for(let j=-1;j<=num;j++)for(let i=-1;i<=num;i++){
+   const x=(i+(j%2 ? .5:0))*tile,y=j*tile;
+   if(!battle&&!path((x+tile/2)/w,(y+tile/2)/w))continue;
+   const bx=x+2+rand()*2,by=y+2+rand()*2;
+   c.beginPath();c.roundRect(bx,by,tile-6,tile-6,4+rand()*8);
+   c.fillStyle=battle?['#383f62','#343856','#41415e','#414365'][Math.floor(rand()*4)]:['#cf946c','#c6865d','#d49967','#d79563'][Math.floor(rand()*4)];
+   c.shadowColor='#11122a88';c.shadowBlur=4;c.shadowOffsetY=4;c.fill();c.shadowBlur=c.shadowOffsetY=0;
+   c.lineWidth=2;c.strokeStyle='#ffecc022';c.stroke();
+   c.beginPath();c.moveTo(bx+7,by+2);c.lineTo(bx+tile-14,by+2);c.stroke();
+   if(rand()<.38){
+    c.strokeStyle='#100c2733';c.beginPath();c.moveTo(x+tile*.53,y+3);c.lineTo(x+tile*.39,y+tile*.27);
+    c.lineTo(x+tile*.44,y+tile*.31);c.lineTo(x+tile*.32,y+tile*.52);c.stroke();
+   }
+  }
+  for(let j=0;j<36000;j++){
+   const x=rand(),y=rand();
+   c.fillStyle=rand()<.5?'#fff8c520':'#120c3124';
+   if(!battle&&!path(x,y)){
+    c.fillStyle=rand()<.5?'#c4ff9461':'#0b364a78';
+    c.fillRect(x*w,y*w,2,6*rand()+2);
+   }else c.fillRect(x*w,y*w,rand()*5,rand()*3);
+  }
+  if(!battle)return;
+  c.translate(w/2,w/2);
+  const stroke=(color,size)=>{c.strokeStyle=color;c.lineWidth=size;c.stroke()};
+  for(const r of [245,259,322,336]){
+   c.beginPath();c.arc(0,0,r,0,tau);stroke('#171d39',10);stroke('#78ebf0',3);
+  }
+  for(let j=0;j<32;j++){
+   c.rotate(tau/32);c.beginPath();c.moveTo(0,-270);c.lineTo(11,-291);c.lineTo(0,-311);c.lineTo(-11,-291);c.closePath();
+   stroke(j%4?'#7099c9':'#ffcf72',5);
+  }
+  c.fillStyle='#253357';c.beginPath();c.arc(0,0,230,0,tau);c.fill();stroke('#6f85b7',4);
+  c.fillStyle='#498aaa';c.shadowColor='#46edff';c.shadowBlur=15;
+  for(const x of [-1.5,-.5,.5,1.5]){
+   c.beginPath();c.ellipse(x*78,-136+Math.abs(x)*50,33,47,x*.34,0,tau);c.fill()
+  }
+  c.beginPath();c.moveTo(-102,53);c.quadraticCurveTo(0,-109,102,53);
+  c.bezierCurveTo(176,158,91,171,0,132);c.bezierCurveTo(-91,171,-176,158,-102,53);c.fill();
+  c.shadowBlur=0;
+  for(const r of [0,1]){
+   c.lineWidth=5;c.strokeStyle=r?'#766477':'#f5a95f';
+   const m=64+r*17;c.strokeRect(-w/2+m,-w*7.5/18+m*.56,w-2*m,w*15/18-1.12*m);
+  }
+ });
+ map.anisotropy=4;
+ const floor=mesh(root,quad,new T.MeshStandardMaterial({map,roughness:.89}),0,.015,0,battle?18:26,battle?18:26,1);
+ floor.rotation.x=-pi/2;floor.receiveShadow=true;
+}
+function details(camp,arena,town,yard){
+ paving(camp,false);paving(arena,true);
+ const ribbons=[];
+ for(const s of [-1,1]){
+  for(let j=0;j<17;j++){
+   const x=s*(3.36+rand()*3.25),z=1+rand()*6;
+   for(let i=0;i<9;i++){
+    const h=.09+rand()*.27;
+    cone(town,[0x62b666,0x88be50,0x297257][i%3],x+rand()*.6,h*.39,z+rand()*.4,.054,h).rotation.z=rand()-.5;
+   }
+   if(j%2===0){
+    const flower=group(town,x,.246,z);
+    flower.rotation.x=-.68;
+    for(let k=0;k<5;k++)stone(flower,j%4?0xfff2a2:0xff7f80,.091*Math.sin(k*tau/5),.091*Math.cos(k*tau/5),0,.077,.066,.04);
+    stone(flower,0xffbd42,0,0,.03,.073,.07,.067);
+   }
+  }
+  for(let i=0;i<6;i++){
+   const x=s*(3.44+rand()*2.69),z=2.13+rand()*3;
+   stone(town,0x416677,x,.069,z,.393,.199,.289);
+  }
+  for(const z of [-6.65,0,6.65]){
+   const x=8.54*s;
+   const tower=group(yard,x,0,z);
+   for(let k=0;k<4;k++)box(tower,k%2?0x3f455d:0x645c74,0,.28+k*.47,0,1.01,.45,1.006);
+   box(tower,0x332e43,0,2.011,0,1.24,.197,1.24);
+   cyl(tower,0xc58d47,0,2.166,0,.564,.154);
+   for(const sign of [-1,1])box(tower,0x2c2b4c,.465*sign,1.408,.489,.098,1.28,.124);
+   const color=z?0xff9d45:0x4aedff;
+   const flame=group(arena,x,2.28,z);
+   for(let k=0;k<3;k++)cone(flame,lit(k===1?0xfff5c1:color),(k-1)*.237,.267,0,.232,k===1?1.016:.688).rotation.z=(1-k)*.298;
+   glow(flame,0,.4,.18,color,3.74);ribbons.push(flame);
+  }
+  for(let j=0;j<100;j++){
+   const x=rand()*15-7.5,z=s*(7.389+rand());
+   cone(yard,j%2?0x36a399:0x1d816c,x,.132,z,.124,.31+rand()*.44).rotation.z=rand()-.5;
+  }
+ }
+ for(let i=0;i<8;i++){
+  const a=i*pi/4;
+  const m=box(arena,lit(0x99fff4),3.37*Math.sin(a),.033,3.37*Math.cos(a),.127,.023,.127);
+  m.rotation.y=a+pi/4;
+ }
+ return ribbons;
+}
+
 export function buildWorld(){
  const scene=new T.Scene();
  scene.fog=new T.FogExp2(0x8c76de,.026);sky(scene);
- const key=new T.DirectionalLight(0xffeace,2.13);key.position.set(5,10,7);
+ const key=new T.DirectionalLight(0xffe1c6,2.37);key.position.set(5,10,7);
  const rim=new T.DirectionalLight(0xa9a3ff,2.42);rim.position.set(-4,6,-8);
- scene.add(key,rim,new T.HemisphereLight(0xfff4ff,0xe8acbb,1.6));
+ scene.add(key,rim,new T.HemisphereLight(0xe5edff,0xe5b7c3,1.38));
  const camp=group(scene),arena=group(scene),far=group(scene);
  for(let i=0;i<54;i++){
   const x=rand()*70-35,z=-14-rand()*16;
@@ -182,12 +287,6 @@ export function buildWorld(){
    if(j%4===0)ball(base,j%8?gold:0xd689ff,x,.491,z,.117,.092,.117);
   }
  }
- for(let i=-6;i<=6;i++)for(let j=-6;j<17;j++){
-  const dist=Math.abs(i)-Math.max(0,Math.min(4,(4-j)*.8));
-  const path=Math.abs(dist)<1.95||j>=0&&Math.abs(i)<3;
-  box(town,path?[0xc38b6e,0xca9772,0xb88572,0xc78c69][Math.floor(rand()*4)]:0x327068,i*1.11,-.11,j*1.06,1.12,.21,1.07);
-  if(path&&rand()<.72)stone(town,0xe7b788,i*1.11+.25,.003,j*1.06,.17,.009,.071);
- }
  for(const s of [-1,1])for(let j=0;j<8;j++){
   const x=7.07*s,z=j*1.2-3.75;
   box(town,wood,x,.548,z,.203,1.266,.202);cone(town,cream,x,1.219,z,.155,.231);
@@ -202,24 +301,38 @@ export function buildWorld(){
   cyl(town,j?0xb35dff:gold,x,.213,-1.12,1.086,.105);
   cyl(town,slate,x,.273,-1.12,1.018,.082);
  }
- for(let x=-8;x<=8;x++)for(let z=-7;z<=7;z++){
-  const edge=Math.abs(x)===8||Math.abs(z)===7;
-  box(yard,edge?0x7d647b:[0x484867,0x4f4d71,0x514e6d,0x484864][Math.floor(rand()*4)],x,-.116,z,.986,.223,.986);
-  if(rand()<.22)box(yard,0x5a5871,x+.199,.001,z+.151,.218,.006,.067).rotation.y=rand()*2;
- }
- for(let i=0;i<36;i++){
-  const a=i*pi/18;
-  box(yard,0x89618f,Math.sin(a)*3.73,.008,Math.cos(a)*3.73,.48,.01,.1).rotation.y=a;
- }
  for(const s of [-1,1]){
   for(let i=-7;i<=7;i+=2){grave(yard,i,8.3*s,rand()-.5);grave(yard,9.15*s,i,-s*.87)}
   for(const x of [-8.67,8.67])lamp(arena,yard,x,7.728*s);
  }
+ const flames=details(camp,arena,town,yard);
  bake(town);bake(yard);
+ const halo=glow(camp,4.04,1.54,-3.32,0x9127ff,5.23,.34);
+ const sparks=[];
+ for(let j=0;j<34;j++){
+  const point=ball(camp,lit(j%2?0x86ffff:0xffdf83),0,0,0,.029,.029,.029);
+  sparks.push(point);
+ }
+ function enableShadows(){
+  key.castShadow=true;
+  key.shadow.mapSize.set(1024,1024);
+  Object.assign(key.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:.5,far:39});
+  key.shadow.normalBias=.026;key.shadow.bias=-.0007;
+  for(const base of [town,yard])if(base)base.traverse(m=>{if(m.isMesh)m.castShadow=m.receiveShadow=true});
+ }
+
  shadow(camp,-4,-1.05,1.42).position.y=.34;
  shadow(camp,4,-1.05,1.52).position.y=.34;
  const motes=[];
  for(let i=0;i<86;i++)motes.push(new T.Vector3(rand()*21-10.5,rand()*7,-rand()*13+4));
  const dust=new T.Points(new T.BufferGeometry().setFromPoints(motes),new T.PointsMaterial({size:.056,color:0xffcd72}));scene.add(dust);
- return {scene,camp,arena,tick(t){portal.rotation.z=t*.32;dust.position.set(Math.sin(t*.32),Math.cos(t*.442)*.55,0)}};
+ return {scene,camp,arena,enableShadows,tick(t){
+  flames.forEach((f,i)=>{f.scale.y=.92+.19*Math.sin(8*t+i)+.093*Math.sin(17*t+i);f.rotation.y=t*.87+i});
+  halo.material.opacity=.35+.14*Math.sin(3*t);
+  sparks.forEach((o,j)=>{
+   const a=j*2.4+t*.88,r=.65+(j%11)*.113;
+   o.position.set(4.04+Math.sin(a)*r,1.737+Math.cos(a)*r,-3.411);
+   o.scale.setScalar(.023+.016*Math.sin(j+t*3));
+  });
+  portal.rotation.z=t*.32;dust.position.set(Math.sin(t*.32),Math.cos(t*.442)*.55,0)}};
 }

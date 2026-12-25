@@ -1,7 +1,7 @@
 import * as T from '../../vendor/three.module.js';
 import {dogModel,skeleton,group,box,ball,cyl,lit,pi} from './models.js';
-import {buildWorld,shadow,ring} from './world.js';
-import {clamp,dogs} from './rules.js';
+import {buildWorld,shadow,ring} from './world.js?v=pack1';
+import {clamp,dogs} from './rules.js?v=pack1';
 import {makePlayer} from './player.js';
 
 export function createView(canvas,tags){
@@ -9,6 +9,11 @@ export function createView(canvas,tags){
  const camera=new T.PerspectiveCamera(46,1,.1,130);
  const world=buildWorld(),{scene,camp,arena}=world;
  const {hero,animate}=makePlayer();
+ const quality=window.archerGameSettings||{};
+ if(!quality.performance&&quality.graphics!=='low'){
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+  world.enableShadows();
+ }
  const dogCache=dogs.map(d=>dogModel(d.index));
  const mascot=dogModel(0),guard=skeleton(0);
  mascot.position.set(-4,.316,-1.12);mascot.rotation.y=.356;
@@ -86,18 +91,24 @@ export function createView(canvas,tags){
  const ray=new T.Vector3(),up=new T.Vector3(0,1,0);
  function effect(kind,n,info,b){
   if(kind==='strike'){
-   const own=info.from===b.hero,armed=dogs[b.index]?.armed;
-   if(own)playerShot=1;else petShot=1;
-   if(own||armed){
-    const a=info.from,start=new T.Vector3(a.x,own?1.1:.78,a.z);
+   const own=info.from===b.hero,shooter=info.remote?!info.pet:own,armed=dogs[info.dog??b.index]?.armed;
+   if(info.remote){
+    const friend=buddies.get(n.seat);
+    if(friend)friend[info.pet?'bite':'shot']=1;
+   }else if(own)playerShot=1;else petShot=1;
+   if(shooter||armed){
+    const a=info.from,start=new T.Vector3(a.x,shooter?1.1:.78,a.z);
     const end=new T.Vector3(n.x,n.size*1.2,n.z);
     const shot=box(scene,lit(own?0x7cfaff:0xffd453),0,0,0,.048,start.distanceTo(end),.048);
     shot.position.lerpVectors(start,end,.5);shot.quaternion.setFromUnitVectors(up,ray.subVectors(end,start).normalize());
-    effects.push({obj:shot,life:.072,max:.072});
+    effects.push({obj:shot,life:.077,max:.077});
+    const flare=ball(scene,lit(0xffef99),end.x,end.y,end.z,.23,.23,.23);
+    effects.push({obj:flare,life:.069,max:.069});
    }
    if(own&&n.hp>0)floating(n,'−'+Number(info.damage.toFixed(1)),'#ffefa9',1.54*n.size);
   }
   if(kind==='kill')floating(n,'+$'+n.reward,'#ffdc3b');
+  if(kind==='revive')floating(n,'+55 HP','#76ffc9');
   if(kind==='hurt')floating(n,'−'+info,'#ff7384');
   if(kind==='kill'||kind==='strike'||kind==='dash'||kind==='spawn'){
    const kill=kind==='kill';
@@ -116,7 +127,50 @@ export function createView(canvas,tags){
   for(const e of effects){e.el?.remove();e.obj?.removeFromParent()}
   effects.length=0;
  }
- function draw(t,dt,player,b){
+ const buddies=new Map(),colors=[0x44fff0,0xffc647,0xea8dff,0x99fa65];
+ function drawTeam(team,b,t,dt){
+  for(const a of team){
+   const p=a.hero,down=b&&p.hp===0;
+   let obj=buddies.get(a.seat);
+   if(!obj){
+    const root=group(scene);
+    const label=tag('',a.you?'#fff':'#'+colors[a.seat].toString(16),'mate');
+    const mark=ring(root,.71,lit(colors[a.seat]),.057);
+    const rescue=ring(root,2,lit(0xffca44),.066);
+    const actor=a.you?null:makePlayer(a.config.look);
+    if(actor){root.add(actor.hero);shadow(root,0,0,2.49)}
+    obj={root,label,mark,rescue,actor,shot:0,bite:0,selected:-1};
+    buddies.set(a.seat,obj);
+   }
+   const {root,label,mark,rescue,actor}=obj;
+   root.visible=a.you||a.online;
+   label.hidden=!root.visible||a.you&&!down;
+   if(!root.visible)continue;
+   root.position.set(p.x,0,p.z);mark.visible=!down;rescue.visible=!!down;
+   rescue.scale.setScalar(1.94+.06*Math.cos(t*6));
+   if(!label.hidden){
+    label.classList.toggle('down',!!down);
+    const message=(a.you?'You':a.name)+(down?' ✚ '+Math.round(p.revive*50)+'%':b?' ♥ '+p.hp:a.ready?' ✓':'');
+    if(label.textContent!==message)label.textContent=message;
+    wrap(label,p.x,down?1.42:2.61,p.z,true);
+   }
+   if(!actor)continue;
+   actor.hero.rotation.set(0,p.angle,down?1.37:0,'YXZ');
+   actor.hero.position.y=down ? .27:0;
+   actor.animate(t,p.running&&!down,obj.shot);
+   if(obj.selected!==a.dog){
+    obj.pet?.removeFromParent();obj.pet=a.dog<0?null:dogModel(a.dog);
+    if(obj.pet){root.add(obj.pet);shadow(obj.pet,0,0,1.97)}
+    obj.selected=a.dog;
+   }
+   if(obj.pet){
+    obj.pet.position.set(a.pet.x-p.x,0,a.pet.z-p.z);
+    obj.pet.rotation.y=a.pet.angle;obj.pet.userData.tick(t,a.pet.running&&!down,obj.bite);
+   }
+   obj.shot=Math.max(0,obj.shot-dt*8);obj.bite=Math.max(0,obj.bite-dt*10);
+  }
+ }
+ function draw(t,dt,player,b,team=[]){
   if(width!==canvas.clientWidth||height!==canvas.clientHeight)resize();
   world.tick(t);camp.visible=!b;arena.visible=!!b;
   const p=b?b.hero:player;
@@ -133,9 +187,10 @@ export function createView(canvas,tags){
     pet.rotation.y=p.angle;pet.userData.tick(t,p.running);
    }
   }else{
-   const dist=clamp(19/aspect,15.45,25),tilt=aspect<1 ? .705:.852;
-   camera.position.set(p.x*.45,dist*.77+1,dist*tilt+p.z*.43);
-   camera.lookAt(p.x*.45,0,p.z*.43);
+   const dist=clamp(19/aspect,team.length?17.15:15.45,25),tilt=aspect<1 ? .705:.852;
+   const follow=team.length&&aspect>1.35 ? .21:.45;
+   camera.position.set(p.x*follow,dist*.77+1,dist*tilt+p.z*follow);
+   camera.lookAt(p.x*follow,0,p.z*follow);
    if(pet){
     pet.position.set(b.pet.x,0,b.pet.z);pet.rotation.y=b.pet.angle;
     pet.userData.tick(t,b.pet.running,petShot);
@@ -143,9 +198,11 @@ export function createView(canvas,tags){
   }
   if(b)scene.fog.density=.015;
   camera.updateMatrixWorld();
-  hero.position.set(p.x,0,p.z);hero.rotation.y=p.angle;
+  const down=!!b&&p.hp===0;
+  hero.position.set(p.x,down ? .27:0,p.z);hero.rotation.set(0,p.angle,down?1.37:0,'YXZ');
+  drawTeam(team,b,t,dt);
   hero.visible=!b||p.inv<=0||Math.floor(t*20)%3!==0;
-  animate(t,p.running,playerShot);
+  animate(t,p.running&&!down,playerShot);
   foot.position.set(p.x,.04,p.z);
   if(pet)paws.position.set(pet.position.x,.04,pet.position.z);
   playerShot=Math.max(0,playerShot-dt*8);petShot=Math.max(0,petShot-dt*10);

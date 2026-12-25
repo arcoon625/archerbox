@@ -27,6 +27,9 @@ export function restore(data){
  if(!data||!Array.isArray(data.owned))return state;
  for(const k of ['cash','best','kills'])if(Number.isSafeInteger(data[k])&&data[k]>=0)state[k]=data[k];
  state.owned=dogs.filter(d=>data.owned.includes(d.index)).map(d=>d.index);
+ if(data.rooms&&typeof data.rooms==='object'){
+  state.rooms=Object.fromEntries(Object.entries(data.rooms).filter(([id,row])=>/^[a-f0-9-]{36}$/.test(id)&&[row?.cash,row?.kills].every(n=>Number.isSafeInteger(n)&&n>=0)).slice(-100));
+ }
  state.dog=state.owned.includes(data.dog)?data.dog:state.owned.at(-1)??-1;
  return state;
 }
@@ -76,64 +79,83 @@ export function battle(wave){
 }
 // One deterministic combat step. All damage and rewards flow through this simulation.
 export function step(b,save,input,dt,emit){
- const p=b.hero,d=dogs[save.dog],pet=b.pet,attr=stats(save.dog);
+ const ranger={hero:b.hero,pet:b.pet,dog:save.dog,input};
+ const result=stepTeam(b,[ranger],dt,(kind,n,info)=>{
+  if(kind==='kill'){save.cash+=n.reward;save.kills++}
+  emit(kind,n,info);
+ });
+ if(result==='won')save.best=Math.max(b.wave,save.best);
+ return result;
+}
+
+// Both solo and co-op advance the same world once per tick, regardless of team size.
+export function stepTeam(b,crew,dt,emit){
+ const living=crew.filter(a=>a.hero.hp>0);
+ if(!living.length)return 'lost';
  b.clock+=dt;
  b.spawnIn-=dt;
  if(b.queue.length&&b.spawnIn<=0&&b.foes.length<10){
   const i=b.total-b.queue.length,angle=i*2.4+(i===0?0:b.wave*.73);
   const enemy=spawn(b.queue.shift(),b.wave,Math.sin(angle)*7.55,-Math.cos(angle)*6.1);
+  enemy.id=i;
+  enemy.hp=enemy.max=Math.round(enemy.max*(b.multiplier||1));
   b.foes.push(enemy);b.spawnIn=Math.max(.42,1.02-.04*b.wave);
   emit('spawn',enemy);
  }
- for(const key of ['cd','inv','dash'])p[key]=Math.max(0,p[key]-dt);
- pet.cd=Math.max(0,pet.cd-dt);
- const {x,z}=input;
- if(input.dash&&p.dash===0){
-  p.dash=2.2;p.inv=.4;
-  p.dx=x||z?x:Math.sin(p.angle);p.dz=x||z?z:Math.cos(p.angle);emit('dash',p);
- }
- const sprint=p.dash>1.96;
- move(p,(sprint?p.dx*15:x*attr.speed)*dt,(sprint?p.dz*15:z*attr.speed)*dt);
- p.running=!!(x||z||sprint);
- const nearest=a=>b.foes.reduce((prev,n)=>!prev||distance(a,n)<distance(a,prev)?n:prev,null);
- function hit(n,damage,from){
-  n.hp=Math.max(0,n.hp-damage);n.hitFlash=.105;
-  emit('strike',n,{from,damage});
-  if(!n.hp){
-   b.foes.splice(b.foes.indexOf(n),1);
-   save.cash+=n.reward;save.kills++;b.earned+=n.reward;b.kills++;
-   emit('kill',n);
-  }
- }
- function hurt(n){
-  if(p.inv>0)return;
+ function hurt(n,p){
+  if(p.inv>0||p.hp<=0)return;
   p.hp=Math.max(0,p.hp-n.hit);p.inv=.52;emit('hurt',p,n.hit);
  }
- const target=nearest(p);
- if(target)p.angle=look(p,target);
- else if(x||z)p.angle=Math.atan2(x,z);
- if(input.fire&&target&&!p.cd){
-  p.cd=.255;hit(target,attr.damage,p);
- }
- if(d){
-  const enemy=nearest(p),goal=d.armed||!enemy?{x:p.x+(p.x>6?-1.2:1.2),z:p.z+.4}:enemy;
-  const gap=distance(pet,goal)-(goal===enemy ? .85 : 0);
-  pet.running=gap>.15;
-  if(pet.running)chase(pet,goal,Math.min(gap,dt*(attr.speed+3.2)));
-  if(enemy&&(d.armed||distance(pet,enemy)<1.25)){
-   pet.angle=look(pet,enemy);
-   if(!pet.cd){pet.cd=d.delay;hit(enemy,d.power,pet)}
+ for(const ranger of living){
+  const {hero:p,pet,input}=ranger,d=dogs[ranger.dog],attr=stats(ranger.dog);
+  for(const key of ['cd','inv','dash'])p[key]=Math.max(0,p[key]-dt);
+  pet.cd=Math.max(0,pet.cd-dt);
+  const {x,z}=input;
+  if(input.dash&&p.dash===0){
+   p.dash=2.2;p.inv=.4;
+   p.dx=x||z?x:Math.sin(p.angle);p.dz=x||z?z:Math.cos(p.angle);emit('dash',p);
+  }
+  const sprint=p.dash>1.96;
+  move(p,(sprint?p.dx*15:x*attr.speed)*dt,(sprint?p.dz*15:z*attr.speed)*dt);
+  p.running=!!(x||z||sprint);
+  const nearest=a=>b.foes.reduce((prev,n)=>!prev||distance(a,n)<distance(a,prev)?n:prev,null);
+  function hit(n,damage,from){
+   n.hp=Math.max(0,n.hp-damage);n.hitFlash=.105;
+   emit('strike',n,{from,damage},ranger);
+   if(!n.hp){
+    b.foes.splice(b.foes.indexOf(n),1);
+    b.earned+=n.reward;b.kills++;
+    emit('kill',n,null,ranger);
+   }
+  }
+  const target=nearest(p);
+  if(target)p.angle=look(p,target);
+  else if(x||z)p.angle=Math.atan2(x,z);
+  if(input.fire&&target&&!p.cd){
+   p.cd=.255;hit(target,attr.damage,p);
+  }
+  if(d){
+   const enemy=nearest(p),goal=d.armed||!enemy?{x:p.x+(p.x>6?-1.2:1.2),z:p.z+.4}:enemy;
+   const gap=distance(pet,goal)-(goal===enemy ? .85 : 0);
+   pet.running=gap>.15;
+   if(pet.running)chase(pet,goal,Math.min(gap,dt*(attr.speed+3.2)));
+   if(enemy&&(d.armed||distance(pet,enemy)<1.25)){
+    pet.angle=look(pet,enemy);
+    if(!pet.cd){pet.cd=d.delay;hit(enemy,d.power,pet)}
+   }
   }
  }
  for(const n of b.foes){
   n.cd=Math.max(0,n.cd-dt);n.attack=Math.max(0,n.attack-dt);n.hitFlash=Math.max(0,n.hitFlash-dt);
+  const p=living.reduce((a,r)=>distance(n,r.hero)<distance(n,a)?r.hero:a,living[0].hero);
   const dist=distance(n,p);
   if(n.wind>0){
    n.wind=Math.max(0,n.wind-dt);
    if(!n.wind){
     if(n.kind===2){
-     b.shots.push({x:n.x,z:n.z,dx:Math.sin(n.angle)*6,dz:Math.cos(n.angle)*6,hit:n.hit});
-    }else if(dist<n.reach+.16)hurt(n);
+     b.bolt=(b.bolt||0)+1;
+     b.shots.push({id:b.bolt,x:n.x,z:n.z,dx:Math.sin(n.angle)*6,dz:Math.cos(n.angle)*6,hit:n.hit});
+     }else for(const r of living)if(distance(n,r.hero)<n.reach+.16)hurt(n,r.hero);
     n.attack=.24;n.cd=n.kind===2?1.5:.84;
     emit('swing',n);
    }
@@ -151,10 +173,16 @@ export function step(b,save,input,dt,emit){
  }
  b.shots=b.shots.filter(s=>{
   s.x+=s.dx*dt;s.z+=s.dz*dt;
-  if(distance(p,s)<.63){hurt(s);return false}
+  for(const {hero} of living)if(hero.hp>0&&distance(hero,s)<.63){hurt(s,hero);return false}
   return Math.abs(s.x)<9&&Math.abs(s.z)<8;
  });
- if(p.hp<=0)return 'lost';
- if(!b.queue.length&&!b.foes.length){save.best=Math.max(b.wave,save.best);return 'won'}
+ if(!living.some(a=>a.hero.hp>0))return 'lost';
+ for(const {hero} of crew){
+  if(hero.hp>0)continue;
+  const helping=living.some(a=>a.hero.hp>0&&distance(a.hero,hero)<2);
+  hero.revive=helping?(hero.revive||0)+dt:0;
+  if(hero.revive>=2){hero.hp=55;hero.inv=2;hero.revive=0;emit('revive',hero)}
+ }
+ if(!b.queue.length&&!b.foes.length)return 'won';
  return 'fight';
 }

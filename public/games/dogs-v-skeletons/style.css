@@ -121,3 +121,18 @@ h2{font-size:1.5em;gap:.5em}
  #prompt{margin-bottom:.57em}
  .action{font-size:15px}
 }
+.invite{background:linear-gradient(#9867f8,#7042ce);border:2px solid #c6a6ff;border-radius:14px;font-size:.87em;padding:.63em .96em;box-shadow:0 4px #241647;min-height:2.6em}
+.invite svg{width:1.26em;height:1.26em}
+#party,#rescue{position:fixed;left:50%;transform:translateX(-50%);color:#ffefca;text-align:center;pointer-events:none;font-size:.85em;max-width:95vw;border:1px solid #ffd9ac44;background:#191431e8;border-radius:13px;padding:.62em 1em;box-shadow:0 3px #1b11256e}
+#party{top:14%;color:#8df9d7}
+#rescue{bottom:14%;color:#fff0a7}
+#tags .mate{display:flex;align-items:center;gap:5px;font-size:clamp(10px,1.45vmin,14px);padding:.28em .55em;border-radius:7px;background:#14112ade;border:1px solid currentColor;box-shadow:0 2px #19132c70}
+#tags .mate.down{color:#ffdf67!important}
+@media(max-width:650px){
+ .invite{padding:.6em;font-size:11px;gap:3px}
+ .right{gap:6px}
+ body:not(.fighting) #record{display:none}
+ #party{width:max-content;font-size:11px;top:12%}
+ #rescue{bottom:28%;width:max-content}
+}
+@media(max-height:480px){#party{top:3%;max-width:40vw;font-size:10px}#rescue{bottom:5%;max-width:34vw;font-size:11px}}
