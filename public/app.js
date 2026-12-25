@@ -11,7 +11,7 @@ import {createReloadNotice} from './game-errors.js?v=recovery1';
 import {coinButton,initCoinUI} from './economy/ui.js?v=dogs1';
 import {openFantasy,closeFantasy} from './fantasy/app.js?v=football27';
 import {initFriends,socialApi,syncFriendAvatar} from './friends.js?v=dogpack1';
-import {GAMES,CATEGORIES,findGames} from './catalog.js?v=dogpack1';
+import {GAMES,CATEGORIES,findGames} from './catalog.js?v=dogpack2';
 import {deliverGift} from './economy/gift.js?v=4';
 const acceptedPlayer=initialPlayer()??await requirePlayer();
 await deliverGift(acceptedPlayer);

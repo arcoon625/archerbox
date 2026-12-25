@@ -1,8 +1,8 @@
 import * as T from '../../vendor/three.module.js';
-import {dogModel,skeleton,group,box,ball,cyl,lit,pi} from './models.js';
-import {buildWorld,shadow,ring} from './world.js?v=pack1';
-import {clamp,dogs} from './rules.js?v=pack1';
-import {makePlayer} from './player.js';
+import {dogModel,skeleton,group,box,ball,cyl,lit,pi} from './models.js?v=pack2';
+import {buildWorld,shadow,ring} from './world.js?v=pack2';
+import {clamp,dogs} from './rules.js?v=pack2';
+import {makePlayer} from './player.js?v=pack2';
 
 export function createView(canvas,tags){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});

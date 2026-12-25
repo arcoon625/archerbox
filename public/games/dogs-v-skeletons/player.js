@@ -1,4 +1,4 @@
-import {ranger} from './models.js';
+import {ranger} from './models.js?v=pack2';
 import {avatarSlot,readSavedLook} from '../../avatar/world-avatar.js?v=playavatar1';
 
 export function makePlayer(look=readSavedLook()){

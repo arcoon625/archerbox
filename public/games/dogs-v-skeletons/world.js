@@ -1,5 +1,5 @@
 import * as T from '../../vendor/three.module.js';
-import {group,mesh,box,ball,cyl,cone,pipe,stone,lit,bake,skull,pi} from './models.js';
+import {group,mesh,box,ball,cyl,cone,pipe,stone,lit,bake,skull,pi} from './models.js?v=pack2';
 const tau=2*pi,slate=0x524763,edge=0x302e4a,wood=0x713627,cream=0xffeac0,gold=0xffb62c;
 let seed=17;
 const rand=()=>((seed=seed*16807%2147483647)/2147483647);

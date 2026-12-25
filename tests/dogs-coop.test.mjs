@@ -48,13 +48,22 @@ test('four friends move in the same lobby, ready together, earn equal cash and c
   const v=view(i);assert.equal(v.cash,10);assert.equal(v.best,1);
   const s=fresh();assert.equal(collect(s,room.id,v),true);
   const loaded=restore(JSON.parse(JSON.stringify(s)));
-  assert.equal(collect(loaded,room.id,v),false);assert.equal(loaded.cash,20);
+  assert.equal(collect(loaded,room.id,v),false);assert.equal(loaded.cash,22.5);
   send(i,{},'event',true,0);
  }
  advance(100);assert.equal(view(0).phase,'won');
  for(let i=0;i<4;i++)send(i,{},'event');
  advance(100);assert.equal(view(0).wave,2);
  assert.equal(JSON.parse(encodeRoom(room)).match.round,2);
+});
+test('the four added breeds stay equipped in the same co-op battle',()=>{
+ const {send,advance,view}=setup(4);
+ for(let i=0;i<4;i++)send(i,{dog:10+i},'event');
+ advance(100);
+ assert.equal(view(0).phase,'fight');
+ assert.deepEqual(view(3).team.map(a=>a.dog),[10,11,12,13]);
+ advance(4000);
+ assert.equal(view(0).phase,'won');
 });
 test('defeated teammates revive only when a friend stays close, a team wipe retries the wave',()=>{
  const {room,advance,ready,view}=setup();ready();

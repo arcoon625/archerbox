@@ -1,6 +1,6 @@
 import {matchClientId} from '../../multiplayer/client.js?v=dogpack1';
 import {createMatchTransport} from '../../multiplayer/transport.js?v=gameemotes1';
-import {spawn} from './rules.js?v=pack1';
+import {spawn} from './rules.js?v=pack2';
 
 // Credit the server's cumulative counters, including any drops missed on reconnect.
 export function collect(save,id,g){

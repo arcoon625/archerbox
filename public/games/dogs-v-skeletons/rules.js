@@ -1,4 +1,5 @@
 // Bucks are earned and spent only here. Archerbox rewards count defeated skeletons.
+// Index is a permanent ID in saved collections and multiplayer rooms. Append new breeds here.
 export const dogs=[
  // Breed, price, damage bonus %, speed bonus %, companion attack, cooldown, weapon, coat, markings, ears
  ['Beagle',10,4,5,6,1,'Bite',0xba682d,0xfff0d7,'floppy'],
@@ -10,8 +11,15 @@ export const dogs=[
  ['German Shepherd',615,52,23,45,.62,'Shotgun',0xcd7738,0x382a29,'point'],
  ['Doberman',870,66,26,20,.2,'SMG',0x302838,0xb36a40,'tall'],
  ['Golden Retriever',1200,82,30,38,.28,'Rifle',0xe39532,0xffdb89,'floppy'],
- ['French Bulldog',1700,100,35,20,.085,'Minigun',0x424158,0xfff1d9,'bat']
-].map(([name,price,strength,speed,power,delay,weapon,coat,mark,ears],index)=>({name,price,strength,speed,power,delay,weapon,coat,mark,ears,index,armed:index>=5}));
+ ['French Bulldog',1700,100,35,20,.085,'Minigun',0x424158,0xfff1d9,'bat'],
+ ['Shiba Inu',192,24,14.5,21,.68,'Bite',0xd86b24,0xffe9c4,'point'],
+ ['Border Collie',216,26,15,22,.66,'Bite',0x252336,0xfaf7ee,'fold'],
+ ['Samoyed',240,27,15.5,24,.65,'Bite',0xe2ecff,0xfffdf5,'point'],
+ ['Saint Bernard',264,29,16,26,.64,'Bite',0xb65926,0xfff3df,'floppy']
+].map(([name,basePrice,strength,speed,power,delay,weapon,coat,mark,ears],index)=>({
+ name,price:basePrice*1.25,strength,speed,power,delay,weapon,coat,mark,ears,index,armed:weapon!=='Bite'
+}));
+export const shopDogs=[...dogs].sort((a,b)=>a.price-b.price);
 
 export const enemies=[
  ['Rattler',60,8,1.42,10,1,0x9ffcf4],
@@ -21,12 +29,15 @@ export const enemies=[
  ['Crypt Crusher',265,25,1.05,30,1.34,0xff772c],
  ['Blood Howler',1350,50,2.06,200,1.85,0xff1a43]
 ].map(([name,hp,hit,speed,reward,size,color],kind)=>({name,hp,hit,speed,reward,size,color,kind}));
-export const fresh=()=>({cash:10,owned:[],dog:-1,best:0,kills:0});
+export const fresh=()=>({cash:dogs[0].price,owned:[],dog:-1,best:0,kills:0});
 export function restore(data){
  const state=fresh();
  if(!data||!Array.isArray(data.owned))return state;
- for(const k of ['cash','best','kills'])if(Number.isSafeInteger(data[k])&&data[k]>=0)state[k]=data[k];
- state.owned=dogs.filter(d=>data.owned.includes(d.index)).map(d=>d.index);
+ // Prices are exact quarter dollars. Keep cents through purchases and reloads.
+ if(Number.isSafeInteger(data.cash*4)&&typeof data.cash==='number'&&data.cash>=0)state.cash=data.cash;
+ if(state.cash===10&&!data.owned.length&&!data.kills&&!data.best)state.cash=dogs[0].price;
+ for(const k of ['best','kills'])if(Number.isSafeInteger(data[k])&&data[k]>=0)state[k]=data[k];
+ state.owned=shopDogs.filter(d=>data.owned.includes(d.index)).map(d=>d.index);
  if(data.rooms&&typeof data.rooms==='object'){
   state.rooms=Object.fromEntries(Object.entries(data.rooms).filter(([id,row])=>/^[a-f0-9-]{36}$/.test(id)&&[row?.cash,row?.kills].every(n=>Number.isSafeInteger(n)&&n>=0)).slice(-100));
  }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fresh,restore,equip,stats,dogs,enemies,battle,step,wavePlan,spawn,checkpoint} from '../public/games/dogs-v-skeletons/rules.js';
+import {fresh,restore,equip,stats,dogs,shopDogs,enemies,battle,step,wavePlan,spawn,checkpoint} from '../public/games/dogs-v-skeletons/rules.js';
 import {dogModel,skeleton} from '../public/games/dogs-v-skeletons/models.js';
 import {metricFor} from '../public/charts/rules.js';
 import {XP_REWARDS} from '../public/progression/rules.js';
@@ -15,29 +15,46 @@ function run(b,save,controls,emit=noop,limit=5400){
 }
 test('starting cash buys a Beagle and saves cash, purchases and the selected dog',()=>{
  const s=fresh();
- assert.equal(s.cash,10);assert.equal(s.dog,-1);
+ assert.equal(s.cash,12.5);assert.equal(s.dog,-1);
  assert.equal(equip(s,1),false);
  assert.ok(equip(s,0));assert.equal(s.cash,0);
  assert.equal(stats(0).damage,stats(-1).damage*1.04);
  assert.ok(stats(0).speed>stats(-1).speed);
  assert.equal(equip(s,1),false);
- s.cash=40;assert.ok(equip(s,1));assert.ok(equip(s,0));assert.equal(s.cash,0);
+ s.cash=50;assert.ok(equip(s,1));assert.ok(equip(s,0));assert.equal(s.cash,0);
  assert.deepEqual(restore(JSON.parse(JSON.stringify(s))),s);
  assert.deepEqual(restore(null),fresh());
  assert.equal(restore({owned:[0],dog:9}).dog,0);
 });
+test('shop prices rise by a quarter, original saves still work and all new dogs can be purchased',()=>{
+ const oldPrices=[10,40,90,170,285,425,615,870,1200,1700];
+ assert.deepEqual(dogs.slice(0,10).map(d=>d.price),oldPrices.map(n=>n*1.25));
+ const saved=restore({owned:[0,4,5,9],dog:9,cash:3093,best:18,kills:200});
+ assert.equal(dogs[saved.dog].name,'French Bulldog');
+ assert.equal(saved.cash,3093);assert.equal(saved.best,18);
+ assert.deepEqual(saved.owned,[0,4,5,9]);
+ assert.deepEqual(shopDogs.slice(4,10).map(d=>d.name),['Shiba Inu','Border Collie','Samoyed','Saint Bernard','Rottweiler','Pug']);
+ for(const d of shopDogs.slice(4,8)){
+  const before=saved.cash;
+  assert.ok(equip(saved,d.index));assert.equal(saved.cash,before-d.price);
+  assert.equal(restore(saved).dog,d.index);assert.ok(equip(saved,9));
+  assert.equal(saved.cash,before-d.price);
+ }
+ const s=fresh();s.cash=357;assert.ok(equip(s,4));assert.equal(restore(s).cash,.75);
+ assert.equal(restore({cash:10,owned:[],dog:-1,best:0,kills:0}).cash,12.5);
+});
 test('the top five hold guns and each upgrade boosts strength, speed and companion damage per second',()=>{
  assert.equal(dogs.filter(d=>d.armed).length,5);
- for(const d of dogs){
+ for(const [rank,d] of shopDogs.entries()){
   const model=dogModel(d.index);
-  assert.equal(!!model.children[0].userData.gun,d.index>=dogs.length-5);
+  assert.equal(!!model.children[0].userData.gun,rank>=shopDogs.length-5);
   model.userData.tick(1,true,.5);
-  if(!d.index)continue;
-  const prev=dogs[d.index-1];
+  if(!rank)continue;
+  const prev=shopDogs[rank-1];
   assert.ok(d.strength>prev.strength&&d.price>prev.price&&d.speed>prev.speed);
   assert.ok(d.power/d.delay>prev.power/prev.delay);
  }
- assert.equal(dogs.at(-1).name,'French Bulldog');assert.equal(dogs.at(-1).weapon,'Minigun');
+ assert.equal(shopDogs.at(-1).name,'French Bulldog');assert.equal(shopDogs.at(-1).weapon,'Minigun');
 });
 test('first wave, player and companion attacks, cash and new enemies',()=>{
  assert.deepEqual(wavePlan(1),[0]);
@@ -48,7 +65,7 @@ test('first wave, player and companion attacks, cash and new enemies',()=>{
   assert.ok(spawn(n,9,0,0).hp>spawn(n,8,0,0).hp);
   skeleton(n).userData.tick(1,spawn(n,1,0,0));
  }
- for(const dog of [-1,0,9]){
+ for(const dog of [-1,0,10,11,12,13,9]){
   const save=fresh(),b=battle(1);
   if(dog>=0){save.cash=dogs[dog].price;equip(save,dog)}
   const cash=save.cash;

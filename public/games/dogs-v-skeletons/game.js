@@ -1,10 +1,10 @@
-import {battle,step,dogs,equip,restore,checkpoint,clamp,stats} from './rules.js?v=pack1';
-import {createView} from './view.js?v=pack1';
-import {connectTeam,collect} from './team.js?v=pack1';
+import {battle,step,dogs,shopDogs,equip,restore,checkpoint,clamp,stats} from './rules.js?v=pack2';
+import {createView} from './view.js?v=pack2';
+import {connectTeam,collect} from './team.js?v=pack2';
 import {readJoystick} from '../touch-joystick.js';
 import {createCoinRun} from '../../economy/wallet.js?v=dogs1';
 const $=id=>document.getElementById(id),store=$('store'),result=$('result'),key='archerbox-dogs-v-skeletons-v1';
-const bucks=n=>'$'+n.toLocaleString('en-US');
+const bucks=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:Number.isInteger(n)?0:2});
 const run=createCoinRun('dogs-v-skeletons');
 const roomId=new URLSearchParams(location.search).get('room');
 const coop=/^[a-f0-9-]{36}$/.test(roomId||'');
@@ -40,7 +40,7 @@ function stop(){
 function lobby(){
  result.close();store.close();mode='camp';b=null;stop();view.clear();view.select(save.dog);notice('');
  Object.assign(player,{x:0,z:1.29,angle:Math.PI,running:false});
- $('prompt').textContent=save.dog<0?'Get your first dog for $10':dogs[save.dog].name+'   •   +'+dogs[save.dog].strength+'% strength   •   +'+dogs[save.dog].speed+'% speed';
+ $('prompt').textContent=save.dog<0?'Get your first dog for '+bucks(dogs[0].price):dogs[save.dog].name+'   •   +'+dogs[save.dog].strength+'% strength   •   +'+dogs[save.dog].speed+'% speed';
  $('fightText').textContent='Fight • Wave '+checkpoint(save.best);
  $('flash').style.opacity=0;
  toggleHud(false);persist();
@@ -56,21 +56,21 @@ function dogInfo(i){
  selected=i;const d=dogs[i],owned=save.owned.includes(i),active=i===save.dog;
  for(const button of $('breeds').children)button.setAttribute('aria-pressed',String(+button.dataset.i===i));
  $('breed').textContent=d.name;
- $('rarity').textContent=i===9?'★ TOP DOG ★':(d.armed?'GUNNER':'COMPANION')+'  •  '+(i+1)+' / 10';
+ $('rarity').textContent=d===shopDogs.at(-1)?'★ TOP DOG ★':(d.armed?'GUNNER':'COMPANION')+'  •  '+(shopDogs.indexOf(d)+1)+' / '+shopDogs.length;
  $('boost').innerHTML='<span>+'+d.strength+'% strength</span><span>+'+d.speed+'% speed</span>';
  $('ability').textContent=d.weapon+' • '+d.power+' damage every '+d.delay+'s';
  $('buy').disabled=active||(!owned&&d.price>save.cash);
  $('buy').textContent=active?'✓ Equipped':owned?'Equip':d.price>save.cash?'Need '+bucks(d.price-save.cash)+' more':'Buy & equip • '+bucks(d.price);
 }
 function list(){
- $('breeds').innerHTML=dogs.map((d,i)=>'<button data-i="'+i+'"><i>'+String(i+1).padStart(2,'0')+'</i>'+d.name+'<b>'+(i===save.dog?'✓':save.owned.includes(i)?'Owned':bucks(d.price))+'</b></button>').join('');
+ $('breeds').innerHTML=shopDogs.map((d,i)=>'<button data-i="'+d.index+'"><i>'+String(i+1).padStart(2,'0')+'</i>'+d.name+'<b>'+(d.index===save.dog?'✓':save.owned.includes(d.index)?'Owned':bucks(d.price))+'</b></button>').join('');
  dogInfo(selected);
 }
 function shop(){
  if(mode==='fight'||store.open||coop&&me?.ready)return;
  stop();result.close();store.showModal();tone(470,720);
- selected=dogs.find(d=>!save.owned.includes(d.index))?.index??save.dog;
- list();$('breeds').children[selected].scrollIntoView({block:'nearest'});
+ selected=shopDogs.find(d=>!save.owned.includes(d.index))?.index??save.dog;
+ list();$('breeds').querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest'});
 }
 $('breeds').onclick=e=>{
  const btn=e.target.closest('button');if(!btn)return;

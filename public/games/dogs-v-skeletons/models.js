@@ -1,5 +1,5 @@
 import * as T from '../../vendor/three.module.js';
-import {dogs,enemies} from './rules.js';
+import {dogs,enemies} from './rules.js?v=pack2';
 const cube=new T.BoxGeometry(),sphere=new T.SphereGeometry(1,14,10),rod=new T.CylinderGeometry(1,1,1,12),
  tip=new T.ConeGeometry(1,1,9),rock=new T.DodecahedronGeometry(1),paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.75});
 const inks=new Map(),pieces=new Map();
@@ -84,15 +84,23 @@ function gun(p,i){
 export function dogModel(i){
  const d=dogs[i],g=group(),body=group(g),head=group(body,0,d.armed?1.34:.94,d.armed ? .03:.45);
  const {coat,mark,ears}=d,legs=[],black=0x231e2c,small=i===5||i===9;
- const markings=i===4||i===6||i===7||i===5;
+ const shiba=d.name==='Shiba Inu',collie=d.name==='Border Collie',fluffy=d.name==='Samoyed',saint=d.name==='Saint Bernard';
+ const markings=i===4||i===6||i===7||i===5||shiba;
+ if(saint)body.scale.set(1.12,1.06,1.1);
+ if(shiba)body.scale.setScalar(.94);
  ball(head,coat,0,.035,0,.52,.45,.44);
  if(!markings)ball(head,mark,0,.08,.373,.11,.34,.09);
  for(const s of [-1,1]){
   const floppy=ears==='floppy'||ears==='spots'||ears==='fold';
   const ear=group(head,s*(floppy ? .444:.38),.31,-.06);
   ear.rotation.z=-s*(floppy ? .15:.42);
-  if(floppy){
-   ball(ear,i===2?black:i===5?mark:coat,0,-.2,0,.192,ears==='fold' ? .26:.443,.19);
+  if(shiba)ear.scale.set(.85,.82,1);
+  if(collie){
+   ear.rotation.z=-s*.57;
+   cone(ear,coat,0,.13,0,.21,.48);
+   ball(ear,black,0,.225,.082,.147,.14,.102);
+  }else if(floppy){
+   ball(ear,i===2||saint?black:i===5?mark:coat,0,-.2,0,.192,ears==='fold' ? .26:.443,.19);
    ball(ear,i===0?0x773419:0x422939,s*.016,-.21,.07,.16,ears==='fold' ? .19:.3,.14);
   }else if(ears==='bat'){
    ball(ear,coat,0,.185,0,.225,.345,.134);ball(ear,0xe59394,0,.19,.056,.166,.271,.095);
@@ -100,10 +108,22 @@ export function dogModel(i){
    cone(ear,coat,0,.145,0,.226,ears==='tall' ? .71:.58);
    cone(ear,i===7?0xbf6448:0xffb99e,0,.125,.101,.125,.37);
   }
+  if(shiba||fluffy){
+   ball(head,mark,s*.293,-.09,.279,.215,.14,.127).rotation.z=s*.37;
+   if(fluffy)for(let j=0;j<4;j++)ball(head,j%2?mark:coat,s*(.41-.048*j),.012-.088*j,.09,.156,.172,.183);
+  }
+  if(collie){
+   ball(head,mark,s*.24,-.174,.28,.217,.13,.115).rotation.z=s*.42;
+   if(s===1)ball(head,0x82788e,.248,.113,.333,.139,.153,.09);
+  }
+  if(saint){
+   ball(head,0x482b28,s*.255,.065,.299,.21,.225,.124);
+   ball(head,mark,s*.122,-.155,.38,.195,.15,.132);
+  }
   if(i===0||i===2||i===3||i===5)ball(head,i===2||i===5?black:i===0?0x934023:mark,s*.235,.05,.328,.209,.2,.105);
   if(markings||i===9)ball(head,i===5?coat:mark,s*.232,.205,.371,.086,.043,.038).rotation.z=-s*.17;
   ball(head,black,s*.231,.051,.404,.096,.116,.064);
-  ball(head,i===3?0x57e5ff:milk,s*.208,.088,.463,.031,.034,.015);
+  ball(head,i===3||collie&&s===1?0x57e5ff:milk,s*.208,.088,.463,.031,.034,.015);
   ball(head,mark,s*.113,-.128,.415,.177,.131,small ? .105:.16);
  }
  ball(head,black,0,-.214,.412,.17,.121,.067);
@@ -116,7 +136,16 @@ export function dogModel(i){
  ball(trunk,coat,0,h,0,.366,d.armed ? .495:.33,d.armed ? .3:.584);
  ball(trunk,mark,0,h-.043,d.armed ? .174:.25,.298,.293,.303);
  if(i===2)for(const s of [-1,1])for(let j=0;j<3;j++)ball(trunk,black,s*.285,h+.08,-.26+j*.23,.077,.083,.085);
- const collar=i>=5?0x1eacb8:0xec3946;
+ if(collie||fluffy||saint)for(const s of [-1,1]){
+  for(let j=0;j<3;j++)ball(trunk,mark,s*.251,h+.15-j*.102,.244+j*.037,.148,.15,.173);
+  if(fluffy)for(let j=0;j<4;j++)ball(trunk,coat,s*.231,h+.05,-.348+j*.14,.188,.242,.162);
+ }
+ const collar=fluffy?0x35adff:collie?0x70d333:shiba?0x108f7e:d.armed?0x1eacb8:0xec3946;
+ if(saint){
+  // A rescue barrel and two brass bands hang from the collar.
+  pipe(trunk,0x803e24,[-.25,.514,.604],[.25,.514,.604],.133);
+  for(const x of [-.165,.165])pipe(trunk,gold,[x-.022,.514,.604],[x+.022,.514,.604],.142);
+ }
  cyl(trunk,collar,0,h+.195,d.armed?0:.319,.362,.109);
  ball(trunk,gold,0,h+.11,d.armed ? .395:.662,.078,.093,.04);
  if(d.armed){
@@ -135,7 +164,16 @@ export function dogModel(i){
   legs.push(bake(leg,'dogleg'+i));
  }
  const tail=group(body,0,h,d.armed?-.18:-.443);
- pipe(tail,coat,[0,0,0],[0,.24,-.254],.095);ball(tail,mark,0,.25,-.26,.096,.107,.099);bake(tail,'tail'+i);
+ if(shiba||fluffy){
+  for(let j=0;j<9;j++){
+   const a=j*.52,r=fluffy?.158:.107;
+   ball(tail,j<6?coat:mark,.053*Math.sin(a),.23*(1-Math.cos(a)),-.1-.2*Math.sin(a),r,r,r);
+  }
+ }else{
+  pipe(tail,coat,[0,0,0],[0,.24,-.254],.095);ball(tail,mark,0,.25,-.26,.096,.107,.099);
+  if(collie)ball(tail,mark,0,.324,-.33,.085,.145,.126).rotation.x=-.8;
+ }
+ bake(tail,'tail'+i);
  g.userData.tick=(t,go,bang=0)=>{
   body.position.y=Math.sin(t*(go?15:3))*(go ? .046:.017);
   const bite=d.armed?0:bang;
