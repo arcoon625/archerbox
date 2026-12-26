@@ -18,3 +18,16 @@ assert.equal(requests.some(r=>r.owner===owner&&r.path==='/api/charts/progress'&&
 assert.equal(JSON.parse(saved.get('archerbox-chart-outbox-v1:archer0001')).length,1);
 tracker.stop();
 console.log('Chart client passed: achievement validation, online sync, offline retry, maximum progress outbox, reload persistence and account isolation.');
+
+// The game can report each hit locally without a remote score write per hit.
+const batched=createTracker({fetcher,storage,batchMs:12000,setTimer:fn=>{timers.push(fn);return timers.length},clearTimer:()=>{}});
+await batched.play('dogs-v-skeletons');
+await batched.flush();
+const beforeBurst=requests.length;
+for(let i=1;i<=30;i++)await batched.record({game:'dogs-v-skeletons',event:'elimination',run:'waveOne',progress:i});
+assert.equal(requests.length,beforeBurst);
+assert.equal(JSON.parse(saved.get('archerbox-chart-outbox-v1:'+owner))[0].progress,30);
+await batched.flush();
+assert.equal(requests.length,beforeBurst+1);
+assert.equal(requests.at(-1).body.progress,30);
+batched.stop();

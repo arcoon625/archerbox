@@ -30,13 +30,16 @@ async function ensureProfile(db,id,body){
  fail('Could not make a new code. Please try again.',503);
 }
 async function areFriends(db,a,b){return db.prepare('SELECT a FROM social_friends WHERE a=? AND b=?').bind(...pair(a,b)).first();}
-async function socialState(db,id){
- const t=now(),profile=await getProfile(db,id);
+async function invitations(db,id,t){
+ return (await db.prepare("SELECT i.id,i.track,i.game,i.variant,i.expires,p.name,p.color FROM social_invites i JOIN social_profiles p ON p.id=i.sender WHERE i.recipient=? AND i.status='pending' AND i.expires>? ORDER BY i.created DESC").bind(id,t).all()).results;
+}
+async function socialState(db,id,knownProfile){
+ const t=now(),profile=knownProfile||await getProfile(db,id);
  const friends=(await db.prepare(`SELECT p.id,p.name,p.color,p.preferences,p.seen,
   (SELECT COUNT(*) FROM social_chat_messages m WHERE m.a=f.a AND m.b=f.b AND m.sender=p.id AND m.read_at IS NULL) AS unread
   FROM social_friends f JOIN social_profiles p ON p.id=CASE WHEN f.a=? THEN f.b ELSE f.a END
   WHERE f.a=? OR f.b=? ORDER BY p.name`).bind(id,id,id).all()).results;
- const incoming=(await db.prepare("SELECT i.id,i.track,i.game,i.variant,i.expires,p.name,p.color FROM social_invites i JOIN social_profiles p ON p.id=i.sender WHERE i.recipient=? AND i.status='pending' AND i.expires>? ORDER BY i.created DESC").bind(id,t).all()).results;
+ const incoming=await invitations(db,id,t);
  const outgoing=(await db.prepare(`SELECT i.id,i.status,i.expires,i.track,i.game,i.party_id AS party,p.name,
   EXISTS (SELECT 1 FROM social_rooms WHERE id=i.party_id) AS opened
   FROM social_invites i JOIN social_profiles p ON p.id=i.recipient WHERE i.sender=? AND i.created>? ORDER BY i.created DESC LIMIT 10`).bind(id,t-300000).all()).results;
@@ -91,7 +94,12 @@ export async function handleSocial(request,db){
    if(!row)fail('You can only view avatars of your friends.',403);
    return json({look:row.avatar_look?validateLook(JSON.parse(row.avatar_look)):null});
   }
-  if(path[0]==='state'&&method==='GET'){await db.prepare('UPDATE social_profiles SET seen=? WHERE id=?').bind(now(),id).run();return json(await socialState(db,id));}
+  if(path[0]==='state'&&method==='GET'){
+   const t=now();
+   if(t-me.seen>=7000)await db.prepare('UPDATE social_profiles SET seen=? WHERE id=?').bind(t,id).run();
+   if(url.searchParams.get('invites')==='1')return json({incoming:await invitations(db,id,t)});
+   return json(await socialState(db,id,me));
+  }
   if(method==='POST'&&['friend-request','friend-response','friend-cancel'].includes(path[0])){
    const message=path[0]==='friend-request'?await requestFriend(db,id,body.playerId):path[0]==='friend-response'?await answerFriendRequest(db,id,body.request,body.accept):await cancelFriendRequest(db,id,body.request);
    return json({message,...await socialState(db,id)});

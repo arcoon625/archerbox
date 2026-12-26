@@ -11,14 +11,16 @@ const previousProgress='COALESCE((SELECT progress FROM chart_progress WHERE user
 const boardCTE=`WITH totals AS (SELECT s.user_id,SUM(s.points) AS score,MAX(s.created) AS reached FROM chart_scores s WHERE s.game=? AND s.created>=? GROUP BY s.user_id), ranked AS (SELECT user_id,score,ROW_NUMBER() OVER (ORDER BY score DESC,reached ASC,user_id ASC) AS rank FROM totals WHERE score>0)`;
 async function leaderboard(db,game,period,id,t){
  const start=periodStart(period,t),args=[game,start];
- const rows=(await db.prepare(`${boardCTE} SELECT r.rank,r.score,p.name,p.color,p.public_id,r.user_id,r.user_id=? AS you FROM ranked r JOIN social_profiles p ON p.id=r.user_id ORDER BY r.rank LIMIT 50`).bind(...args,id||'').all()).results;
- const total=await db.prepare(`${boardCTE} SELECT COUNT(*) AS count FROM ranked`).bind(...args).first();
- const own=id?await db.prepare(`${boardCTE} SELECT r.rank,r.score,p.name,p.color,p.public_id,r.user_id,1 AS you FROM ranked r JOIN social_profiles p ON p.id=r.user_id WHERE r.user_id=?`).bind(...args,id).first():null;
+ // Rank once, including the requesting player even below the first 50.
+ const ranked=(await db.prepare(`${boardCTE}, counted AS (SELECT *,COUNT(*) OVER () AS total FROM ranked)
+  SELECT r.rank,r.total,r.score,p.name,p.color,p.public_id,r.user_id,r.user_id=? AS you FROM counted r
+  JOIN social_profiles p ON p.id=r.user_id WHERE r.rank<=50 OR r.user_id=? ORDER BY r.rank`).bind(...args,id||'',id||'').all()).results;
+ const rows=ranked.filter(r=>r.rank<=50),own=ranked.find(r=>r.you);
  const friends=id?(await db.prepare('SELECT a,b FROM social_friends WHERE a=? OR b=?').bind(id,id).all()).results:[];
  const requests=id?(await db.prepare("SELECT id,sender,recipient FROM social_friend_requests WHERE (sender=? OR recipient=?) AND status='pending'").bind(id,id).all()).results:[];
  const relationship=r=>{if(r.you)return {friendship:'self'};if(friends.some(f=>f.a===r.user_id||f.b===r.user_id))return {friendship:'friends'};const request=requests.find(q=>q.sender===r.user_id||q.recipient===r.user_id);return request?{friendship:request.sender===id?'outgoing':'incoming',friendRequestId:request.id}:{friendship:'none'}};
  const clean=r=>r?{rank:r.rank,score:r.score,name:r.name,color:/^#[a-f0-9]{6}$/i.test(r.color)?r.color:'#c0f16b',you:!!r.you,playerId:r.public_id||null,...relationship(r)}:null;
- return {game,period,metric:metricFor(game).label,start,asOf:t,totalPlayers:total.count,signedIn:!!id,entries:rows.map(clean),yourEntry:clean(own)};
+ return {game,period,metric:metricFor(game).label,start,asOf:t,totalPlayers:ranked[0]?.total||0,signedIn:!!id,entries:rows.map(clean),yourEntry:clean(own)};
 }
 async function trending(db,t){
  const end=Math.floor(t/DAY)*DAY,start=end-6*DAY,previous=start-7*DAY;
@@ -89,7 +91,7 @@ async function progress(db,id,body,t,getRoomScore){
  const inserted=db.prepare(`INSERT INTO chart_scores (id,user_id,game,session_id,event,run,progress,amount,points,created,xp_multiplier)
  SELECT ?,?,?,?,?,?,?,delta,delta*?,?,? FROM (SELECT ?-${previousProgress} AS delta)
  WHERE delta>0 AND delta+COALESCE((SELECT SUM(amount) FROM chart_scores WHERE session_id=?),0)<=?
- AND delta+COALESCE((SELECT SUM(amount) FROM chart_scores WHERE user_id=? AND game=? AND created>=?),0)<=?`).bind(eventId,id,game,session,event,run,incoming,rule.weight,t,xpMultiplier,incoming,...keys,session,allowance,id,game,t-3600000,hourly);
+ AND delta+COALESCE((SELECT SUM(amount) FROM chart_scores INDEXED BY chart_scores_game_time_user WHERE user_id=? AND game=? AND created>=?),0)<=?`).bind(eventId,id,game,session,event,run,incoming,rule.weight,t,xpMultiplier,incoming,...keys,session,allowance,id,game,t-3600000,hourly);
  // D1 batch is a transaction. Re-read cumulative progress inside INSERT so concurrent retries cannot double-count.
  const advance=db.prepare(`INSERT INTO chart_progress (user_id,game,run,event,progress) SELECT ?,?,?,?,? WHERE EXISTS (SELECT 1 FROM chart_scores WHERE id=?) ON CONFLICT(user_id,game,run,event) DO UPDATE SET progress=MAX(chart_progress.progress,excluded.progress)`).bind(...keys,incoming,eventId);
  await db.batch([inserted,advance]);
@@ -99,7 +101,7 @@ async function progress(db,id,body,t,getRoomScore){
  if(incoming<=(latest?.progress||0))return {ok:true,added:0};
  fail('Your results are catching up. They will retry shortly.',429);
 }
-export async function handleCharts(request,db,{now=()=>Date.now(),getRoomScore}={}){
+export async function handleCharts(request,db,{now=()=>Date.now(),getRoomScore,xpCache}={}){
  try{
   if(!db)fail('Charts are starting up. Try again shortly.',503);
   const url=new URL(request.url),path=url.pathname.replace(/^\/api\/charts\/?/,''),method=request.method,id=request.headers.get('oai-authenticated-user-id'),t=now();
@@ -108,7 +110,7 @@ export async function handleCharts(request,db,{now=()=>Date.now(),getRoomScore}=
    if(path==='player'){
     if(!id)fail('Open your player profile to see your level.',401);
     if(!await db.prepare('SELECT id FROM social_profiles WHERE id=?').bind(id).first())fail('Set up your arcade profile first.',428);
-    return json(await playerLevels(db,id,t));
+    return json(await playerLevels(db,id,t,xpCache));
    }
    if(path==='trending')return json(await trending(db,t));
    if(path==='leaderboard'){

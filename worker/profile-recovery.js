@@ -48,6 +48,12 @@ export class RecentPlayer {
     }
     const update=request.method==='PUT'?await request.json():null;
     const last=await this.storage.get('last');
+    if(new URL(request.url).pathname==='/xp'){
+      if(!last||last.revoked||last.until<=now)return Response.json(null);
+      if(request.method==='GET')return Response.json(last.xp||null);
+      if(update)await this.storage.put('last',{...last,xp:update});
+      return new Response(null,{status:204});
+    }
     if(request.method==='GET'){
       return Response.json(last?.until>now&&!last.revoked?last.profile:null);
     }
@@ -56,7 +62,7 @@ export class RecentPlayer {
     const until=Math.min(expires,checked+TTL);
     if(!profile?.code||!(until>now)||last?.revoked||last?.checked>=checked)return new Response(null,{status:204});
     if(last&&last.until>now+TTL-60000&&JSON.stringify(last.profile)===JSON.stringify(profile))return new Response(null,{status:204});
-    await this.storage.put('last',{profile,until,checked});
+    await this.storage.put('last',{profile,until,checked,xp:last?.xp});
     await this.storage.setAlarm(until);
     return new Response(null,{status:204});
   }
@@ -67,9 +73,16 @@ export class RecentPlayer {
   }
 }
 
-async function contact(binding,key,method,body){
+export function levelCache(binding,key){
+  if(!binding||!key)return undefined;
+  return {
+    read:()=>contact(binding,key,'GET',undefined,'xp'),
+    write:data=>contact(binding,key,'PUT',data,'xp')
+  };
+}
+async function contact(binding,key,method,body,path=''){
   const object=binding.get(binding.idFromName(key));
-  const result=await object.fetch(new Request(internal,{method,body:body&&JSON.stringify(body)}));
+  const result=await object.fetch(new Request(internal+path,{method,body:body&&JSON.stringify(body)}));
   if(!result.ok)throw Error('Profile backup unavailable');
   if(method==='GET')return result.json();
 }

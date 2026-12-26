@@ -1,5 +1,5 @@
 import {quickRoute,quickPlay} from './quick-play.js';
-import {pagePlayer,forgetPagePlayer,reliableRead} from './profile-recovery.js';
+import {levelCache,pagePlayer,forgetPagePlayer,reliableRead} from './profile-recovery.js';
 export {RecentPlayer} from './profile-recovery.js';
 import {metrics} from '../server/metrics.js';
 import {resetPlayer,resetConfirmation} from './reset-player.js';
@@ -191,7 +191,8 @@ export default {
         if(!result.ok)throw Object.assign(new Error('That match does not belong to you.'),{status:result.status});
         return result.json();
       }:undefined;
-      const result = await handler(new Request(request, {headers}), env.DB,{getRoomScore});
+      const xpCache=url.pathname==='/api/charts/player'?levelCache(env.RECENT_PLAYERS,await sessionKey(request)):undefined;
+      const result = await handler(new Request(request, {headers}), env.DB,{getRoomScore,xpCache});
       const response = new Response(result.body, result);
       response.headers.set('Cache-Control','private, no-store');
       response.headers.set('X-Content-Type-Options','nosniff');

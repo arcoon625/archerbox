@@ -1,4 +1,4 @@
-import {friendAction} from '../friends.js?v=megafriends1';
+import {friendAction} from '../friends.js?v=budget1';
 import {PERIODS,metricFor} from './rules.js?v=mega1';
 import {flushStats} from './client.js?v=wildlife1';
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -43,5 +43,5 @@ export function initCharts({root,games,onPlay,onNavigate}){
  document.addEventListener('archerbox:social-updated',()=>{if(opened&&kind==='leaderboards'&&!friendBusy)void refresh({quiet:true})});
  root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-board-friend')||b.hasAttribute('data-board-accept')){void changeFriend(b);return;}if(b.dataset.chartPlay)onPlay(b.dataset.chartPlay);else if(b.dataset.chartBoard)onNavigate(link(b.dataset.chartBoard));else if(b.dataset.chartNav)onNavigate(b.dataset.chartNav==='trending'?'#charts':link(game));else if(b.dataset.chartPeriod)onNavigate(link(game,b.dataset.chartPeriod));else if(b.hasAttribute('data-chart-refresh')){void flushStats();void refresh()}});
  root.addEventListener('change',e=>{if(e.target.id==='leaderboardGame')onNavigate(link(e.target.value))});
- return {open(next,options={}){kind=next==='leaderboards'?'leaderboards':'trending';if(find(options.game))game=options.game;if(PERIODS.some(p=>p.id===options.period))period=options.period;opened=true;root.hidden=false;shell();void flushStats();void refresh();clearInterval(timer);timer=setInterval(()=>{if(document.visibilityState==='visible')void refresh({quiet:true})},kind==='trending'?15000:60000)},close(){opened=false;root.hidden=true;controller?.abort();++generation;clearInterval(timer)}};
+ return {open(next,options={}){kind=next==='leaderboards'?'leaderboards':'trending';if(find(options.game))game=options.game;if(PERIODS.some(p=>p.id===options.period))period=options.period;opened=true;root.hidden=false;shell();void flushStats();void refresh();clearInterval(timer);if(kind==='trending')timer=setInterval(()=>{if(document.visibilityState==='visible')void refresh({quiet:true})},60000)},close(){opened=false;root.hidden=true;controller?.abort();++generation;clearInterval(timer)}};
 }

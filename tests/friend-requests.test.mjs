@@ -219,6 +219,8 @@ test('friends can accept a forest invite and ready up in the same camp',async()=
   assert.equal((await f.social(a,'invite',{friend:b.id,game:'bearwatch',track:0,variant:'coop'})).status,200);
   const [invite]=(await f.state(b)).incoming;
   assert.equal(invite.game,'bearwatch');
+  const inbox=await f.social(b,'state?invites=1');
+  assert.deepEqual(inbox.data,{incoming:[invite]});
   assert.equal((await f.social(c,'respond',{invite:invite.id,accept:true})).status,404);
   const accepted=await f.social(b,'respond',{invite:invite.id,accept:true});
   assert.equal(accepted.data.roomId,invite.id);

@@ -150,3 +150,30 @@ test('June 25 doubles only the new XP recorded within the Pacific event day',asy
     assert.deepEqual(sqlite.prepare('SELECT xp_multiplier FROM chart_scores ORDER BY created').all().map(r=>r.xp_multiplier),[1,2,2,1]);
   } finally {sqlite.close();}
 });
+
+test('XP cache reads only appended scores, counts double XP and recovers after score removal',async()=>{
+ const {playerLevels}=await import('../server/player-levels.js');
+ const {db,sqlite}=fantasyDatabase();
+ const now=Date.now(),queries=[],prepare=db.prepare;
+ db.prepare=sql=>{queries.push(sql);return prepare(sql)};
+ const insert=sqlite.prepare(`INSERT INTO chart_scores (id,user_id,game,session_id,event,run,progress,amount,points,created,xp_multiplier)
+  VALUES (?,?,'neon-clash','session','elimination','run',1,1,1,?,?)`);
+ let record;
+ const cache={read:async()=>structuredClone(record),write:async r=>{record=structuredClone(r)}};
+ for(let i=0;i<1000;i++)insert.run('achievement'+i,'a',now,1);
+ const read=async()=> (await playerLevels(db,'a',now,cache)).totalXP;
+ assert.equal(await read(),10000);
+ queries.length=0;
+ assert.equal(await read(),10000);
+ assert.equal(queries.length,1);
+ assert.match(queries[0],/ORDER BY rowid DESC LIMIT 1/);
+ insert.run('elsewhere','b',now,1);insert.run('bonus','a',now,2);
+ assert.equal(await read(),10020);
+ assert.match(queries.at(-1),/NOT INDEXED WHERE rowid>\?/);
+ assert.equal((await playerLevels(db,'b',now,cache)).totalXP,10);
+ assert.equal(await read(),10020);
+ sqlite.exec("DELETE FROM chart_scores WHERE id='bonus'");
+ insert.run('replacement','b',now,1);
+ assert.equal(await read(),10000);
+ sqlite.close();
+});

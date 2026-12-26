@@ -1,3 +1,4 @@
+import {createTracker} from './charts/client.js?v=budget1';
 import {initSettings} from './settings/ui.js?v=1';
 import {initGameProfile} from './avatar/game-profile.js?v=playavatar1';
 import {initGameEmotes} from './avatar/game-emote-ui.js?v=settings1';
@@ -5,12 +6,12 @@ import {initEvents} from './events/app.js?v=emotes1';
 import {createGamePresence} from './charts/presence.js?v=holidays1';
 import {initRestart} from './reset/ui.js?v=restart1';
 import {requirePlayer,initialPlayer} from './onboarding/session.js?v=reconnect1';
-import {initPlayerLevels} from './progression/ui.js?v=mega1';
-import {initCharts} from './charts/app.js?v=megafriends1';
+import {initPlayerLevels} from './progression/ui.js?v=budget1';
+import {initCharts} from './charts/app.js?v=budget1';
 import {createReloadNotice} from './game-errors.js?v=recovery1';
 import {coinButton,initCoinUI} from './economy/ui.js?v=mega1';
 import {openFantasy,closeFantasy} from './fantasy/app.js?v=football27';
-import {initFriends,socialApi,syncFriendAvatar} from './friends.js?v=megafriends1';
+import {initFriends,socialApi,syncFriendAvatar} from './friends.js?v=budget1';
 import {GAMES,CATEGORIES,findGames} from './catalog.js?v=megafriends1';
 import {deliverGift} from './economy/gift.js?v=4';
 const acceptedPlayer=initialPlayer()??await requirePlayer();
@@ -22,6 +23,13 @@ const validIds=new Set(GAMES.map(g=>g.id));let favorites=[],recent=[],profile={n
 try{const saved=JSON.parse(localStorage.getItem(KEY)||'{}');favorites=[...new Set((Array.isArray(saved.favorites)?saved.favorites:[]).filter(id=>validIds.has(id)))];recent=[...new Set((Array.isArray(saved.recent)?saved.recent:[]).filter(id=>validIds.has(id)))].slice(0,5);if(typeof saved.profile?.name==='string'&&saved.profile.name.trim())profile.name=saved.profile.name.trim().slice(0,16);if(COLORS.includes(saved.profile?.color))profile.color=saved.profile.color}catch{}
 profile={name:acceptedPlayer.name,color:COLORS.includes(acceptedPlayer.color)?acceptedPlayer.color:COLORS[0]};profileColor=profile.color;
 const playerLevels=initPlayerLevels({games:GAMES,onProfile:()=>{$('profileButton').click();$('profileTab').click()}});
+// The lobby outlives its game frame. Finish pending score writes even
+// when a player returns to the arcade immediately after scoring.
+let gameScores;
+window.archerboxScoreTracker=(source,key)=>{
+ if(source!==frame?.contentWindow||key!==acceptedPlayer.code)return null;
+ return gameScores??=createTracker({batchMs:12000,onSynced:()=>playerLevels.refresh()});
+};
 const events=initEvents($('eventsPage')),presence=createGamePresence();
 const gameEmotes=initGameEmotes({button:$('gameEmotesButton'),menu:$('gameEmoteMenu'),stack:$('gameEmoteStack'),frame:()=>frame,profile:()=>profile});
 const charts=initCharts({root:$('chartsPage'),games:GAMES,onPlay:launch,onNavigate:hash=>showCharts(hash)});
@@ -58,7 +66,7 @@ const gameProfile=initGameProfile({button:$('playerAvatarButton'),dialog:$('game
  }});
 $('gameAvatarDialog').addEventListener('close',()=>frame?.focus());
 function closeDialogs(){for(const id of ['settingsDialog','gameSearchDialog','details','controlsDialog','friendAvatarDialog','friendChatDialog','removeFriendDialog','profileDialog','coinGuide'])if($(id)?.open)$(id).close()}
-function removeGame({keepRoom=false}={}){settings.game(null);gameProfile.close();gameEmotes.reset();presence.set(null);gameFaulted=false;reloadNotice.reset();clearTimeout(loadingTimer);try{frame?.contentDocument?.exitPointerLock?.()}catch{}if(document.pointerLockElement)document.exitPointerLock?.();if(frame){if(!keepRoom&&frame.dataset.room&&activeGame!=='fruit-seas'){socialApi('room/'+frame.dataset.room,{action:'leave'}).catch(()=>{});}if(!keepRoom&&frame.dataset.room)document.dispatchEvent(new CustomEvent('archerbox:race-left',{detail:{roomId:frame.dataset.room}}));frame.onload=null;frame.remove();frame=null}$('frameMount').replaceChildren();$('loadError').hidden=true;activeGame=null;}
+function removeGame({keepRoom=false}={}){settings.game(null);gameProfile.close();gameEmotes.reset();presence.set(null);gameFaulted=false;reloadNotice.reset();clearTimeout(loadingTimer);try{frame?.contentDocument?.exitPointerLock?.()}catch{}if(document.pointerLockElement)document.exitPointerLock?.();if(frame){if(gameScores){void gameScores.flush();gameScores=null}if(!keepRoom&&frame.dataset.room&&activeGame!=='fruit-seas'){socialApi('room/'+frame.dataset.room,{action:'leave'}).catch(()=>{});}if(!keepRoom&&frame.dataset.room)document.dispatchEvent(new CustomEvent('archerbox:race-left',{detail:{roomId:frame.dataset.room}}));frame.onload=null;frame.remove();frame=null}$('frameMount').replaceChildren();$('loadError').hidden=true;activeGame=null;}
 function launch(id,{recordHistory=true,roomId=null}={}){events.close();charts.close();closeFantasy();
  const g=GAMES.find(g=>g.id===id);if(!g)return false;avatarEditor?.closeEditor();if(activeGame===id&&frame&&frame.dataset.room===(roomId||'')){frame.focus();return true}closeDialogs();removeGame();activeGame=id;settings.game(id);recent=[id,...recent.filter(r=>r!==id)].slice(0,5);save();$('lobby').hidden=true;$('player').hidden=false;document.body.classList.add('playing');$('playingName').textContent=g.name;$('playingCategory').textContent=g.category+' · '+(g.format||'3D');$('loadingName').textContent='Launching '+g.name+'…';$('loading').hidden=false;
  frame=document.createElement('iframe');frame.id='gameFrame';frame.title=g.name+' game';frame.allow='fullscreen; autoplay';frame.allowFullscreen=true;frame.dataset.room=roomId||'';frame.src='games/'+g.id+'/index.html'+(g.id==='riverbank-fishing'?(roomId?'?v=fishtrade1&room='+encodeURIComponent(roomId):'?v=fishtrade1'):roomId?'?room='+encodeURIComponent(roomId)+(g.id==='touchdown-rush'?'&v=runguide1':g.id==='bearwatch'?'&v=forestcoop1':g.id==='fruit-seas'?'&v=fruitcrew1':g.id==='breakaway-tag'?'&v=tagretry1':''):g.id==='touchdown-rush'?'?v=runguide1':g.id==='bearwatch'?'?v=forestcoop1':g.id==='fruit-seas'?'?v=fruitcrew1':g.id==='school-trouble'?'?v=schoolteam1':g.id==='obstacle-rush'?'?v=rush2':g.id==='jurassic-island'?'?v=rush1':g.id==='tennis-rally'?'?v=stadium1':g.id==='breakaway-tag'?'?v=tagretry1':'');frame.onload=()=>{if(!gameFaulted&&frame?.contentDocument?.readyState==='complete')presence.set(id);clearTimeout(loadingTimer);$('loading').hidden=true;frame?.focus();try{frame?.contentWindow.focus()}catch{}};$('frameMount').append(frame);gameProfile.refresh();

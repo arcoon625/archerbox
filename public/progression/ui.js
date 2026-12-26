@@ -39,14 +39,14 @@ export function initPlayerLevels({games,onProfile}) {
     const status=document.querySelector('[data-level-status]');status.textContent=error.message+' Your saved XP is safe. Use Refresh XP to try again.';status.hidden=false;
     if(!client.getState())setText('[data-level-total]','Connect to see your XP');
   }});
-  const schedule=()=>{clearTimeout(pendingRefresh);pendingRefresh=setTimeout(()=>void client.refresh({celebrate:true}),200)};
+  const schedule=()=>{clearTimeout(pendingRefresh);pendingRefresh=setTimeout(()=>void client.refresh({celebrate:true}),1200)};
   document.querySelector('[data-level-profile]').onclick=onProfile;
   document.querySelector('[data-level-refresh]').onclick=()=>void client.refresh({celebrate:true});
   document.addEventListener('archerbox:profile-open',()=>void client.refresh({celebrate:true}));
   window.addEventListener('archerbox:xp-sync',schedule);
   window.addEventListener('online',()=>void client.refresh({celebrate:true}));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)void client.refresh({celebrate:true})});
-  // Other open game tabs can save XP too; polling is paused while this tab is hidden.
-  setInterval(()=>{if(!document.hidden)void client.refresh({celebrate:true})},30000);
+  // Scores are synchronized by game frames. Hidden tabs refresh on return.
+  // Idle lobbies no longer re-read the lifetime score history every 30 seconds.
   return {connect:code=>client.connect(code),refresh:schedule};
 }

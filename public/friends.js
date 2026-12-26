@@ -247,5 +247,21 @@ export function initFriends(options){
  document.addEventListener('archerbox:profile-save',()=>{needsProfileSave=true;connect()});
  window.addEventListener('storage',event=>{if(event.key===STORAGE_KEY)lastSharedLook=null;});
  document.addEventListener('archerbox:race-left',e=>{if(e.detail?.roomId)ignoredRooms.add(e.detail.roomId);currentRoom=null;});
- setInterval(()=>{if(!document.hidden)connect()},4000);connect();
+ // While playing, check just the inbox. Full refreshes are still needed
+ // in Friends, while organizing a party, and periodically for new requests.
+ let lastFull=Date.now();
+ setInterval(async()=>{
+  if(document.hidden||busy||polling)return;
+  if(!state||needsProfileSave||$('profileDialog').open||$('friendChatDialog').open||
+    state.groupWaiting||state.outgoing.some(i=>i.status==='pending'||(i.status==='accepted'&&i.party&&!i.opened))||
+    Date.now()-lastFull>=60000){
+   lastFull=Date.now();return connect();
+  }
+  polling=true;
+  const before=stateRevision;
+  try{
+   const {incoming}=await socialApi('state?invites=1');
+   if(!busy&&before===stateRevision&&JSON.stringify(incoming)!==JSON.stringify(state.incoming))applyState({...state,incoming});
+  }catch{lastFull=0}finally{polling=false}
+ },4000);connect();
 }
