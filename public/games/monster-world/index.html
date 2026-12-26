@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Monster World</title><link rel="stylesheet" href="../touch-joystick.css"><link rel="stylesheet" href="./style.css?v=team1">
+<title>Monster World</title><link rel="stylesheet" href="../touch-joystick.css"><link rel="stylesheet" href="./style.css?v=hunt2">
 </head><body>
 <canvas id="world" tabindex="0" aria-label="A school bus at the edge of a glowing portal"></canvas>
 <div id="shade"></div><div id="pain"></div>
@@ -12,16 +12,16 @@
   <button class="primary" id="escape">Escape the bus <b>→</b></button>
   <button id="restart" hidden>Start over</button>
   <div id="coopRow"><button id="invite">＋ Invite friends</button><span id="teamInfo">2–4 players</span></div>
-  <div id="how">WASD to move &nbsp; • &nbsp; Drag to look &nbsp; • &nbsp; Hold Space to attack</div>
+  <div id="how">M for map &nbsp; • &nbsp; WASD to move &nbsp; • &nbsp; Drag to look &nbsp; • &nbsp; Hold Space to attack</div>
  </div>
 </section>
 <main id="hud" hidden>
  <div id="mission"><span id="chapter"></span><strong id="goal"></strong></div>
  <button id="friends">＋ Invite friends</button>
- <div id="tracker"><canvas id="radar" width="300" height="300"></canvas><div id="count"></div></div>
+ <div id="tracker"><canvas id="radar" width="600" height="600" title="Expand map (M)"></canvas><div id="count"></div><div id="mapKey" hidden>Gold • Mutants　 Red • Zombies　 Cyan • Allies<br>Tap map or M to close</div></div>
  <div id="target"></div><div id="reticle"></div>
  <div id="enemy" hidden><span id="ename"></span><div class="bar"><i id="ehp"></i></div></div>
- <div id="notice"></div>
+ <div id="condition"></div><div id="notice"></div>
  <div id="vitals">
   <div><b>✚</b><div class="bar"><i id="hp"></i></div><span id="life">100</span></div>
   <div><b>ϟ</b><div class="bar"><i id="energy"></i></div><span id="stamina">100</span></div>
@@ -35,5 +35,5 @@
 <div id="connection" hidden role="status"></div>
 <dialog id="panel"><div class="eyebrow"><i></i><span id="label"></span></div><h2 id="title"></h2><p id="message"></p>
  <div id="stats"></div><div id="actions"></div></dialog>
-<script type="module" src="../../bridge.js"></script><script type="module" src="./game.js?v=team1"></script>
+<script type="module" src="../../bridge.js"></script><script type="module" src="./game.js?v=hunt2"></script>
 </body></html>

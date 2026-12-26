@@ -2,6 +2,7 @@ import {createMatchTransport} from '../../multiplayer/transport.js?v=gameemotes1
 import {avatarSlot} from '../../avatar/world-avatar.js?v=playavatar1';
 import {DEFAULT_LOOK} from '../../avatar/catalog.js';
 import {group,weapon,shadow,T} from './art.js';
+import {elevation} from './districts.js';
 import {wrap,blade,dist} from './rules.js';
 
 function nameTag(parent,name){
@@ -23,6 +24,7 @@ function teammate(scene,player){
   root.visible=true;
   const f=snap?1:1-Math.exp(-dt*21);
   root.position.x+=(h.p.x-root.position.x)*f;root.position.z+=(h.p.z-root.position.z)*f;
+  root.position.y=elevation(root.position.z);
   body.rotation.y+=wrap(Math.PI-h.p.yaw-body.rotation.y)*f;
   slot.animate(t,h.walking);
   sword.visible=h.armed;

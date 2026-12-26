@@ -61,7 +61,7 @@ test('a shared kill unlocks independent upgrades and counts just once on the lea
  send(1,{},'upgrade','speed');
  assert.deepEqual(heroes[1].stats,{damage:0,reach:0,speed:1});
 });
-test('a teammate respawns without resetting the hunt and both win against one boss',()=>{
+test('a teammate respawns without resetting the hunt and both see the same two bosses',()=>{
  const {room,heroes,send,advance,view}=team();
  const [a,b]=heroes,m=room.match;
  a.armed=b.armed=true;
@@ -81,8 +81,13 @@ test('a teammate respawns without resetting the hunt and both win against one bo
  assert.equal(room.status,'playing');
  Object.assign(m.foes[0],{hp:1,x:0,z:-30});
  advance(500);send(1,{attack:true,yaw:0});advance(100);
+ assert.equal(room.status,'playing');
+ assert.equal(view(1).match.foes[0].kind,'eater');
+ assert.equal(view(0).match.foes[0].hp,3000);
+ Object.assign(m.foes[0],{hp:1,x:0,z:-30});
+ advance(500);send(1,{attack:true,yaw:0});advance(100);
  assert.equal(view(0).status,'finished');assert.equal(view(1).status,'finished');
- assert.equal(b.credit,2);
+ assert.equal(b.credit,3);
 });
 test('an Archerbox friend invitation opens the same private room for both users',async t=>{
  const {db,sqlite}=fantasyDatabase();t.after(()=>sqlite.close());

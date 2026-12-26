@@ -1,5 +1,7 @@
+import {district,elevation} from './districts.js';
+import {hazardDisplay} from './frontier.js';
 import {T,group,buildTown,bus,monster,portal,weapon,glow} from './art.js';
-import {dist,wrap,angle,clamp,blade,points,start,nearForge,upgrade,checkpoint,tick,safe,door,forge,rift,blocks,total,target,clear,spawn} from './rules.js';
+import {dist,wrap,angle,clamp,blade,points,start,nearForge,upgrade,checkpoint,tick,safe,door,forge,rift,blocks,total,target,clear,spawn,cap,bossKind} from './rules.js';
 import {createCoinRun} from '../../economy/wallet.js';
 import {readJoystick} from '../touch-joystick.js';
 const $=id=>document.getElementById(id),canvas=$('world'),panel=$('panel'),radar=$('radar').getContext('2d');
@@ -9,19 +11,23 @@ const key='archerbox-monster-world-v1',coinRun=createCoinRun('monster-world',{ne
 let saved=null;
 if(!roomId)try{saved=JSON.parse(localStorage.getItem(key))}catch{}
 let g=start(),started=false,paused=false,clock=0,last=performance.now(),pitch=0,toast=0,mode='',tracking=false,lift=0,audio=null;
-const scene=new T.Scene(),camera=new T.PerspectiveCamera(68,1,.035,200);
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(68,1,.035,530);
 const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 const handScene=new T.Scene(),handCamera=new T.PerspectiveCamera(66,1,.02,5);
 handScene.add(new T.HemisphereLight(0xffffff,0x707284,2.5));
 const hand=weapon(handScene);
 renderer.autoClear=false;
 buildTown(scene);bus(scene);
-const openPortal=portal(scene);
+const openPortal=portal(scene),hazards=hazardDisplay(scene);
 const floatBlade=weapon(scene,true);
 floatBlade.root.position.set(0,1.9,-45);floatBlade.root.scale.set(1.55,1.55,1.55);
 const actorLayer=group(scene),models=new Map(),vfx=[];
 function roster(){
- for(const a of g.foes)if(!models.has(a.id))models.set(a.id,monster(actorLayer,a));
+ for(const a of g.foes){
+  if(models.get(a.id)?.actor===a)continue;
+  models.get(a.id)?.root.removeFromParent();
+  models.set(a.id,{...monster(actorLayer,a),actor:a});
+ }
  for(const [id,m] of models)m.root.visible=g.foes.some(a=>a.id===id);
 }
 function setup(old){
@@ -29,7 +35,7 @@ function setup(old){
  g=start(old);pitch=lift=0;tracking=false;
  for(const a of g.foes){
   const existing=previous.foes.find(e=>e.id===a.id);
-  if(existing){Object.assign(existing,a);g.foes[g.foes.indexOf(a)]=existing}
+  if(existing){for(const k of Object.keys(existing))delete existing[k];Object.assign(existing,a);g.foes[g.foes.indexOf(a)]=existing}
  }
  roster();coinRun.begin();
 }
@@ -92,7 +98,7 @@ $('escape').onclick=()=>go(saved?.armed?saved:null);
 if(saved?.armed){
  $('escape').innerHTML='Continue at home <b>→</b>';$('restart').hidden=false;
  $('restart').onclick=confirmRestart;
- document.querySelector('#cover p').textContent=blade(start(saved)).name+'  •  '+(saved.kills?.length||0)+' of '+total+' monsters down. Your house is safe.';
+ document.querySelector('#cover p').textContent=blade(start(saved)).name+'  •  '+(saved.kills?.length>total?'World Eater unleashed':(saved.kills?.length||0)+' of '+total+' monsters down. Your house is safe.');
 }
 function pause(){
  if(started&&!paused&&roomId){teamMenu();return}
@@ -114,8 +120,8 @@ function upgradeMenu(){
    if(roomId){net.event('upgrade',{stat:k});return}
    if(upgrade(g,k)){save();beep(380,1200,.26);upgradeMenu()}
   });
-  b.innerHTML='<div>'+label+' · '+n+'/6<em style="--amount:'+n/6*100+'%"></em></div><span>'+format[k](w)+(n<6?' → '+format[k](after)+' &nbsp; ＋':' · MAX')+'</span>';
-  b.disabled=!left||n===6;
+  b.innerHTML='<div>'+label+' · '+n+'/'+cap+'<em style="--amount:'+n/cap*100+'%"></em></div><span>'+format[k](w)+(n<cap?' → '+format[k](after)+' &nbsp; ＋':' · MAX')+'</span>';
+  b.disabled=!left||n===cap;
  }
 }
 $('use').onclick=upgradeMenu;
@@ -126,7 +132,7 @@ function finish(win){
   saved=null;beep(360,1440,1,.09);
  }else beep(166,34,.76,.1,'triangle');
  modal('end',win?'NORTHHAVEN  /  SAVED':'NORTHHAVEN  /  FALLEN',win?'World saved!':'You fell!',
-  win?'All '+total+' monsters defeated. The Rift King fell to your '+blade(g).name+'. The portal is closed.':
+  win?'All '+total+' monsters defeated. Both the Rift King and World Eater fell to your '+blade(g).name+'. The portal is closed.':
   g.armed?'Your dagger, upgrades and defeated monsters are saved. Recover at home and try again.':'Stay on the road and sprint through the green doorway before they catch you.',
   win?[['Play again',newGame]]:[[g.armed?'Revive at home':'Retry escape',()=>go(saved)],['Start over',confirmRestart]]);
 }
@@ -136,11 +142,18 @@ function trackHome(){
  canvas.focus();
 }
 $('gear').onclick=trackHome;
-const controlCodes=['KeyF','Space','KeyE','KeyW','KeyA','KeyD','KeyS','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','Escape'];
+function toggleMap(){
+ const big=$('tracker').classList.toggle('expanded');
+ $('mapKey').hidden=!big;
+}
+$('radar').onclick=toggleMap;
+$('count').onclick=toggleMap;
+const controlCodes=['KeyM','KeyF','Space','KeyE','KeyW','KeyA','KeyD','KeyS','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','Escape'];
 addEventListener('keydown',e=>{
  if(!controlCodes.includes(e.code)||!started||paused)return;
  e.preventDefault();keys.add(e.code);
- if(e.code==='Escape')pause();
+ if(e.code==='Escape'){$('tracker').classList.contains('expanded')?toggleMap():pause()}
+ if(e.code==='KeyM'&&!e.repeat)toggleMap();
  if(e.code==='KeyF'&&!e.repeat)trackHome();
  if(e.code==='KeyE'&&!e.repeat)upgradeMenu();
  if(e.code==='Space')attack=true;
@@ -180,30 +193,43 @@ function feedback(){
   if(event.type==='dagger'){
    save();beep(340,1110,.46);say('Dad’s dagger equipped • Home restores health',4);
   }else if(event.type==='boss'){
-   roster();say('The Rift King has escaped. Defeat it!',4);beep(105,29,1.4,.15,'sawtooth');
+   roster();say(event.last?'The World Eater has awakened! Dodge the lightning.':'The Rift King has escaped. Defeat it!',4);beep(105,29,1.4,.15,'sawtooth');
   }else if(event.type==='strike'){
    beep(220,48,.15,.07,'triangle');
-   const fx=glow(scene,0x94ffee,a.x,1.3,a.z,1.9);vfx.push({obj:fx,until:clock+.23});
+   const fx=glow(scene,0x94ffee,a.x,elevation(a.z)+1.3,a.z,1.9);vfx.push({obj:fx,until:clock+.23});
+  }else if(event.type==='banish'){
+   if(models.has(a.id))models.get(a.id).root.visible=false;
   }else if(event.type==='kill'){
-   models.get(a.id).root.visible=false;
+   if(models.has(a.id))models.get(a.id).root.visible=false;
    save();coinRun.counter('elimination',g.kills.length);
-   say('+1 forge point  •  '+(total-g.kills.length)+' left',1.65);beep(470,900,.16);
+   if(g.kills.length<total)say('+1 forge point  •  '+(total-g.kills.length)+' left',1.65);beep(470,900,.16);
   }else if(event.type==='hurt')beep(104,31,.28,.09,'triangle');
-  else if(event.type==='win'){coinRun.counter('elimination',total+1);finish(true)}
+  else if(event.type==='win'){coinRun.counter('elimination',total+2);finish(true)}
  }
  g.events.length=0;
  if(g.mode==='dead')finish(false);
 }
 function plot(){
- const c=radar;c.clearRect(0,0,300,300);
- c.save();c.translate(150,150);c.scale(2,2);
- c.fillStyle='#393448';for(const b of blocks)c.fillRect(b.x-b.w/2,b.z-b.d/2,b.w,b.d);
+ const c=radar;c.clearRect(0,0,600,600);
+ c.save();c.translate(300,214);c.scale(2.3,2.3);
+ const big=$('tracker').classList.contains('expanded');
+ for(const [x,z,w,d,color] of [[-90,-48,180,134,'#2e304b'],[-90,-48,45,93,'#24465e'],[45,-48,45,93,'#532a47'],[-90,45,180,41,'#214c43'],[-46,86,92,42,'#145064']]){
+  c.fillStyle=color;c.fillRect(x,z,w,d);
+ }
+ c.fillStyle='#121c2a';for(const b of blocks)if(b.z!==107)c.fillRect(b.x-b.w/2,b.z-b.d/2,b.w,b.d);
  c.textAlign='center';c.fillStyle='#e3e7ff';c.font='bold 10px sans-serif';
- c.fillText('N',0,-56);c.fillText('W',-61,3);
+ c.fillText('N',0,-58);
+ if(big){
+  c.font='bold 6px sans-serif';
+  for(const [name,x,z] of [['LAB',-68,-32],['HOSPITAL',68,-32],['HOME',0,-49],['DOWNTOWN',0,22],['HAUNTED FOREST',0,57],['SEWERS',0,106]]){
+   c.fillStyle='white';c.fillText(name,x,z);
+  }
+ }
  c.fillStyle='#5cffe0';c.fillRect(-6,-47,12,11);c.fillStyle='#ffd044';c.fillRect(-2,-2,4,9);
  for(const a of g.foes){
-  c.fillStyle=a.kind==='rex'?'#ff8e34':a.kind==='titan'?'#ff44fd':'#ff5a75';
-  c.beginPath();c.arc(a.x,a.z,a.kind==='rex'?3.3:a.kind==='titan'?5:2,0,Math.PI*2);c.fill();
+  if(a.kind==='phantom'&&a.hidden)continue;
+  c.fillStyle=bossKind(a)?'#ff44fd':a.kind==='rex'||a.hint?'#ffb453':'#ff5a75';
+  c.beginPath();c.arc(a.x,a.z,bossKind(a)?5:big?1.85:2.85,0,Math.PI*2);c.fill();
  }
  if(party)for(const h of party.match.team){
   if(h.seat===party.seat||!h.online||!h.launched||!h.hp)continue;
@@ -214,19 +240,19 @@ function plot(){
 }
 function text(id,value){if($(id).textContent!==value)$(id).textContent=value}
 function hud(){
- const inside=safe(g.p),w=blade(g),n=points(g),boss=g.kills.length===total;
+ const inside=safe(g.p),w=blade(g),n=points(g),boss=g.kills.length>=total,lastBoss=g.kills.length>total;
  const closest=target(g),d=closest?dist(closest,g.p):100;
  if(inside)tracking=false;
  const aim=!g.armed?door:inside&&n?forge:inside?door:tracking||g.hp<=35?door:closest;
  if(aim){
   const yaw=wrap(angle(g.p,aim)-g.p.yaw),where=Math.abs(yaw)<.35?'↑':Math.abs(yaw)>2.7?'↶':yaw>0?'→':'←';
-  const tag=aim===door?(inside?'Exit':'Home'):aim===forge?'Forge':aim.name;
+  const tag=aim===door?(inside?'Exit':'Home'):aim===forge?'Forge':aim.hidden?'Movement':aim.name;
   text('target',where+'  '+tag+' · '+Math.round(dist(g.p,aim))+' m');
   $('target').style.color=aim===closest?'#ffc4bc':'var(--aqua)';
  }
- text('chapter',!g.armed?'01  /  ESCAPE':inside?'SAFE HOUSE':boss?'03  /  FINAL BOSS':'02  /  CLEAR THE TOWN');
- text('goal',!g.armed?'Run north to your house':inside?n?'Power up at the forge':'Leave home to hunt':g.hp<=35?'Get home to heal':tracking?'Return to the green door':boss?'Defeat the Rift King':'Hunt the remaining monsters');
- text('count',boss?'BOSS ACTIVE':g.kills.length+' / '+total+' defeated');
+ text('chapter',!g.armed?'01  /  ESCAPE':inside?'SAFE HOUSE':lastBoss?'04  /  FINAL BOSS':boss?'03  /  RIFT KING':district(g.p).toUpperCase());
+ text('goal',!g.armed?'Run north to your house':inside?n?'Power up at the forge':'Leave home to hunt':g.hp<=35?'Get home to heal':tracking?'Return to the green door':lastBoss?'Defeat the World Eater':boss?'Defeat the Rift King':'Hunt the remaining monsters');
+ text('count',boss?'BOSS ACTIVE':g.kills.length+' / '+total+' • Map');
  text('life',String(Math.ceil(g.hp)));text('stamina',String(Math.ceil(g.energy)));
  $('energy').style.width=g.energy+'%';$('hp').style.width=g.hp+'%';
  $('reticle').classList.toggle('hit',g.hit>0);
@@ -238,11 +264,12 @@ function hud(){
  text('essence',g.armed?'◆ '+n+' forge point'+(n===1?'':'s'):'Find Dad’s dagger');
  $('gear').disabled=!g.armed||inside||g.hp<=35;
  text('guide',$('gear').disabled?'':tracking?'◎ Track monsters':'⌂ Track home');
+ text('condition',g.coil?'Wrapped! Swing '+g.coil+' more times':g.web>0?'Slowed!':g.effects.some(e=>e.type==='bolt'&&e.age<0&&dist(e,g.p)<e.r+.24)?'Lightning! Move!':'');
  text('hint',inside?'E at the forge  •  Turn around to exit':!g.armed?'W / ↑  Run north  •  Drag to look':'Space  Attack  •  Shift  Sprint  •  ← →  Turn');
- const visible=closest&&!inside&&d<10&&clear(g.p,closest);
+ const visible=closest&&!closest.hidden&&!inside&&d<20&&clear(g.p,closest);
  $('enemy').hidden=!(visible||boss&&closest);
  if(!$('enemy').hidden){
-  text('ename',closest.name+'  ·  '+Math.ceil(closest.hp)+' HP'+(closest.charge>0?'   ⚠ DODGE!':''));
+  text('ename',closest.name+'  ·  '+Math.ceil(closest.hp)+' HP'+(closest.charge>0?'   ⚠ DODGE!':closest.frozen?' • Frozen in sight':closest.hint?' • '+closest.hint:''));
   $('ehp').style.width=closest.hp/closest.max*100+'%';
  }
  plot();
@@ -287,7 +314,7 @@ function receiveTeam(data){
    coinRun.counter('elimination',data.match.team[data.seat].credit);
    beep(360,1440,1,.09);
   }
-  modal('end','NORTHHAVEN  /  TEAM HUNT',won?'World saved!':'Hunt ended',won?'Your team defeated all 17 monsters and the Rift King. Your solo save is still safe.':'This team has left the town.',[['Back to arcade',()=>net.leave()]]);
+  modal('end','NORTHHAVEN  /  TEAM HUNT',won?'World saved!':'Hunt ended',won?'Your team defeated all '+total+' monsters and both bosses. Your solo save is still safe.':'This team has left the town.',[['Back to arcade',()=>net.leave()]]);
   return;
  }
  if(!data.controlling){
@@ -320,11 +347,11 @@ function receiveTeam(data){
  const {p,...state}=me;
  if(me.flinch>0&&g.flinch<=0)beep(104,31,.28,.09,'triangle');
  if(me.hit>0&&g.hit<=0)beep(220,48,.13,.06,'triangle');
- Object.assign(g,state,{kills});
+ Object.assign(g,state,{kills,effects:data.match.effects||[]});
  coinRun.counter('elimination',me.credit);
  if(!wasArmed&&me.armed&&!newLife){beep(340,1110,.46);say('Dad’s dagger equipped • Home restores health',3)}
  if(!first&&kills.length>oldKills){
-  say(kills.length===total?'The Rift King is here!':'Team kill • +'+(kills.length-oldKills)+' forge point',2);
+  say(kills.length>total?'World Eater! Dodge purple lightning.':kills.length===total?'The Rift King is here!':'Team kill • +'+(kills.length-oldKills)+' forge point',2);
   beep(470,900,.16);
  }
  if(!me.hp){
@@ -335,8 +362,8 @@ function receiveTeam(data){
  const byId=new Map(g.foes.map(a=>[a.id,a]));
  g.foes=foes.map(f=>{
   let a=byId.get(f.id);
-  if(!a)a=spawn('titan',f.x,f.z,total);
-  Object.assign(a,{hp:f.hp,charge:f.charge,flash:f.flash,goal:f});
+  if(!a)a=spawn(f.kind,f.x,f.z,f.id);
+  Object.assign(a,{hp:f.hp,charge:f.charge,flash:f.flash,alt:f.alt,hidden:f.hidden,frozen:f.frozen,goal:f});
   if(first)Object.assign(a,f);
   return a;
  });
@@ -384,14 +411,15 @@ function frame(now){
   attack=false;toast-=dt;if(toast<=0)text('notice','');
   if(g.swing>.93)beep(140,34,.08,.014,'triangle');
   const sway=g.walking?Math.sin(g.bob)*.048:0;
-  camera.position.set(g.p.x,1.67+sway,g.p.z);
+  camera.position.set(g.p.x,elevation(g.p.z)+1.67+sway,g.p.z);
   const foe=target(g);
-  const big=foe&&(foe.kind==='rex'||foe.kind==='titan')&&!safe(g.p)&&Math.abs(wrap(angle(g.p,foe)-g.p.yaw))<.9;
-  const rise=big?clamp((14-dist(g.p,foe))*.045,0,.46):0;
+  const big=foe&&(bossKind(foe)||['rex','dragon','giant','wolf','tree'].includes(foe.kind))&&!safe(g.p)&&Math.abs(wrap(angle(g.p,foe)-g.p.yaw))<.9;
+  const rise=big?foe.kind==='eater'?clamp(17/dist(g.p,foe),.18,.76):clamp((14-dist(g.p,foe))*.045,0,.46):0;
   lift+=(rise-lift)*dt*6;
   camera.rotation.set(pitch+lift-.025,-g.p.yaw,-sway*.18,'YXZ');
   camera.fov+=( (g.sprinting?80:71+lift*26)-camera.fov)*dt*7;
-  hud();
+  if(g.foes.some(a=>models.get(a.id)?.actor!==a))roster();
+  hazards(g.effects,clock);hud();
  }else{
   const tall=camera.aspect<.85;
   camera.position.set(0,2.29+.012*Math.sin(clock*2.4),.12);
@@ -406,14 +434,15 @@ function frame(now){
  for(const a of g.foes){
   const m=models.get(a.id);
   if(!m)continue;
-  m.root.visible=started||a.id>1||clock>.6;
+  m.root.visible=(started||a.id>1||clock>.6)&&dist(a,camera.position)<92;
+  if(!m.root.visible)continue;
   m.update(clock);
  }
  for(let i=vfx.length-1;i>=0;i--)if(vfx[i].until<=clock){
   const obj=vfx[i].obj;obj.removeFromParent();obj.material.dispose();vfx.splice(i,1);
  }
  floatBlade.root.rotation.y=clock;
- floatBlade.root.scale.y=.92+.055*blade(g).n;floatBlade.root.position.y=2+.12*Math.sin(clock*2);
+ floatBlade.root.scale.y=.92+.055*Math.min(18,blade(g).n);floatBlade.root.position.y=2+.12*Math.sin(clock*2);
  hand.root.visible=g.armed;
  hand.pose(g,clock);
  const portrait=clamp(handCamera.aspect, .45,1);

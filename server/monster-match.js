@@ -8,7 +8,7 @@ const axis=x=>Number.isFinite(x)?clamp(x,-1,1):0;
 function hero(seat,run){
  const h=start({run});
  // The team shares a town. Only individual movement, health and blade stats persist here.
- delete h.foes;delete h.kills;
+ delete h.foes;delete h.kills;delete h.effects;
  h.p.x-=seat*1.05;
  h.p.yaw=Math.atan2(-h.p.x,33.75);
  return {...h,seat,launched:false,credit:0,revive:0,life:0};
@@ -21,7 +21,7 @@ function configure(room,player,profile){
 }
 export function openMonster(room,profiles,now){
  room.variant='coop';room.status='playing';room.updatedAt=now;
- room.match={foes:start().foes,team:[],kills:[],time:0};
+ room.match={foes:start().foes,team:[],kills:[],effects:[],time:0};
  room.players.forEach((p,i)=>configure(room,p,profiles[i]));
 }
 export function joinMonster(room,profile,now){
@@ -71,17 +71,24 @@ function step(room,now,dt){
   p.swing=false;
   for(const e of h.events)if(e.type==='kill'||e.type==='win')h.credit++;
   h.events.length=0;
-  delete h.foes;delete h.kills;
+  delete h.foes;delete h.kills;delete h.effects;
   if(h.mode==='win'){room.status='finished';return}
   active.push(h);
  }
- tickMonsters(m.foes,active,dt);
+ tickMonsters(m.foes,active,dt,m.effects);
  for(const h of active){
   if(!h.hp)h.revive=4;
   h.events.length=0;
  }
 }
+// Existing rooms retain their original zombies, rexes, kills and upgrades.
+function expand(m){
+ if(m.effects)return;
+ m.effects=[];
+ m.foes=m.foes.filter(a=>a.kind!=='titan').concat(start().foes.slice(17));
+}
 export function advanceMonster(room,now){
+ expand(room.match);
  let dt=clamp((now-room.updatedAt)/1000,0,.3);
  room.updatedAt=now;
  if(room.players.every(p=>now-p.seen>900000)){room.status='left';return}
@@ -93,12 +100,13 @@ export function advanceMonster(room,now){
 }
 const round=n=>Math.round(n*1000)/1000;
 export function monsterView(room,seat,now){
- const {team,foes,kills}=room.match;
- return {kills,team:team.map((h,i)=>({
+ expand(room.match);
+ const {team,foes,kills,effects}=room.match;
+ return {kills,effects,team:team.map((h,i)=>({
   seat:i,online:present(room.players[i],now),launched:h.launched,hp:Math.ceil(h.hp),armed:h.armed,
   p:{x:round(h.p.x),z:round(h.p.z),yaw:round(h.p.yaw)},walking:h.walking,swing:round(h.swing),stats:h.stats,
-  revive:Math.ceil(h.revive),...(i===seat?{energy:Math.ceil(h.energy),bob:round(h.bob),hit:round(h.hit),
+  revive:Math.ceil(h.revive),...(i===seat?{web:h.web||0,coil:h.coil||0,energy:Math.ceil(h.energy),bob:round(h.bob),hit:round(h.hit),
    flinch:round(h.flinch),sprinting:!!h.sprinting,credit:h.credit,life:h.life}:{})
- })),foes:foes.map(a=>({id:a.id,x:round(a.x),z:round(a.z),hp:a.hp,yaw:round(a.yaw),
+ })),foes:foes.map(a=>({id:a.id,kind:a.kind,alt:round(a.alt||0),hidden:!!a.hidden,frozen:!!a.frozen,x:round(a.x),z:round(a.z),hp:a.hp,yaw:round(a.yaw),
    walk:round(a.walk),charge:round(a.charge),flash:round(a.flash)}))};
 }

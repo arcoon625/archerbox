@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {start,tick,free,dist,blade,points,upgrade,checkpoint,safe,nearForge,total} from '../public/games/monster-world/rules.js';
+import {start,tick,free,dist,blade,points,upgrade,checkpoint,safe,nearForge,total,angle,spawn,tickMonsters} from '../public/games/monster-world/rules.js';
 import {award,restoreWallet} from '../public/economy/rules.js';
 
 function frames(g,n,keys={}){
@@ -17,7 +17,7 @@ test('The bus escape starts at full stamina with a clear sprint north and three 
  const g=start();
  assert.equal(g.energy,100);
  assert.equal(g.armed,false);
- assert.equal(g.foes.length,17);
+ assert.equal(g.foes.length,34);
  const rexes=g.foes.filter(a=>a.kind==='rex');
  assert.equal(rexes.length,3);
  assert(rexes.every(a=>a.x< -20));
@@ -44,7 +44,7 @@ test('The safe house keeps enemies out and restores health',()=>{
  assert(!free({x:0,z:-36.1},.4,true));
  assert(g.foes.every(f=>!safe(f)));
 });
-test('Every fight earns one point, forging is limited to home, and only beating the giant wins',()=>{
+test('Every fight earns one point, forging is limited to home, and only beating the second boss wins',()=>{
  const g=escape();
  const foes=g.foes.slice();
  // Place one opponent on the same open street per duel. Use normal damage and timing.
@@ -77,9 +77,24 @@ test('Every fight earns one point, forging is limited to home, and only beating 
  const d=dist(restored.p,boss);
  frames(restored,60);
  assert(dist(restored.p,boss)<d);
- frames(restored,1000,{attack:true});
- assert.equal(restored.mode,'win');
- assert.equal(restored.foes.length,0);
+ for(let i=0;i<900&&restored.foes[0]===boss;i++)frames(restored,1,{attack:true});
+ assert.equal(restored.mode,'play');
+ assert.equal(restored.foes[0].kind,'eater');
+ const last=start(checkpoint(restored));
+ assert.equal(last.foes[0].hp,3000);
+ assert.equal(points(last),1);
+ Object.assign(last.p,{x:4,z:-21,yaw:Math.PI});
+ let sawLightning=false,sawSummon=false,sawCrack=false;
+ for(let i=0;i<1200&&last.mode==='play';i++){
+  last.p.yaw=angle(last.p,last.foes[0]);
+  frames(last,1,{attack:true,x:1});
+  sawLightning||=last.effects.some(e=>e.type==='bolt');
+  sawCrack||=last.effects.some(e=>e.type==='crack'&&e.age>=0);
+  sawSummon||=last.foes.length>1;
+ }
+ assert(sawLightning&&sawSummon&&sawCrack);
+ assert.equal(last.mode,'win');
+ assert.equal(last.foes.length,0);
 });
 test('Resuming a run cannot earn the same monster credit twice',()=>{
  const g=escape(),wallet=restoreWallet(null);
@@ -88,4 +103,44 @@ test('Resuming a run cannot earn the same monster credit twice',()=>{
  const earned=structuredClone(wallet);
  assert(reward(start(checkpoint(g)),5).ok);
  assert.deepEqual(wallet,earned);
+});
+test('all spawns have a walkable route from the bus and existing saves retain progress',()=>{
+ const g=start();
+ const key=(x,z)=>x+','+z;
+ const queue=[[-3,-3]],visited=new Set(['-3,-3']);
+ for(let i=0;i<queue.length;i++){
+  const [x,z]=queue[i];
+  for(const [u,v] of [[x+1,z],[x-1,z],[x,z+1],[x,z-1]]){
+   if(visited.has(key(u,v))||!free({x:u,z:v}))continue;
+   visited.add(key(u,v));queue.push([u,v]);
+  }
+ }
+ for(const a of g.foes)assert(visited.has(key(Math.round(a.x),Math.round(a.z))),a.name);
+ assert(visited.has('0,-42'));
+ assert.equal(g.foes.filter(a=>a.kind==='raptor').length,3);
+ assert.equal(new Set(g.foes.slice(17).map(a=>a.kind)).size,15);
+ const old=start({armed:true,kills:Array.from({length:17},(_,i)=>i),stats:{damage:6,speed:6,reach:5}});
+ assert.equal(old.foes.length,17);
+ assert.equal(blade(old).n,17);
+});
+test('the Watcher freezes in sight and the python releases after three swings',()=>{
+ const g=escape();
+ g.p={x:0,z:-24,yaw:0};
+ const a=spawn('watcher',0,-29,1);
+ tickMonsters([a],[g],.1);assert(a.frozen);assert.equal(a.z,-29);
+ g.p.yaw=Math.PI;tickMonsters([a],[g],.1);
+ assert(!a.frozen&&a.z>-29);
+ const snake=spawn('python',0,-26,2);
+ g.foes=[snake];snake.charge=.01;
+ frames(g,1);assert.equal(g.coil,3);
+ frames(g,10,{forward:1});assert.equal(g.p.z,-24);
+ frames(g,73,{attack:true});assert.equal(g.coil,0);
+});
+test('ranged monsters telegraph different hazards and airborne monsters dive',()=>{
+ for(const [kind,expected] of Object.entries({archer:'arrow',giant:'car',spider:'web',toxic:'acid',lava:'flame',wolf:'impact',dragon:'impact'})){
+  const g=escape();
+  g.p={x:0,z:-24,yaw:0};g.foes=[spawn(kind,0,-34,1)];
+  frames(g,48);
+  assert(g.effects.some(e=>e.type===expected),kind);
+ }
 });

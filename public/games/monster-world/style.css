@@ -72,3 +72,10 @@ dialog p{font-size:15px;margin:14px 0;max-width:none}#actions{display:flex;gap:1
 #teamInfo{overflow-wrap:anywhere;max-width:92vw}
 @media(pointer:coarse),(max-width:760px){#friends{left:10px;top:142px;padding:6px 10px;font-size:11px}}
 @media(max-height:500px){#coopRow{margin-top:8px}#friends{top:128px}#invite{padding:8px 10px}#how{display:none}#restart{padding:7px;margin:3px}}
+#radar{pointer-events:auto;cursor:zoom-in}
+#tracker.expanded{top:50%;left:50%;right:auto;translate:-50% -50%;z-index:2}
+.expanded #radar{height:min(72vh,88vw);border-radius:18px;cursor:zoom-out;background:#111327fa}
+#mapKey,#condition:not(:empty){border-radius:10px;padding:7px;background:var(--panel);color:var(--aqua);font-size:12px}
+#condition:not(:empty){position:absolute;top:39%;left:50%;translate:-50%;color:#ffce56;font-size:16px}
+
+#count{pointer-events:auto;cursor:pointer}

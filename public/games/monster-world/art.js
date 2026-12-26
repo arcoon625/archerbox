@@ -1,3 +1,6 @@
+import {creature} from './creatures.js';
+import {frontier,pine} from './frontier.js';
+import {elevation} from './districts.js';
 import * as T from '../../vendor/three.module.js';
 import {box,ball,group,pipe,cyl,cone,stone,lit,bake,pi} from '../dogs-v-skeletons/models.js';
 import {lots,rift,blade} from './rules.js';
@@ -74,7 +77,7 @@ export function portal(scene){
  };
 }
 function sky(scene){
- const globe=new T.Mesh(new T.SphereGeometry(160,40,20),new T.ShaderMaterial({
+ const globe=new T.Mesh(new T.SphereGeometry(300,40,20),new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,vertexShader:`varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`varying vec3 v;void main(){vec3 n=normalize(v);float f=clamp(n.y*2.,0.,1.);
   vec3 col=mix(vec3(.99,.32,.36),vec3(.28,.16,.48),smoothstep(-.09,.36,n.y));
@@ -168,12 +171,12 @@ export function buildTown(scene){
  scene.add(new T.HemisphereLight(0xe0e6ff,0x8a6ca9,1.56));
  const moon=new T.DirectionalLight(0xffd3b3,2.1);moon.position.set(12,25,-17);scene.add(moon);
  const town=group(scene);
- box(town,0x285553,0,-.15,0,124,.2,124);
+ box(town,0x285553,0,-.15,18,188,.2,136);
  for(const k of [0,pi/2]){
   const roads=group(town);roads.rotation.y=k;
   for(const lane of [-25,0,25]){
-   box(roads,0x30324a,lane,-.05,0,12,.11,100);
-   for(let z=-47;z<=47;z+=4){
+   box(roads,0x30324a,lane,-.05,0,12,.11,k?180:88);
+   for(let z=k?-87:-43;z<=(k?87:43);z+=4){
     if(Math.abs(z)%25<5||Math.abs(z)%25>20)continue;
     for(const s of [-1,1]){
      box(roads,0x787588,lane+s*6.8,.026,z,1.65,.06,4);
@@ -184,6 +187,7 @@ export function buildTown(scene){
   }
  }
  for(const z of [-31,-19,-6,6,19,31])for(let x=-5;x<=5;x++)box(town,0xb9b4ce,x,.024,z,.58,.02,1.35);
+ frontier(town,sign);
  lots.forEach((h,i)=>house(town,h.x,h.z,h.w,h.d,i));
  house(town,0,-41.5,12,11,1,true);
  const yard=new T.PointLight(0x67ffdc,42,13,1.5);yard.position.set(0,2,-35.5);scene.add(yard);
@@ -199,16 +203,11 @@ export function buildTown(scene){
    box(town,metal,x,1.1,z,.48,.24,.48);
    box(town,0xff823a,x,.65,z,.42,.8,.42);
   }
-  for(let i=-48;i<=48;i+=3){
-   const v=3+Math.random()*8;
-   for(const [x,z] of [[i,s*51],[s*51,i]]){
-    box(town,0x342541,x,1,z,.65,2,.65);
-    cone(town,0x193948,x,v*.45+1,z,2.7,v*.78);
-    cone(town,0x265264,x,v*.76+1,z,2.1,v*.7);
-    box(town,0x5f4055,x*.95,.8,z*.95,x===i?3.1:.3,1.6,x===i?.3:3.1);
-   }
-  }
+  if(s===1)for(let i=-90;i<=90;i+=4)pine(town,i,-51);
+  for(let i=-48;i<=86;i+=4)pine(town,s*93,i);
+  box(town,0x52415b,s*90.2,.86,19,.42,1.75,134);
  }
+ box(town,0x52415b,0,.86,-48.2,180,1.75,.42);
  for(const h of lots)for(const s of [-1,1]){
   const x=h.x+s*6.8,z=h.z+5;
   cyl(town,0x412f40,x,1.45,z,.26,2.9);stone(town,0x28565c,x,3.55,z,1.73,2.26,1.73);
@@ -280,14 +279,26 @@ export function bus(scene){
 }
 export function monster(parent,a){
  const root=group(parent),body=group(root),trunk=group(body),legs=[],arms=[],eyes=[];
- const king=a.kind==='titan',rex=a.kind==='rex',runner=a.kind==='runner',strong=a.kind==='brute';
- const scale=king?3.1:rex?1.75:strong?1.29:runner?.88:1;
- const hide=king?0x483364:rex?0x36556a:runner?0xa6ca75:strong?0x6b968b:0x8aac70;
+ const king=a.kind==='titan',dragon=a.kind==='dragon',raptor=a.kind==='raptor',rex=dragon||raptor||a.kind==='rex',runner=a.kind==='runner',strong=a.kind==='brute';
+ const scale=dragon?1.67:raptor?.95:king?3.1:rex?1.75:strong?1.29:runner?.88:1;
+ const hide=dragon?0x372350:raptor?0x68812f:king?0x483364:rex?0x36556a:runner?0xa6ca75:strong?0x6b968b:0x8aac70;
  const cloth=king?0x241735:strong?0x785299:runner?0xa4423f:a.id%2?0x364085:0x247470;
- const flare=king?0xff7027:rex?0xff3e9f:0xccff39;
+ const flare=dragon?0xa95dff:raptor?0xffef42:king?0xff7027:rex?0xff3e9f:0xccff39;
  body.scale.setScalar(scale);
  const jaw=group(body,0,1.64,1.34),tail=group(body,0,1.34,-.8);
- const shade=shadow(root,0,0,scale*(rex?.88:.59),scale*(rex?1.42:.52));
+ const wings=[];
+ const unique=a.hint&&!rex;
+ const animate=unique?creature(body,trunk,legs,arms,a):null;
+ shadow(root,0,0,scale*(rex?.88:.59),scale*(rex?1.42:.52));
+ if(!unique){
+ if(dragon)for(const s of [-1,1]){
+  const wing=group(body,s*.42,1.58,0);wings.push(wing);
+  const pts=[0,0,0,s*1.48,.84,.36,s*3.33,.47,-.7,s*2.51,.04,-1.17,s*1.76,.22,-1.43,s*.91,-.19,-1.35,0,0,-.68];
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));geo.setIndex([0,1,2,0,2,3,0,3,4,0,4,5,0,5,6]);geo.computeVertexNormals();
+  wing.add(new T.Mesh(geo,new T.MeshLambertMaterial({color:0x7227b3,side:T.DoubleSide})));
+  for(let j=1;j<=5;j++)pipe(wing,0x381755,[0,0,0],pts.slice(j*3,j*3+3),.044);
+  pipe(wing,lit(0xc26afe),pts.slice(3,6),pts.slice(6,9),.043);
+ }
  if(rex){
   ball(trunk,hide,0,1.26,.05,.6,.65,1.17);
   ball(trunk,0x84a587,0,1.12,.43,.47,.43,.69);
@@ -322,7 +333,7 @@ export function monster(parent,a){
  for(const s of [-1,1]){
   const leg=group(body,s*(rex?.38:.2),rex?1.27:.82,0);legs.push(leg);
   const arm=group(body,s*(rex?.45:king?.66:.46),1.43,rex?.72:0);arms.push(arm);
-  if(rex){
+ if(rex){
    ball(leg,hide,0,-.25,0,.32,.54,.41);pipe(leg,hide,[0,-.48,.13],[0,-.71,-.23],.18);
    pipe(leg,hide,[0,-.71,-.23],[0,-1.18,.02],.145);
    box(leg,hide,0,-1.17,.12,.38,.2,.45);
@@ -352,23 +363,26 @@ export function monster(parent,a){
   eye.rotation.z=s*.2;eyes.push(eye);glow(body,flare,x,y,z+.06,.45,.87);
   bake(leg,'mw-leg'+a.kind);bake(arm,'mw-arm'+a.kind+s+a.id%2);
  }
- bake(trunk,'mw-'+a.kind+a.id%2);
+ }
+ if(!unique) bake(trunk,'mw-'+a.kind+a.id%2);
  const baseSkin=trunk.children[0].material;
  const warn=new T.Mesh(new T.RingGeometry(.951,1,48),new T.MeshBasicMaterial({color:0xff4a36,transparent:true,opacity:.9,side:T.DoubleSide}));
  warn.rotation.x=-pi/2;warn.position.y=.073;root.add(warn);
  return {root,height:(rex?2.69:2.12)*scale,update(t){
-  root.position.set(a.x,0,a.z);root.rotation.y=pi-a.yaw;
+  root.position.set(a.x,elevation(a.z)+(a.alt||0),a.z);root.rotation.y=pi-a.yaw;
   const wind=Math.max(0,a.charge/a.wind),stride=Math.sin(a.walk);
   jaw.rotation.x=.12+.09*Math.sin(t*4)+wind*.53;tail.rotation.y=.23*Math.sin(t*2+a.id);
   body.position.y=(Math.abs(stride)*.054+.014*Math.sin(t*3+a.id))*scale;
-  body.rotation.x=(rex?.03:.08)+(wind?Math.sin((1-wind)*pi)*-.21:0);
+  body.rotation.x=(unique?0:rex?.03:.08)+(wind?Math.sin((1-wind)*pi)*-.21:0);
   trunk.children[0].material= a.flash>0?lit(0xffbfb1):baseSkin;
-  for(let j=0;j<2;j++){
+  if(animate)animate(t,stride,wind);
+  for(const wing of wings)wing.rotation.z=Math.sign(wing.position.x)*(.24+Math.sin(t*4.2)*.53);
+  if(!unique)for(let j=0;j<2;j++){
    legs[j].rotation.x=stride*(j?-1:1)*(rex?.33:.44);
    arms[j].rotation.x=rex?stride*.24:-(king?.42:1.18)+Math.sin(t*3+j)*.13-(wind?1.34*wind:0);
    arms[j].rotation.z=(j?1:-1)*(king?.41:.14);
   }
-  warn.visible=wind>0;warn.scale.setScalar(a.reach*(1.03-.42*wind));
+  warn.visible=wind>0&&!a.hidden;warn.scale.setScalar(a.reach*(1.03-.42*wind));
  }};
 
 }
@@ -394,7 +408,7 @@ export function weapon(parent,display=false){
  const glint=glow(steel,0x59fffe,0,.76,0,.29,.55);
  return {root,pose(g,t){
   const level=blade(g);
-  steel.scale.set(.74+level.stage*.14,.44+level.n*.03+level.stage*.13,1);
+  steel.scale.set(.74+level.stage*.14,.44+Math.min(18,level.n)*.03+level.stage*.13,1);
   glint.visible=level.stage>0;
   const swing=Math.sin(pi*g.swing);
   root.position.set(.38-swing*.53,-.33+Math.sin(t*3)*.009+.02*Math.sin(g.bob)+swing*.04,-.65);
