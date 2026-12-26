@@ -1,3 +1,4 @@
+import {syncDeviceScores} from './charts/device-scores.js';
 import {createTracker} from './charts/client.js?v=budget1';
 import {initSettings} from './settings/ui.js?v=1';
 import {initGameProfile} from './avatar/game-profile.js?v=playavatar1';
@@ -23,6 +24,17 @@ const validIds=new Set(GAMES.map(g=>g.id));let favorites=[],recent=[],profile={n
 try{const saved=JSON.parse(localStorage.getItem(KEY)||'{}');favorites=[...new Set((Array.isArray(saved.favorites)?saved.favorites:[]).filter(id=>validIds.has(id)))];recent=[...new Set((Array.isArray(saved.recent)?saved.recent:[]).filter(id=>validIds.has(id)))].slice(0,5);if(typeof saved.profile?.name==='string'&&saved.profile.name.trim())profile.name=saved.profile.name.trim().slice(0,16);if(COLORS.includes(saved.profile?.color))profile.color=saved.profile.color}catch{}
 profile={name:acceptedPlayer.name,color:COLORS.includes(acceptedPlayer.color)?acceptedPlayer.color:COLORS[0]};profileColor=profile.color;
 const playerLevels=initPlayerLevels({games:GAMES,onProfile:()=>{$('profileButton').click();$('profileTab').click()}});
+const verifiedDevice=document.querySelector('meta[name=verified-device]')?.content;
+if(verifiedDevice){
+ try{
+  localStorage.setItem('archerbox-verified-device',verifiedDevice);
+  const sync=syncDeviceScores(verifiedDevice,acceptedPlayer.code,{changed:()=>playerLevels.refresh()});
+  const sendPending=async()=>{
+   try{if(await sync())setTimeout(sendPending,60000)}catch{}
+  };
+  void sendPending();
+ }catch{}
+}
 // The lobby outlives its game frame. Finish pending score writes even
 // when a player returns to the arcade immediately after scoring.
 let gameScores;

@@ -1,3 +1,4 @@
+import {savedPrefix} from './device.js';
 import {quickLobby} from './quick-play.js';
 import {GAME as WILDLIFE} from '../public/games/wildlife-showdown/cards.js';
 import {verifyWildlifeReady} from '../server/wildlife.js';
@@ -19,7 +20,7 @@ export class MatchRoom {
  async load(id){
   await this.initialized;
   if(this.retired)throw Object.assign(new Error('This match ended when a player restarted.'),{status:410});
-  if(!this.room&&id.startsWith('00000000-0000-f000-8000-'))throw Object.assign(Error('Quick Play room expired.'),{status:404});
+  if(!this.room&&(id.startsWith('00000000-0000-f000-8000-')||id.startsWith(savedPrefix)))throw Object.assign(Error('Quick Play room expired.'),{status:404});
   if(!this.room){
    this.loading??=(async()=>{const row=await this.env.DB.prepare('SELECT data FROM social_rooms WHERE id=?').bind(id).first();if(!row)throw Object.assign(new Error('This match could not be found.'),{status:404});this.room=JSON.parse(row.data);})();
    try{await this.loading}catch(error){this.loading=null;throw error;}

@@ -1,3 +1,4 @@
+import {queueDeviceScore} from './device-scores.js';
 import {metricFor,scoreEvent,validRun} from './rules.js?v=mega1';
 // Scores use the signed-in arcade profile, never a name or identity supplied by a game.
 export function createTracker({fetcher=globalThis.fetch,storage=globalThis.localStorage,batchMs=0,setTimer=globalThis.setTimeout,clearTimer=globalThis.clearTimeout,onSynced=()=>{}}={}){
@@ -38,11 +39,17 @@ export function createTracker({fetcher=globalThis.fetch,storage=globalThis.local
  };
 }
 let tracker;
-function browserTracker(){if(typeof window==='undefined'||document.querySelector('meta[name=guest]'))return null;try{
+function browserTracker(){if(typeof window==='undefined'||document.querySelector('meta[name=guest],meta[name=saved-device]'))return null;try{
  if(!tracker&&window.parent!==window)tracker=window.parent.archerboxScoreTracker?.(window,window.archerboxRuntime?.playerKey);
  return tracker??=createTracker({batchMs:12000,onSynced:()=>{window.dispatchEvent(new Event('archerbox:xp-sync'));if(window.parent!==window)window.parent.postMessage({type:'archerbox:xp-sync'},location.origin)}})}catch{return null}}
 export const recordPlay=game=>browserTracker()?.play(game);
-export const recordProgress=data=>browserTracker()?.record(data);
+export function recordProgress(data){
+ if(globalThis.window?.savedPlayer){
+  try{queueDeviceScore(localStorage,window.savedPlayer.marker,data)}catch{}
+  return;
+ }
+ return browserTracker()?.record(data);
+}
 export const flushStats=()=>browserTracker()?.refresh().catch(()=>{});
 if(typeof window!=='undefined'){
  const flushNow=()=>{if(tracker)void tracker.flush()};

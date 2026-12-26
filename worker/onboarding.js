@@ -1,3 +1,4 @@
+import {deviceAlias} from './device.js';
 import {reliableRead} from './profile-recovery.js';
 import {usernameChoice} from '../public/onboarding/rules.js';
 export const privateResponse=response=>{
@@ -43,7 +44,9 @@ export async function runtimeDocument(asset,request,env,profile,recovered=false)
   const lobby=code&&['/','/index','/index.html'].includes(new URL(request.url).pathname);
   const initial=lobby?'<meta name="archerbox-profile" content="'+encodeURIComponent(JSON.stringify(profile))+'">':'';
   const gameScript=new URL(request.url).pathname.startsWith('/games/')?'<script src="/settings/game.js?v=1"></script>':'';
-  const markup=initial+'<meta name="archerbox-player-key" content="'+code+'"><script src="/player-runtime.js?v=settings1"></script>'+gameScript;
+  const device=lobby&&!recovered?await deviceAlias(request):'';
+  const marker=device?'<meta name="verified-device" content="'+device+'">':'';
+  const markup=initial+marker+'<meta name="archerbox-player-key" content="'+code+'"><script src="/player-runtime.js?v=settings1"></script>'+gameScript;
   // HTML allows an implicit head or even an omitted <html> tag. Install the
   // same session and save guards before the first game script in every case.
   const source=await asset.text();
@@ -104,10 +107,12 @@ main{padding:28px;max-width:26rem;text-align:center}strong{color:#c0f16b;letter-
 p{color:#d1d5e0;margin:.6em auto 1.4em}button{font:inherit;font-weight:750;color:#182613;background:#c0f16b;padding:12px 26px;border:none;border-radius:12px;cursor:pointer}
 </style></head><body><main><strong>ARCHERBOX</strong><h1>Let’s reconnect</h1>
 <p>Archerbox couldn’t connect just now. Your progress hasn’t been reset.</p>
+<p><a id="device" href="/saved" style="display:inline-block;border-radius:14px;padding:14px 18px;background:#c0f16b;color:#182613;text-decoration:none;font-weight:800">Play with my saved progress →</a></p>
 <p id="status" role="status">Try again in a moment.</p><button onclick="location.reload()">Try again</button>
 <p><a id="quick" style="color:#c0f16b;font-weight:750" href="/quick">Quick Play · Solo or room code →</a></p></main>
 <script>
 try {
+  document.getElementById('device').hash=location.hash;
   document.getElementById('quick').hash=location.hash;
   const key='archerbox-connection-attempts', now=Date.now();
   const recent=JSON.parse(sessionStorage.getItem(key)||'[]').filter(t=>now-t<120000);

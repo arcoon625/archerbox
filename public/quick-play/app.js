@@ -2,17 +2,35 @@ import {GAMES} from '../catalog.js';
 const $=id=>document.getElementById(id);
 const games=GAMES.filter(g=>!['wildlife-showdown'].includes(g.id));
 const requested=location.hash.split('/')[1]?.split('?')[0];
-const group=['dogs-v-skeletons','megacolor-hider'];
+const saved=location.pathname==='/saved',profile=window.savedPlayer;
+const choices=saved?(await import('../multiplayer/catalog.js')).FRIEND_GAMES.filter(g=>g.id!=='wildlife-showdown'):[];
+const group=saved?choices.map(g=>g.id):['dogs-v-skeletons','megacolor-hider'];
+function load(key){
+ try{return JSON.parse(localStorage.getItem(key))}catch{return null}
+}
+if(saved){
+ document.title='Saved player · Archerbox';
+ $('home').href='/saved';
+ document.querySelector('header b').textContent='Saved player';
+ $('change').hidden=true;
+ $('instructions').textContent='Share this code with friends you trust. Have them open archer-box.com/saved on their usual browser.';
+ document.querySelector('#play span').textContent='Device saves';
+ $('regular').textContent='Reconnect online ↗';
+}
 let name='',waiting=null,current=null,timer=null;
 async function api(body){
- const r=await fetch('/api/quick',body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
+ if(saved){
+  if(!profile?.current())throw Error('Open the browser where you usually play.');
+  body={...body,name:profile.name,color:profile.color,...(['create','join'].includes(body?.action)?{look:load('archerbox-avatar-v1')?.look}:{})};
+ }
+ const r=await fetch(saved?'/api/saved':'/api/quick',body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
  const data=await r.json();
  if(!r.ok)throw Error(data.error||'Try again.');
  return data;
 }
 function show(page){
  clearTimeout(timer);
- for(const id of ['intro','games','waiting','play'])$(id).hidden=id!==page;
+ for(const id of ['missing','intro','games','waiting','play'])$(id).hidden=id!==page;
  document.body.style.overflow=page==='play'?'hidden':'';
  $('error').textContent='';
  if(page!=='play')$('mount').replaceChildren();
@@ -22,13 +40,22 @@ function show(page){
 const report=e=>$('error').textContent=e.message||'Try again.';
 function lobby(){
  $('welcome').textContent='Hi, '+name;
+ if(saved){
+  const coins=load('archerbox-coins-v1')?.balance;
+  $('saveInfo').textContent=(Number.isSafeInteger(coins)?coins.toLocaleString()+' ArchCoins • ':'')+
+   'Playing from this browser’s saves. Use room codes while Friends is offline. Scores will try to sync when you reconnect.';
+  const portrait=localStorage.getItem('archerbox-avatar-portrait-v1');
+  if(portrait?.startsWith('data:image/png;base64,')&&!$('portrait')){
+   const img=document.createElement('img');img.id='portrait';img.width=64;img.height=64;img.alt='Your saved avatar';img.src=portrait;$('welcome').before(img);
+  }
+ }
  show('games');
 }
 function launch(g,room){
  current=g;show('play');$('title').textContent=g.name;
  const frame=document.createElement('iframe');frame.title=g.name;
  frame.allowFullscreen=true;frame.allow='fullscreen; autoplay';
- frame.src='/games/'+g.id+'/?quick=1'+(room?'&room='+room:'');
+ frame.src='/games/'+g.id+'/?quick='+(saved?'saved':'1')+(room?'&room='+room:'');
  frame.onload=()=>frame.focus();
  $('mount').replaceChildren(frame);
 }
@@ -39,7 +66,7 @@ function render(data){
  waiting=data.code;
  $('roomGame').textContent=game.name;
  $('copy').textContent=data.code.toUpperCase().match(/..../g).join('-')+'  ⧉';
- $('roster').textContent=data.players.length+' / 4 players';
+ $('roster').textContent=data.players.length+' / '+data.limit+' players';
  $('people').textContent=data.players.join(' • ');
  $('start').disabled=!data.host||data.players.length<2;
  $('start').textContent=!data.host?'Waiting for host…':data.players.length<2?'Waiting for friends…':'Start game →';
@@ -64,12 +91,12 @@ action('copy',async()=>{await navigator.clipboard.writeText(waiting);$('copy').t
 action('leave',async()=>{const code=waiting;lobby();await api({action:'leave',code})});
 action('start',async()=>{const code=waiting;const data=await api({action:'start',code});if(waiting===code)render(data)});
 action('back',lobby);
-async function create(game){render(await api({action:'create',game}))}
+async function create(game,track){render(await api({action:'create',game,track}))}
 window.addEventListener('message',e=>{
  if(e.origin!==location.origin||e.source!==$('mount').firstChild?.contentWindow)return;
  if(e.data?.type==='archerbox:lobby')lobby();
- if(['archerbox:mega-friends','archerbox:dogs-friends'].includes(e.data?.type)&&group.includes(current.id)){
-  lobby();create(current.id).catch(report);
+ if(/^archerbox:[a-z-]+-friends$/.test(e.data?.type)&&group.includes(current.id)){
+  lobby();create(current.id,e.data.track).catch(report);
  }
 });
 for(const g of games.sort((a,b)=>Number(b.id===requested)-Number(a.id===requested))){
@@ -79,14 +106,23 @@ for(const g of games.sort((a,b)=>Number(b.id===requested)-Number(a.id===requeste
  el.querySelector('h2').textContent=g.name;
  el.querySelector('button').onclick=()=>launch(g);
  if(group.includes(g.id)){
+  const meta=choices.find(item=>item.id===g.id);
+  let arena;
+  if(meta?.arenas.length>1){
+   arena=document.createElement('select');arena.setAttribute('aria-label',g.name+' arena');
+   arena.style.cssText='width:100%;background:#10131b;color:white;font:inherit;padding:8px;border-radius:10px;margin-bottom:12px';
+   meta.arenas.forEach((a,i)=>arena.add(new Option(a,i)));
+   el.lastElementChild.before(arena);
+  }
   const btn=document.createElement('button');btn.textContent='Create room';btn.className='muted';
-  btn.onclick=()=>{btn.disabled=true;create(g.id).catch(report).finally(()=>btn.disabled=false)};
+  btn.onclick=()=>{btn.disabled=true;create(g.id,arena?.selectedIndex).catch(report).finally(()=>btn.disabled=false)};
   el.lastElementChild.append(btn);
  }
  $('cards').append(el);
 }
 async function open(){
- name=(await api()).name;
+ if(saved&&!profile)return show('missing');
+ name=saved?profile.name:(await api()).name;
  if(name)lobby();
  else show('intro');
 }

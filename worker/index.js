@@ -1,3 +1,4 @@
+import {deviceAlias,savedPrefix} from './device.js';
 import {quickRoute,quickPlay} from './quick-play.js';
 import {levelCache,pagePlayer,forgetPagePlayer,reliableRead} from './profile-recovery.js';
 export {RecentPlayer} from './profile-recovery.js';
@@ -146,6 +147,10 @@ export default {
       const identity = url.pathname==='/api/session'&&!registration
         ? await checkedPlayer(request,env.DB)
         : await browserIdentity(request,env.DB,!!registration);
+      if(handler===handleCharts&&request.headers.has('X-Saved-Device')&&
+         (!identity.id||request.headers.get('X-Saved-Device')!==await deviceAlias(request))){
+        return privateResponse(json({error:'Reopen your original player to sync.'},409));
+      }
       // Never trust identity headers supplied by an internet visitor.
       const headers = new Headers(request.headers);
       for (const name of [...headers.keys()]) if (name.startsWith('oai-authenticated-user-')) headers.delete(name);
@@ -186,7 +191,11 @@ export default {
         return room.fetch(new Request(request,{headers}));
       }
       const getRoomScore=env.MATCH_ROOMS?async(user,roomId)=>{
-        const room=env.MATCH_ROOMS.get(env.MATCH_ROOMS.idFromName(roomId));
+        if(roomId.startsWith(savedPrefix)){
+          user=await deviceAlias(request,roomId);
+          if(!user)throw Object.assign(Error('Use the original browser.'),{status:403});
+        }
+        const room=env.MATCH_ROOMS.get(env.MATCH_ROOMS.idFromName(roomId.startsWith(savedPrefix)?'quick:'+roomId:roomId));
         const result=await room.fetch(new Request(new URL('/api/social/room/'+roomId+'/score',url),{headers:{'oai-authenticated-user-id':user}}));
         if(!result.ok)throw Object.assign(new Error('That match does not belong to you.'),{status:result.status});
         return result.json();

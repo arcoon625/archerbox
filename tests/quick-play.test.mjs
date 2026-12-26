@@ -39,3 +39,53 @@ test('temporary players can start private games with D1 down, without profile ac
   assert.equal((await post(cookies[0],cmd,path+'/score')).ok,false);
  }
 });
+
+test('saved games share the active device generation only, without changing account or temporary saves',async()=>{
+ const {readFileSync}=await import('node:fs'),vm=await import('node:vm');
+ const source=readFileSync(new URL('../public/quick-play/device.js',import.meta.url),'utf8');
+ const prefix='archerbox-save:season:',values=new Map([
+  ['__archerbox_restart_epoch','season'],[prefix+'archerbox-lobby-v1',JSON.stringify({profile:{name:'TestPlayer'}})],
+  [prefix+'archerbox-dogs-v-skeletons-v1','saved'],['archerbox-dogs-v-skeletons-v1','old']
+ ]);
+ const raw={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)};
+ function open(){
+  const window={fetch:()=>{},addEventListener(){}};
+  vm.runInNewContext(source,{window,localStorage:raw,sessionStorage:raw,document:{querySelector:()=>({content:'alpha'})},location:{pathname:'/saved'}});
+  return window;
+ }
+ const page=open();
+ assert.equal(page.savedPlayer.name,'TestPlayer');
+ assert.equal(page.localStorage.getItem('archerbox-dogs-v-skeletons-v1'),'saved');
+ page.localStorage.setItem('archerbox-dogs-v-skeletons-v1','next');
+ assert.equal(values.get(prefix+'archerbox-dogs-v-skeletons-v1'),'next');
+ assert.equal(values.get('archerbox-dogs-v-skeletons-v1'),'old');
+ values.set(prefix+'archerbox-verified-device','different');
+ assert.equal(open().savedPlayer,undefined);
+ values.delete(prefix+'archerbox-verified-device');
+ values.set('__archerbox_restart_pending','yes');
+ assert.throws(()=>page.localStorage.setItem('archerbox-dogs-v-skeletons-v1','bad'));
+ assert.equal(open().savedPlayer,undefined);
+});
+
+test('scores stay on the original device until accepted, with one cumulative high score per run',async()=>{
+ const {queueDeviceScore,syncDeviceScores}=await import('../public/charts/device-scores.js');
+ const data=new Map(),storage={get length(){return data.size},key:i=>[...data.keys()][i],getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+ for(const progress of [5,12,9])queueDeviceScore(storage,'alpha',{game:'dogs-v-skeletons',event:'elimination',run:'test',progress});
+ assert.equal(data.size,1);
+ let sent=0,offline=true;
+ const send=async(path,opts)=>{
+  if(offline)return Response.json({},{status:503});
+  if(path.endsWith('/play'))return Response.json({session:'session'});
+  assert.equal(opts.headers['X-Saved-Device'],'alpha');
+  assert.equal(JSON.parse(opts.body).progress,12);sent++;
+  return Response.json({ok:true});
+ };
+ const sync=syncDeviceScores('alpha','player',{send,storage});
+ assert.equal(await sync(),1);
+ offline=false;
+ await syncDeviceScores('other','other',{send,storage})();
+ assert.equal(sent,0);
+ assert.equal(await sync(),0);
+ assert.equal(await sync(),0);
+ assert.equal(sent,1);
+});
