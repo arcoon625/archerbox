@@ -1,6 +1,7 @@
 import {holidayForItem,holidayOffer} from '../events/holidays.js?v=emotes1';
 // Every reward is earned by playing. Avatar items and Ranger Supply purchases share one wallet.
 export const REWARDS=[
+ ['monster-world','Monster World','elimination','Monsters defeated','Defeat monsters with the family blade.',120],
  ['megacolor-hider','Megacolor Hider','find','Hider tagged','Tag a painted hider as a seeker.',90],
  ['megacolor-hider','Megacolor Hider','survive','Camouflage win','Stay hidden until time runs out.',24],
  ['dogs-v-skeletons','Dogs v Skeletons','elimination','Skeletons defeated','Defeat skeletons with your dog or blaster.',180],

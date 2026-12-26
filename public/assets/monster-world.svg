@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#1d154f"/><stop offset=".6" stop-color="#d84fb4"/><stop offset=".78" stop-color="#ffac70"/><stop offset="1" stop-color="#472250"/></linearGradient>
+ <linearGradient id="coat" x2=".9" y2=".3"><stop stop-color="#4cbcab"/><stop offset=".55" stop-color="#254568"/><stop offset="1" stop-color="#141332"/></linearGradient>
+ <linearGradient id="skin" x2=".95" y2=".5"><stop stop-color="#d8ff80"/><stop offset=".4" stop-color="#82ab57"/><stop offset="1" stop-color="#284048"/></linearGradient>
+ <linearGradient id="bus" x2=".3" y2="1"><stop stop-color="#fff396"/><stop offset=".34" stop-color="#ffb61c"/><stop offset="1" stop-color="#f45c17"/></linearGradient>
+ <radialGradient id="rift"><stop stop-color="#1a0c43"/><stop offset=".65" stop-color="#6a19db"/><stop offset=".79" stop-color="#ff67fd"/><stop offset=".81" stop-color="#fff"/><stop offset=".84" stop-color="#ef53ff"/><stop offset="1" stop-color="#f026ff" stop-opacity="0"/></radialGradient>
+ <radialGradient id="beam"><stop stop-color="#fffe93"/><stop offset="1" stop-color="#ffe45a" stop-opacity="0"/></radialGradient>
+ <g id="tree" fill="#1b1138"><path d="M0 0v-100h10V0zM5-186l-33 88h14l-28 41h14l-17 30h100L36-57h16L22-98h13z"/></g>
+ <g id="head" stroke="#130e2e" stroke-width="7" stroke-linejoin="round">
+  <path d="M-88-87h167l30 17-8 138-24 24-165-8z" fill="#33484c"/>
+  <path d="M-91-82H78V84H-91z" fill="url(#skin)"/>
+  <path d="M-99-75v-30l165-6 51 21-2 60-34-4-4-24-28 4v-19l-56 8-2-15z" fill="#242343"/>
+  <path d="M-78-42l60 14-3 37-61-7zm79 16 62-17-2 45L5 7zM-64 31l116-6v43l-120-9z" fill="#15112e"/>
+  <path fill="#eaff44" stroke="none" d="M-69-25l39 7v15l-41-4zM15-16l34-10v20L16-3z"/>
+  <path fill="#ffecae" stroke="none" d="M-58 33h19v12h-19zm44-1H3v13h-17zm24 0h18v16H10zm13 19h14v11H23z"/>
+ </g>
+</defs>
+<path fill="url(#sky)" d="M0 0h960v540H0z"/>
+<path fill="#372055" d="M0 115l146-50 34 12 142-32-127 62-57-6-138 72zm960-4L735 28l62 62-166-17 329 116z"/>
+<path fill="#ffabba" d="M0 196l244-62-113 54 143-8-274 48zm960 42-369-87 280 84z"/>
+<circle cx="467" cy="225" r="267" fill="url(#rift)"/>
+<g transform="translate(467 225)" fill="none" stroke-linecap="round">
+ <circle r="185" stroke="#fa9bff" stroke-width="6" stroke-dasharray="123 34 243 7 24 44"/>
+ <circle r="157" stroke="#ec6ffa" stroke-width="3" stroke-dasharray="250 40 82 50"/>
+ <circle r="228" stroke="#fff" stroke-width="3" stroke-dasharray="46 73 221 143"/>
+ <path stroke="#ffe1ff" stroke-width="6" d="M-63-215l-45 65-14-8-34 54M119-178l48-23-10 31 71-10-13 23 98-12M-190-107l-43-9 4 24-55-9 16 18-101 7"/>
+</g>
+<g fill="#2c1a4a"><path d="M0 313l80-55 87 31 34-44 86 46v107H0zm620-23 66-73 66 46 125-60 83 44v135H620z"/></g>
+<use href="#tree" x="145" y="339"/><use href="#tree" x="41" y="336"/><use href="#tree" x="915" y="287"/><use href="#tree" x="633" y="377"/>
+<path fill="#221534" d="M0 355h960v185H0z"/><path fill="#4d355f" d="M400 355h159l300 185H124z"/>
+<path fill="#ffbd70" d="M471 377h12l6 21h-20zm-4 41h25l8 37h-38zm-9 69h51l9 53h-66z"/>
+<!-- Mutant rex against the portal -->
+<g stroke-linejoin="round" stroke="#130e32" stroke-width="7">
+ <path d="M608 334l-49-99-104-71-107 42-27-56 29-46 113-46 81 16 77 98 126 74 12 99z" fill="#27224b"/>
+ <path d="M525 71l40-53 9 65 62-42-19 80 65-15-31 71 63-4-31 39-92-51z" fill="#ff379c"/>
+ <path d="M496 151l-142 64-8 44 152-24 52-31z" fill="#211735"/>
+ <path d="M354 157l17 47 12-48 25 30 7-39 24 29 9-41m-85 94 17-26 10 19 18-28 15 23 22-39 14 26" fill="#fff0bc" stroke-width="3"/>
+ <path d="M324 140l28-35 99-46 69 23-55 59-119 32z" fill="#443865"/>
+ <path fill="#ff4fa4" d="M434 103l68-20-28 36h-25z"/><path d="M342 124l17-7-4 14z"/>
+</g>
+<!-- School bus -->
+<g transform="translate(39 221) rotate(-6 172 139)" stroke="#15112e" stroke-width="8" stroke-linejoin="round">
+ <path d="M9 159v111h65v-99m152 13v99h57V162m64-24v85h33v-99" fill="#100e2c"/>
+ <path d="M16 20L255 0l132 76v117l-126 58-246-12z" fill="url(#bus)"/>
+ <path fill="#212042" d="M35 59l207-13v77L37 131zm234-14 103 49v50l-103-15z"/>
+ <path d="M39 61l70-3-61 67H38zm106-7h60l-64 69h-58z" fill="#695584" stroke="none"/>
+ <path d="M135 51v74m168-67v75m40-48v50" stroke="#fca925"/>
+ <path d="M273 151l112 4m-112 25 113-11m-114 38 113-24" fill="none"/>
+ <path d="M7 155l30-30 198-4 31 30v78H7z" fill="url(#bus)"/>
+ <path d="M7 156l254-5M1 219h271v26H1zM77 165h120v55H77z" fill="#272337"/>
+ <path stroke="#997c87" stroke-width="4" d="M81 177h112m-112 13h112m-112 14h112"/>
+ <path fill="#fffddd" d="M16 172h44v31H16zm197-6h43v32h-43z"/>
+ <circle cx="36" cy="37" r="11" fill="#ff3031"/><circle cx="233" cy="23" r="11" fill="#ff3031"/>
+ <text x="134" y="41" transform="rotate(-4 80 24)" text-anchor="middle" font-family="sans-serif" font-size="23" font-weight="900" fill="#180e22" stroke="none">SCHOOL BUS</text>
+ <g fill="url(#beam)" stroke="none"><circle cx="38" cy="185" r="69"/><circle cx="233" cy="181" r="69"/></g>
+</g>
+<g transform="translate(539 344) scale(.36) rotate(-8)"><path fill="#11314b" d="M-101 75h185l34 314H39L0 200l-25 189h-91z"/><use href="#head"/></g>
+<!-- Reaching zombie -->
+<g stroke="#120f2f" stroke-width="12" stroke-linejoin="round">
+ <path fill="url(#coat)" d="M640 573l37-167 67-67 153 14 111 55v166z"/>
+ <path fill="#121732" d="M697 419l-91-51-33 77 96 66z"/>
+ <path fill="url(#skin)" d="M668 414l-81-51-23-47-30 4 3 47-73-30-16 25 56 34-67-7-4 29 75 11-48 20 13 29 85-27 70 29z"/>
+ <path fill="#172139" d="M752 397l60 38-21 113h-67l46-100z"/>
+</g>
+<use href="#head" transform="translate(809 256) rotate(12) scale(1.48)"/>
+</svg>

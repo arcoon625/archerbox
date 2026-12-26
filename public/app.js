@@ -13,7 +13,7 @@ import {createReloadNotice} from './game-errors.js?v=recovery1';
 import {coinButton,initCoinUI} from './economy/ui.js?v=mega1';
 import {openFantasy,closeFantasy} from './fantasy/app.js?v=football27';
 import {initFriends,socialApi,syncFriendAvatar} from './friends.js?v=budget1';
-import {GAMES,CATEGORIES,findGames} from './catalog.js?v=megafriends1';
+import {GAMES,CATEGORIES,findGames} from './catalog.js?v=monster1';
 import {deliverGift} from './economy/gift.js?v=4';
 const acceptedPlayer=initialPlayer()??await requirePlayer();
 await deliverGift(acceptedPlayer);

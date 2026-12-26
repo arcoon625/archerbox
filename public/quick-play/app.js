@@ -1,4 +1,4 @@
-import {GAMES} from '../catalog.js';
+import {GAMES} from '../catalog.js?v=monster1';
 const $=id=>document.getElementById(id);
 const games=GAMES.filter(g=>!['wildlife-showdown'].includes(g.id));
 const requested=location.hash.split('/')[1]?.split('?')[0];

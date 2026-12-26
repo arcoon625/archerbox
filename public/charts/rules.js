@@ -1,6 +1,7 @@
 export const DAY=86400000;
 export const PERIODS=[{id:'all-time',name:'All-time'},{id:'monthly',name:'Monthly'},{id:'weekly',name:'Weekly'},{id:'daily',name:'Daily'}];
 export const METRICS=[
+ ['monster-world','Monsters defeated',{elimination:1},60,20],
  ['megacolor-hider','Camouflage points',{find:1,survive:5},60,10],
  ['dogs-v-skeletons','Skeletons defeated',{elimination:1},180,30],
  ['build-battle','Wins',{win:1},4,2],
