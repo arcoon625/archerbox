@@ -1,4 +1,4 @@
-import {FRIEND_GAMES,friendGame} from './multiplayer/catalog.js?v=dogpack1';
+import {FRIEND_GAMES,friendGame} from './multiplayer/catalog.js?v=megafriends1';
 import {CATEGORIES,itemById,readSavedLook,STORAGE_KEY} from './avatar/catalog.js?v=emotes1';
 import {initFriendChat} from './friend-chat.js?v=chat1';
 const $=id=>document.getElementById(id),escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -26,7 +26,7 @@ function renderCityParties(){
   const joined=invites.filter(i=>i.status==='accepted').length;
   const names=invites.map(i=>escape(i.name)+' · '+i.status).join('<br>');
   const game=friendGame(invites[0].game);
-  const button=joined?`<button type="button" data-city-open="${escape(party)}">${game.id==='dogs-v-skeletons'?'Open Dog Shop':game.id==='school-trouble'?'Open school':game.id==='obstacle-rush'?'Open course':game.id==='jurassic-island'?'Open parks':game.id==='riverbank-fishing'?'Open river':'Open city lobby'} ▶</button>`:'';
+  const button=joined?`<button type="button" data-city-open="${escape(party)}">${game.id==='megacolor-hider'?'Open color lobby':game.id==='dogs-v-skeletons'?'Open Dog Shop':game.id==='school-trouble'?'Open school':game.id==='obstacle-rush'?'Open course':game.id==='jurassic-island'?'Open parks':game.id==='riverbank-fishing'?'Open river':'Open city lobby'} ▶</button>`:'';
   return `<article class="incomingInvite"><b>${escape(game.name)} · ${escape(game.arenas[invites[0].track])}</b><small>${names}</small><div>${button}</div></article>`;
  }).join('');
  for(const button of container.querySelectorAll('[data-city-open]'))button.onclick=()=>run(()=>socialApi('group-party',{party:button.dataset.cityOpen}));

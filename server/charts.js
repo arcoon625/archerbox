@@ -48,11 +48,12 @@ async function updatePresence(db,id,body,t){
    ON CONFLICT(user_id,tab) DO UPDATE SET game=excluded.game,seen=excluded.seen,seq=excluded.seq WHERE excluded.seq>chart_presence.seq`).bind(id,tab,game,t,seq)
  ]);
 }
-async function checkRoom(db,id,game,run,progress,getRoomScore){
+async function checkRoom(db,id,game,run,progress,getRoomScore,event){
  if(!run.startsWith('room:'))return;
  if(getRoomScore){
   const live=await getRoomScore(id,run.slice(5));
   if(live.game!==game)fail('That match is for another game.');
+  if(game==='megacolor-hider'&&progress>(live.camouflage?.[event]||0))fail('That score is not in this match yet.');
   if(game==='mini-golf'&&(!live.fullGolfRound||progress!==1))fail('Finish all six holes together first.');
   if((game==='breakaway-tag'||game==='skyline-chase')&&progress>live.crossings)fail('Those crossings are not in this match yet.');
   if((game==='neon-clash'||game==='dogs-v-skeletons')&&progress>live.kills)fail('Those kills are not in this match yet.');
@@ -64,6 +65,7 @@ async function checkRoom(db,id,game,run,progress,getRoomScore){
  if((room.game||'turbo-kart-racing')!==game)fail('That match is for another game.');
  if(game==='mini-golf'&&(!fullGolfRound(room)||progress!==1))fail('Finish all six holes together first.');
  if((game==='breakaway-tag'&&progress>breakawayCrossings(room,seat))||(game==='skyline-chase'&&progress>skylineCrossings(room,seat)))fail('Those crossings are not in this match yet.');
+ if(game==='megacolor-hider'&&progress>(room.players[seat].score?.[event]||0))fail('That score is not in this match yet.');
  if(game==='dogs-v-skeletons'&&progress>(room.match?.team?.[seat]?.kills||0))fail('Those skeletons are not in this match yet.');
  if(game==='neon-clash'){
   const actor=room.match?.actors?.find(a=>a.seat===seat&&a.human);
@@ -76,7 +78,7 @@ async function progress(db,id,body,t,getRoomScore){
  const active=await db.prepare('SELECT * FROM chart_sessions WHERE id=? AND user_id=? AND game=?').bind(session,id,game).first();
  if(!active)fail('Open this game to start tracking.',403);
  if(t-active.started>12*60*60*1000)fail('Start a fresh tracking session.',410);
- await checkRoom(db,id,game,run,incoming,getRoomScore);
+ await checkRoom(db,id,game,run,incoming,getRoomScore,event);
  if(game==='wildlife-showdown'&&!await confirmWildlifeWin(db,id,run,incoming))fail('Win a bot battle to post this score.');
  const keys=[id,game,run,event],old=await db.prepare('SELECT progress FROM chart_progress WHERE user_id=? AND game=? AND run=? AND event=?').bind(...keys).first();
  if(incoming<=(old?.progress||0))return {ok:true,added:0};

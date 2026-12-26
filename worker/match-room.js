@@ -27,7 +27,7 @@ export class MatchRoom {
  view(user,connection,ack){return {...publicRoom(this.room,user,connection),...(ack===undefined?{}:{ack}),transport:'live'};}
  async persist(force=false){
   if(this.retired||!this.room)return;
-  const now=Date.now(),adventure=isCoopAdventure(this.room.game)||this.room.game==='dogs-v-skeletons';
+  const now=Date.now(),adventure=isCoopAdventure(this.room.game)||['dogs-v-skeletons','megacolor-hider'].includes(this.room.game);
   if(!force&&now-this.savedAt<(adventure?5000:1000))return;
   if(this.saving)return force?this.saving.then(()=>this.persist(true)):this.saving;
   this.savedAt=now;
@@ -71,7 +71,7 @@ export class MatchRoom {
   tickRoom(this.room,Date.now());
   const connection=applyRoomCommand(this.room,user,body,Date.now());
   const turnAction=[WILDLIFE,'alpine-archery','build-battle'].includes(this.room.game)&&['ready','event'].includes(body.action);
-  this.checkpoint(terminal(this.room)||turnAction||this.room.game==='fruit-seas'&&(body.action==='leave'||status!==this.room.status)||['build-battle','shark-attack','dodgeball-arena','skyline-chase','riverbank-fishing','obstacle-rush','school-trouble','jurassic-island','dogs-v-skeletons'].includes(this.room.game)&&body.action==='leave');
+  this.checkpoint(terminal(this.room)||turnAction||this.room.game==='fruit-seas'&&(body.action==='leave'||status!==this.room.status)||['build-battle','shark-attack','dodgeball-arena','skyline-chase','riverbank-fishing','obstacle-rush','school-trouble','jurassic-island','dogs-v-skeletons','megacolor-hider'].includes(this.room.game)&&body.action==='leave');
   return respond?this.view(user,connection,body.requestId):null;
  }
  async forgetPlayer(id,user){
@@ -96,7 +96,7 @@ export class MatchRoom {
    if(!this.room.players.some(p=>p.id===user))return json({error:'This match belongs to other players.'},403);
    if(url.pathname.endsWith('/score')&&request.method==='GET'){
     const seat=this.room.players.findIndex(p=>p.id===user);
-    return json({game:this.room.game||'turbo-kart-racing',...(this.room.game==='mini-golf'?{fullGolfRound:fullGolfRound(this.room)}:{}),...(this.room.game==='breakaway-tag'?{crossings:breakawayCrossings(this.room,seat)}:{}),...(this.room.game==='skyline-chase'?{crossings:skylineCrossings(this.room,seat)}:{}),kills:this.room.game==='dogs-v-skeletons'?this.room.match.team[seat].kills:this.room.match?.actors?.find(a=>a.seat===seat&&a.human)?.kills||0});
+    return json({game:this.room.game||'turbo-kart-racing',...(this.room.game==='mini-golf'?{fullGolfRound:fullGolfRound(this.room)}:{}),...(this.room.game==='breakaway-tag'?{crossings:breakawayCrossings(this.room,seat)}:{}),...(this.room.game==='skyline-chase'?{crossings:skylineCrossings(this.room,seat)}:{}),...(this.room.game==='megacolor-hider'?{camouflage:this.room.players[seat].score}:{}),kills:this.room.game==='dogs-v-skeletons'?this.room.match.team[seat].kills:this.room.match?.actors?.find(a=>a.seat===seat&&a.human)?.kills||0});
    }
    if(request.headers.get('Upgrade')?.toLowerCase()==='websocket'){
     if(request.headers.get('Origin')!==url.origin)return json({error:'Open this match from Archerbox.'},403);

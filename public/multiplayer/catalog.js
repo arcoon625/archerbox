@@ -1,3 +1,4 @@
+import {maps as megaMaps} from '../games/megacolor-hider/rules.js?v=party1';
 import {arenas as rushArenas} from '../games/obstacle-rush/arenas.js';
 import {themes} from '../games/build-battle/rules.js';
 import {modes} from '../games/dodgeball-arena/rules.js?v=modes2';
@@ -7,6 +8,7 @@ import {COURSES} from '../games/mini-golf/rules.js?v=golf-friends1';
 
 export const FRIEND_GAMES=[
  {id:'wildlife-showdown',name:'Wildlife Showdown',arenas:['Forest Arena'],detail:'1v1 card duel · Bring three animals from your collection'},
+ {id:'megacolor-hider',name:'Megacolor Hider',arenas:megaMaps.map(m=>m.name),detail:'2–4 players · Pick two seekers in the lobby. Bots fill the other spots.',groupSize:4},
  {id:'dogs-v-skeletons',name:'Dogs v Skeletons',arenas:['Moonlit Crypt'],detail:'2–4 friends · Bring your dogs, revive teammates and earn bucks together',groupSize:4},
  {id:'school-trouble',name:'School Trouble',arenas:['After school'],detail:'2–4 friends · Share six keys and escape together',groupSize:4},
  {id:'obstacle-rush',name:'Ultimate Obstacle Rush',arenas:rushArenas.map(a=>a.name),detail:'2–4 friends · Race to the buzzer',groupSize:4},

@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Megacolor Hider</title>
-<link rel="stylesheet" href="../touch-joystick.css"><link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../touch-joystick.css"><link rel="stylesheet" href="style.css?v=party1">
 </head><body>
 <canvas id="world" aria-label="3D camouflage arena"></canvas>
 <main id="lobby">
@@ -11,7 +11,11 @@
   <header><h1>Pick a map</h1><span id="total">9 MAPS</span></header>
   <div id="maps"></div>
   <button id="choose"><span><small>2 SEEKERS</small><strong id="pair"></strong></span><b>Change ›</b></button>
-  <button class="primary" id="play">Play as hider</button>
+  <div id="group" hidden></div>
+  <div id="actions">
+   <button id="invite"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M1 21v-3a8 6 0 0 1 16 0v3zM19 7h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/></svg><span>Invite friends</span></button>
+   <button class="primary" id="play">Play as hider</button>
+  </div>
  </section>
  <div id="caption"><strong id="location"></strong><span id="sub"></span></div>
 </main>
@@ -35,6 +39,7 @@
  </div>
  <button id="skip">Ready early ›</button>
 </div>
+<button id="linkStatus" hidden></button>
 <dialog id="picker">
  <h2>Pick two seekers</h2>
  <p>Tap a player to switch out the first pick. Pick yourself to join the search!</p>
@@ -48,5 +53,5 @@
  <button id="again" class="primary">Play again</button>
  <button id="back">Back to lobby</button>
 </dialog>
-<script type="module" src="../../bridge.js"></script><script type="module" src="game.js"></script>
+<script type="module" src="../../bridge.js"></script><script type="module" src="game.js?v=party1"></script>
 </body></html>

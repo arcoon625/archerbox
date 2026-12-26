@@ -99,13 +99,13 @@ export function disguise(m,p){
  return p.pose===target.pose?best:p.pose?best*.79:best*.58;
 }
 export function pickPair(pair,i){return pair.includes(i)?pair:[pair[1],i]}
-export function start(m,pair,rand=Math.random){
+export function start(m,pair,rand=Math.random,humans=[0]){
  if(new Set(pair).size!==2||pair.length!==2||pair.some(i=>!names[i]))throw Error('Pick two seekers');
  const stock=m.spots.slice(),players=names.map((name,id)=>{
   const seek=pair.includes(id);
-  const p={id,name,seek,x:seek?(pair[0]===id?-2:2):id?Math.ceil(id/2)*(id%2?1:-1)*1.24:0,z:seek?-3:3,
+  const p={id,name,seek,human:humans.includes(id),tags:0,x:seek?(pair[0]===id?-2:2):id?Math.ceil(id/2)*(id%2?1:-1)*1.24:0,z:seek?-3:3,
    path:[],color:-1,pose:0,angle:seek?0:Math.PI,risk:0,found:false,walk:false,replan:0};
-  if(id&&!seek){
+  if(!p.human&&!seek){
    const spot=stock.splice(Math.floor(rand()*stock.length),1)[0];
    p.dest=spot;p.path=route(m,p,spot);p.skill=rand();
   }
@@ -121,52 +121,54 @@ function settle(g,p){
 }
 export function release(g){
  if(g.phase!=='hide')return;
- for(const p of g.hiders)if(p.id){Object.assign(p,{x:p.dest.x,z:p.dest.z});settle(g,p)}
+ for(const p of g.hiders)if(!p.human&&p.dest){Object.assign(p,{x:p.dest.x,z:p.dest.z});settle(g,p)}
  g.phase='seek';g.time=75;
 }
-export function paint(g,c){
- if(g.phase!=='hide'||g.me.seek||!Number.isInteger(c)||c<0||c>=g.m.colors.length)return;
- g.me.color=c;
+export function paint(g,c,player=g.me){
+ if(g.phase!=='hide'||player.seek||player.found||!Number.isInteger(c)||c<0||c>=g.m.colors.length)return;
+ player.color=c;
 }
 function found(g,p,s){
- p.found=true;g.events.push(s.name+' found '+(p.id?p.name:'you')+'!');
- if(!s.id)g.tags++;
- if(!p.id||g.hiders.every(h=>h.found))g.phase='over';
+ p.found=true;p.walk=false;s.tags++;
+ g.events.push(s.name+' found '+(p.id||g.shared?p.name:'you')+'!');
+ if(s===g.me)g.tags++;
+ if((!g.shared&&p===g.me)||g.hiders.every(h=>h.found))g.phase='over';
 }
-export function tag(g){
- if(!g.me.seek||g.phase!=='seek')return false;
- const p=g.hiders.filter(h=>!h.found&&dist(h,g.me)<2.6&&clear(g.m,g.me,h)).sort((a,b)=>dist(g.me,a)-dist(g.me,b))[0];
+export function tag(g,seeker=g.me){
+ if(!seeker.seek||g.phase!=='seek')return false;
+ const p=g.hiders.filter(h=>!h.found&&dist(h,seeker)<2.6&&clear(g.m,seeker,h)).sort((a,b)=>dist(seeker,a)-dist(seeker,b))[0];
  if(!p)return false;
- found(g,p,g.me);return true;
+ found(g,p,seeker);return true;
 }
-export function tick(g,dt,x,z){
+export function tick(g,dt,x,z,inputs){
  if(g.phase==='over')return;
  const {me,m}=g;
  g.time=Math.max(0,g.time-dt);
- if(!me.seek||g.phase==='seek'){
-  me.walk=!!(x||z);
-  if(me.walk){me.pose=0;me.angle=Math.atan2(x,z);move(m,me,x*dt*5.6,z*dt*5.6)}
+ for(const p of g.players)if(p.human&&!p.found&&(!p.seek||g.phase==='seek')){
+  const v=inputs?inputs[p.id]:{x,z};
+  p.walk=!!(v?.x||v?.z);
+  if(p.walk){p.pose=0;p.angle=Math.atan2(v.x,v.z);move(m,p,v.x*dt*5.6,v.z*dt*5.6)}
  }
  if(g.phase==='hide'){
-  for(const p of g.hiders)if(p.id&&p.path.length){
+  for(const p of g.hiders)if(!p.human&&p.path.length){
    follow(m,p,dt,3.5);
    if(!p.path.length)settle(g,p);
   }
   if(!g.time)release(g);
   return;
  }
- for(const s of g.seekers)if(s.id){
+ for(const s of g.seekers)if(!s.human){
   s.replan-=dt;
   if(s.replan<=0||!s.path.length){
    const target=m.spots[Math.floor(g.rand()*m.spots.length)];
    s.path=route(m,s,target);s.replan=8;
   }
-  follow(m,s,dt,me.seek?2.85:3.45);
+  follow(m,s,dt,g.seekers.some(a=>a.human)?2.85:3.45);
  }
  for(const p of g.hiders)if(!p.found){
   const cover=disguise(m,p);
   let danger=0,watcher;
-  for(const s of g.seekers)if(s.id){
+  for(const s of g.seekers)if(!s.human){
    const d=dist(s,p);
    if(d>9||!clear(m,p,s))continue;
    const facing=((p.x-s.x)*Math.sin(s.angle)+(p.z-s.z)*Math.cos(s.angle))/Math.max(d,.01);

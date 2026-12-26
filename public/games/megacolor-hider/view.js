@@ -2,7 +2,7 @@ import * as T from '../../vendor/three.module.js';
 import {botAvatar} from '../../avatar/bot.js';
 import {avatarSlot,readSavedLook} from '../../avatar/world-avatar.js?v=playavatar1';
 import {scenery} from './scenery.js';
-import {crosses,buildMap,clamp,clear} from './rules.js';
+import {crosses,buildMap,clamp,clear} from './rules.js?v=party1';
 
 const ball=new T.SphereGeometry(1,20,14),cube=new T.BoxGeometry(),cylinder=new T.CylinderGeometry(1,1,1,24);
 const ink=0x201836,white=0xfffaff;
@@ -111,18 +111,20 @@ export function createView(canvas){
   scene.background=new T.Color(sky);scene.fog=new T.Fog(sky,19,57);
   for(const obj of current.userData.objects)obj.visible=true;
  }
- function makeActor(id){
+ function makeActor(id,player,local){
   const root=joint(scene),plain=joint(root),s=suit(root);
   const shadow=part(root,cylinder,new T.MeshBasicMaterial({color:0x341f58,transparent:true,opacity:.2}),0,.036,0,.52,.012,.39);
   const ring=part(root,new T.TorusGeometry(.56,.034,8,36),white,0,.06,0,1);
   ring.rotation.x=1.57;
   let avatar;
-  if(id===0)avatar=avatarSlot(plain,{pets:false}).setLook(readSavedLook());
+  if(local||player.look)avatar=avatarSlot(plain,{pets:false}).setLook(local?readSavedLook():player.look);
   if(!avatar){avatar=botAvatar(id+4);plain.add(avatar)}
   const flag=joint(root,0,2.93,0);
   part(flag,new T.ConeGeometry(.21,.38,5),0xff293c,0,0,0,1).rotation.x=Math.PI;
   root.scale.setScalar(.84);
-  return {root,s,avatar,plain,shadow,ring,flag};
+  const label=document.createElement('span');label.className='friendTag';label.hidden=true;
+  document.getElementById('hud').append(label);
+  return {root,s,avatar,plain,shadow,ring,flag,label};
  }
  function resize(){
   if(w===innerWidth&&h===innerHeight)return;
@@ -148,7 +150,7 @@ export function createView(canvas){
   const menu=!g,waiting=g?.me.seek&&g.phase==='hide';
   lobby.group.visible=menu;
   if(menu&&lastThumb<thumbs.length)thumbnail();
-  actors.forEach(a=>{a.root.visible=false});
+  actors.forEach(a=>{a.root.visible=false;a.label.hidden=true});
   cam.clearViewOffset();cam.aspect=w/h;cam.fov=46;cam.updateProjectionMatrix();
   if(menu){
    lobby.tick(t);
@@ -158,26 +160,34 @@ export function createView(canvas){
    cam.lookAt(0,1.33,3);
    cam.setViewOffset(w,h,portrait?0:w*.223,portrait?h*.196:-h*.11,w,h);
   }else{
-   const {me}=g;
+   const me=g.watching||g.me;
    const length=clamp(h/w*5.7,8.35,12.6);
    cam.position.set(me.x+Math.sin(yaw)*length*Math.cos(pitch),1.04+length*Math.sin(pitch),me.z+Math.cos(yaw)*length*Math.cos(pitch));
-   cam.lookAt(me.x,.98,me.z);
+   cam.lookAt(me.x,.98,me.z);cam.updateMatrixWorld();
    for(const p of g.players){
-    if(p.found||waiting&&!p.seek||g.phase==='hide'&&p.seek&&!me.seek)continue;
+    if(p.x===undefined||p.found||waiting&&!p.seek||g.phase==='hide'&&p.seek&&!me.seek)continue;
     if(me.seek&&!p.seek&&!clear(level,me,p))continue;
-    const a=actors[p.id]??=makeActor(p.id),colored=p.color>=0;
+    const local=p===g.me;
+    const a=actors[p.id]??=makeActor(p.id,p,local),colored=p.color>=0;
+    if(p.human&&!local&&p.seek===me.seek&&p!==me){
+     const v=new T.Vector3(p.x,p.pose>=2&&p.pose<=4?1.56:2.64,p.z).project(cam);
+     if(v.z>0&&v.z<1&&Math.abs(v.x)<.96&&Math.abs(v.y)<.95){
+      a.label.hidden=false;a.label.style.left=(v.x+1)*50+'%';a.label.style.top=(1-v.y)*50+'%';
+      if(a.label.textContent!==p.name)a.label.textContent=p.name;
+     }
+    }
     a.root.visible=true;a.root.position.set(p.x,0,p.z);a.root.rotation.y=p.angle;
     a.s.visible=colored;a.plain.visible=!colored;
-    a.ring.visible=!p.id||p.seek;a.ring.material.color.set(p.seek?0xff324d:0xffffff);
-    a.flag.visible=p.seek&&p.id!==0;
-    a.shadow.visible=!p.pose||!p.id;
+    a.ring.visible=local||p.seek;a.ring.material.color.set(p.seek?0xff324d:0xffffff);
+    a.flag.visible=p.seek&&!local;
+    a.shadow.visible=!p.pose||local;
     if(colored)a.s.userData.mat.color.set(level.colors[p.color]);else a.avatar.userData.animate(t,p.walk);
     pose(colored?a.s:a.avatar,p.pose,p.walk,t);
    }
   }
   for(let i=0;i<current.userData.solids.length;i++){
    const b=current.userData.solids[i];
-   current.userData.objects[i].visible=!crosses(menu?{x:0,z:3}:g.me,cam.position,b,.39);
+   current.userData.objects[i].visible=!crosses(menu?{x:0,z:3}:(g.watching||g.me),cam.position,b,.39);
   }
   renderer.render(scene,cam);
  }
