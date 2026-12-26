@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Megacolor Hider</title>
+<link rel="stylesheet" href="../touch-joystick.css"><link rel="stylesheet" href="style.css">
+</head><body>
+<canvas id="world" aria-label="3D camouflage arena"></canvas>
+<main id="lobby">
+ <div id="brand"><div id="mega" aria-label="Megacolor"></div><div id="hider">HIDER</div></div>
+ <section id="card">
+  <header><h1>Pick a map</h1><span id="total">9 MAPS</span></header>
+  <div id="maps"></div>
+  <button id="choose"><span><small>2 SEEKERS</small><strong id="pair"></strong></span><b>Change ›</b></button>
+  <button class="primary" id="play">Play as hider</button>
+ </section>
+ <div id="caption"><strong id="location"></strong><span id="sub"></span></div>
+</main>
+<div id="hud" hidden>
+ <div id="bar"><div class="pill"><span id="role"></span><b id="alive"></b></div>
+ <div id="clock"><small id="phase"></small><strong id="time"></strong></div>
+ <button id="pause" class="pill" aria-label="Pause">Ⅱ</button></div>
+ <div id="info" class="pill"></div>
+ <div id="risk" hidden><span>BEING SPOTTED</span><i></i></div>
+ <div id="alert" role="status" hidden></div>
+ <div id="wait" hidden><strong>Seekers stay here!</strong>Hiders are picking their colors.</div>
+ <div id="tip">WASD to move · Drag to look</div>
+ <div id="stick"><i></i></div>
+ <div id="moves">
+  <div id="options" hidden></div>
+  <div id="row">
+   <button id="paint" class="primary"><i></i>Paint <kbd>P</kbd></button>
+   <button id="pose">Poses <kbd>B</kbd></button>
+   <button class="primary" id="tag">Tag <kbd>E</kbd></button>
+  </div>
+ </div>
+ <button id="skip">Ready early ›</button>
+</div>
+<dialog id="picker">
+ <h2>Pick two seekers</h2>
+ <p>Tap a player to switch out the first pick. Pick yourself to join the search!</p>
+ <div id="people"></div>
+ <button id="confirm" class="primary">Done</button>
+</dialog>
+<dialog id="summary">
+ <small id="overline"></small><h2 id="result"></h2>
+ <p id="details"></p>
+ <button id="resume" class="primary">Keep playing</button>
+ <button id="again" class="primary">Play again</button>
+ <button id="back">Back to lobby</button>
+</dialog>
+<script type="module" src="../../bridge.js"></script><script type="module" src="game.js"></script>
+</body></html>

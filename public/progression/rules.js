@@ -1,5 +1,6 @@
 // XP comes from completed game achievements, never purchases or time spent in a menu.
 export const XP_REWARDS = [
+ ['megacolor-hider','find',10], ['megacolor-hider','survive',50],
   ['build-battle','win',75],
  ['shark-attack','win',65],
  ['dodgeball-arena','win',75],

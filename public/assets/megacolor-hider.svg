@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" width="800" height="520">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#55ccff"/><stop offset=".68" stop-color="#ffeaff"/><stop offset="1" stop-color="#ff84bb"/></linearGradient>
+ <radialGradient id="paint" cx=".32" cy=".19" r=".88"><stop stop-color="white" stop-opacity=".66"/><stop offset=".52" stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="#3c114d" stop-opacity=".4"/></radialGradient>
+ <g id="face">
+  <circle r="116"/><circle r="116" fill="url(#paint)"/>
+  <ellipse rx="103" ry="65" cy="9" fill="#251933"/><ellipse rx="93" ry="55" cy="1" fill="#221632"/>
+  <path d="M-75-22Q-36-53 26-38" stroke="#726284" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <g fill="#fff"><ellipse cx="-34" cy="8" rx="11" ry="25"/><ellipse cx="34" cy="8" rx="11" ry="25"/></g>
+  <path d="M-105-60Q-100-148 0-148T105-60Z"/><path d="M-105-60Q-100-148 0-148T105-60Z" fill="url(#paint)"/>
+  <ellipse cy="-64" rx="124" ry="19"/><ellipse cy="-64" rx="124" ry="19" fill="url(#paint)"/><circle cy="-111" r="17" fill="#fff"/>
+ </g>
+ <g id="painter">
+  <ellipse cy="206" rx="97" ry="132"/><ellipse cy="206" rx="97" ry="132" fill="url(#paint)"/>
+  <circle cy="166" r="26" fill="white"/><circle cy="166" r="13"/>
+  <use href="#face"/>
+  <ellipse cx="93" cy="194" rx="41" ry="82" transform="rotate(-22 93 194)"/><ellipse cx="93" cy="194" rx="41" ry="82" fill="url(#paint)" transform="rotate(-22 93 194)"/>
+ </g>
+</defs>
+<path fill="url(#sky)" d="M0 0H800V520H0z"/>
+<g fill="white"><circle cx="72" cy="90" r="74"/><circle cx="145" cy="110" r="48"/><circle cx="726" cy="38" r="84"/><circle cx="623" cy="48" r="56"/></g>
+<g transform="translate(660 229) rotate(19)"><path stroke="#fff" stroke-width="22" d="M0 0V300"/><circle r="110" fill="#bd57fe"/><path stroke="white" fill="none" stroke-width="16" stroke-linecap="round" d="M0 0a14 14 0 0 1 0 28a32 32 0 0 1 0-64a49 49 0 0 1 0 98a64 64 0 0 1 0-128a80 80 0 0 1 0 160"/></g>
+<path d="M0 386L800 322V520H0Z" fill="#7e67ed"/>
+<path d="M0 415L800 335V399L0 505" fill="#ffdf47"/>
+<use href="#painter" transform="translate(165 343) scale(.84) rotate(-16)" fill="#16dbff"/>
+<use href="#painter" transform="translate(636 346) scale(.88) rotate(14)" fill="#ffb513"/>
+<g transform="translate(399 239) scale(1.24) rotate(7)" fill="#ff4183">
+ <use href="#painter"/>
+ <g transform="translate(-143 68) rotate(-28)">
+ <rect x="-17" y="-96" width="34" height="157" rx="14" fill="#22183d"/>
+ <path d="M0-96V-166H-47V-208H66" fill="none" stroke="#fff" stroke-width="13"/>
+ <rect x="-106" y="-248" width="188" height="80" rx="19"/>
+ <rect x="-106" y="-248" width="188" height="80" rx="19" fill="url(#paint)"/>
+ <rect x="-88" y="-232" width="141" height="11" rx="6" fill="#ff98cf"/>
+ <circle r="42"/><circle r="42" fill="url(#paint)"/>
+ </g></g>
+<g fill="#fff"><path d="M586 61l9 26 25 9-25 8-9 26-9-26-25-8 25-9zM319 310l7 21 19 7-19 7-7 20-7-20-20-7 20-7z"/></g>
+</svg>

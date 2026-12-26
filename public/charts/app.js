@@ -1,5 +1,5 @@
 import {friendAction} from '../friends.js?v=dogpack1';
-import {PERIODS,metricFor} from './rules.js?v=dogs1';
+import {PERIODS,metricFor} from './rules.js?v=mega1';
 import {flushStats} from './client.js?v=wildlife1';
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString();
