@@ -1,3 +1,4 @@
+import {quickLobby} from './quick-play.js';
 import {GAME as WILDLIFE} from '../public/games/wildlife-showdown/cards.js';
 import {verifyWildlifeReady} from '../server/wildlife.js';
 import {breakawayCrossings} from '../server/breakaway-match.js';
@@ -18,6 +19,7 @@ export class MatchRoom {
  async load(id){
   await this.initialized;
   if(this.retired)throw Object.assign(new Error('This match ended when a player restarted.'),{status:410});
+  if(!this.room&&id.startsWith('00000000-0000-f000-8000-'))throw Object.assign(Error('Quick Play room expired.'),{status:404});
   if(!this.room){
    this.loading??=(async()=>{const row=await this.env.DB.prepare('SELECT data FROM social_rooms WHERE id=?').bind(id).first();if(!row)throw Object.assign(new Error('This match could not be found.'),{status:404});this.room=JSON.parse(row.data);})();
    try{await this.loading}catch(error){this.loading=null;throw error;}
@@ -34,7 +36,7 @@ export class MatchRoom {
   const snapshot=encodeRoom(this.room),room=JSON.parse(snapshot),toDatabase=force||now-this.databaseAt>=(adventure?30000:5000);
   this.saving=(async()=>{
    await this.ctx.storage.put('room',room);
-   if(toDatabase){await this.env.DB.prepare('UPDATE social_rooms SET data=?,version=version+1,updated=? WHERE id=?').bind(snapshot,now,room.id).run();this.databaseAt=now;await recordFantasyResult(this.env.DB,room);}
+   if(toDatabase&&!room.quick){await this.env.DB.prepare('UPDATE social_rooms SET data=?,version=version+1,updated=? WHERE id=?').bind(snapshot,now,room.id).run();this.databaseAt=now;await recordFantasyResult(this.env.DB,room);}
   })().catch(error=>{this.savedAt=0;console.error('Match checkpoint failed:',error);}).finally(()=>{this.saving=null;});
   return this.saving;
  }
@@ -84,9 +86,21 @@ export class MatchRoom {
   this.sockets.clear();this.room=null;this.loading=null;
   await this.ctx.storage.deleteAll();await this.ctx.storage.put('retired',true);
  }
+ async alarm(){
+  await this.initialized;
+  const lobby=await this.ctx.storage.get('quick');
+  if(!lobby||lobby.expires>Date.now())return;
+  this.retired=true;this.stop();
+  for(const socket of this.sockets.keys())try{socket.close(1000,'Quick Play expired.')}catch{}
+  this.sockets.clear();
+  if(this.saving)await this.saving;
+  this.room=null;
+  await this.ctx.storage.deleteAll();
+ }
  async fetch(request){
   try{
    const url=new URL(request.url);
+   if(url.pathname==="/_quick")return await quickLobby(this,request);
    // This service-binding route is never routed from the public Worker.
    const forgotten=url.pathname.match(/^\/_restart\/([a-f0-9-]{36})$/);
    if(forgotten&&request.method==='POST'){const user=request.headers.get('oai-authenticated-user-id');if(!user)return json({error:'Player required.'},401);await this.forgetPlayer(forgotten[1],user);return json({forgotten:true});}

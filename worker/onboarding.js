@@ -104,9 +104,11 @@ main{padding:28px;max-width:26rem;text-align:center}strong{color:#c0f16b;letter-
 p{color:#d1d5e0;margin:.6em auto 1.4em}button{font:inherit;font-weight:750;color:#182613;background:#c0f16b;padding:12px 26px;border:none;border-radius:12px;cursor:pointer}
 </style></head><body><main><strong>ARCHERBOX</strong><h1>Let’s reconnect</h1>
 <p>Archerbox couldn’t connect just now. Your progress hasn’t been reset.</p>
-<p id="status" role="status">Try again in a moment.</p><button onclick="location.reload()">Try again</button></main>
+<p id="status" role="status">Try again in a moment.</p><button onclick="location.reload()">Try again</button>
+<p><a id="quick" style="color:#c0f16b;font-weight:750" href="/quick">Quick Play · Solo or room code →</a></p></main>
 <script>
 try {
+  document.getElementById('quick').hash=location.hash;
   const key='archerbox-connection-attempts', now=Date.now();
   const recent=JSON.parse(sessionStorage.getItem(key)||'[]').filter(t=>now-t<120000);
   const delay=[3,10,30][recent.length];

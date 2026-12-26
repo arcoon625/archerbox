@@ -1,3 +1,4 @@
+import {quickRoute,quickPlay} from './quick-play.js';
 import {pagePlayer,forgetPagePlayer,reliableRead} from './profile-recovery.js';
 export {RecentPlayer} from './profile-recovery.js';
 import {metrics} from '../server/metrics.js';
@@ -104,6 +105,7 @@ async function browserIdentity(request, db, create, includeProfile=false,key) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if(quickRoute(url))return quickPlay(request,env,url);
     // Compatibility links open the browser-profile screen; no external sign-in.
     if (['/signin-with-chatgpt', '/signout-with-chatgpt'].includes(url.pathname)) {
       return Response.redirect(new URL('/#profile', url), 302);

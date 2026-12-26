@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quick Play · Archerbox</title>
+<link rel="stylesheet" href="/quick-play/style.css"></head>
+<body><header><a href="/quick" id="home">archerbox<span>✦</span></a><b>Quick Play</b><a id="regular" href="/">Try regular profile ↗</a></header>
+<main>
+<section id="intro" hidden>
+ <div class="art"><img src="/assets/megacolor-hider.svg" alt=""><img src="/assets/dogs-v-skeletons.jpg" alt=""></div>
+ <form id="login"><small>QUICK PLAY</small><h1>Let’s play.</h1>
+ <p>Play solo or share a room code with friends while profiles are unavailable. Saves stay in this tab, separate from your regular progress.</p>
+ <label for="nickname">Your temporary nickname</label>
+ <input id="nickname" required autocomplete="off" maxlength="16" pattern="[a-zA-Z0-9_]{3,16}" placeholder="3–16 letters, numbers or _">
+ <button>Enter arcade →</button></form>
+</section>
+<section id="games" hidden>
+ <div class="row"><h1 id="welcome"></h1><button class="muted" id="change">Change name</button></div>
+ <p>Temporary play • Saves stay in this tab. Your profile, XP and ArchCoins are separate.</p>
+ <form id="join" class="row"><label for="code">Got a room code?</label><input id="code" placeholder="XXXX-XXXX-XXXX" maxlength="16" autocomplete="off" required><button>Join room</button></form>
+ <div id="cards"></div>
+</section>
+<section id="waiting" hidden>
+ <small id="roomGame"></small><h1>Private room</h1>
+ <p>Share this code with friends you trust. They can enter it at archer-box.com/quick.</p>
+ <button class="muted" id="copy"></button>
+ <h2 id="roster"></h2><p id="people"></p>
+ <button id="start">Start game</button> <button class="muted" id="leave">Leave room</button>
+</section>
+<p id="error" role="alert"></p>
+</main>
+<section id="play" hidden><div class="row"><button id="back">‹ Arcade</button><strong id="title"></strong><span>Quick Play</span></div><div id="mount"></div></section>
+<script type="module" src="/quick-play/app.js"></script></body></html>
