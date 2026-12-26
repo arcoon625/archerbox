@@ -1,3 +1,4 @@
+import {MONSTER,joinMonster} from '../server/monster-match.js';
 import {usernameChoice} from '../public/onboarding/rules.js';
 import {deviceAlias,savedPrefix} from './device.js';
 import {makeRoom,validGame} from '../server/matches.js';
@@ -95,7 +96,7 @@ export async function quickLobby(instance,request){
   if(action==='create'){
    if(lobby||instance.room)return invalid('Try creating a new room.');
    const meta=validGame(game),saved=id.startsWith(savedPrefix);
-   if(!meta||game==='wildlife-showdown'||(!saved&&!['megacolor-hider','dogs-v-skeletons'].includes(game)))return invalid('Choose a multiplayer game.');
+   if(!meta||game==='wildlife-showdown'||(!saved&&![MONSTER,'megacolor-hider','dogs-v-skeletons'].includes(game)))return invalid('Choose a multiplayer game.');
    const arena=Number.isInteger(track)&&track>=0&&track<meta.arenas.length?track:game==='megacolor-hider'?6:0;
    lobby={id,game,arena,limit:meta.groupSize||2,players:[player],expires:now+15*60000};
    await store.setAlarm(lobby.expires);
@@ -104,10 +105,12 @@ export async function quickLobby(instance,request){
   if(!lobby||lobby.id!==id||lobby.expires<=now)return invalid('Room not found or expired.',404);
   const member=lobby.players.some(p=>p.id===player.id);
   if(action==='join'&&!member){
-   if(instance.room||lobby.players.length>=(lobby.limit||4))return invalid('This room is full or already playing.');
+   if((instance.room&&lobby.game!==MONSTER)||lobby.players.length>=(lobby.limit||4))return invalid('This room is full or already playing.');
    if(lobby.players.some(p=>p.name.toLowerCase()===player.name.toLowerCase()))return invalid('That nickname is in use. Pick another name.');
+   if(instance.room&&!joinMonster(instance.room,player,now))return invalid('This hunt is over.');
    lobby.players.push(player);
-   await store.put('quick',lobby);
+   if(instance.room)await store.put({quick:lobby,room:instance.room});
+   else await store.put('quick',lobby);
   }else if(!member)return invalid('Join this room first.',403);
   const host=lobby.players[0].id===player.id;
   if(action==='start'&&!instance.room){

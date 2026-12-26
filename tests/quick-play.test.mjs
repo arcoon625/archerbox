@@ -24,15 +24,24 @@ test('temporary players can start private games with D1 down, without profile ac
   assert.match(r.headers.get('set-cookie'),/^archerbox_quick=.*HttpOnly/);
   cookies.push(r.headers.get('set-cookie').split(';')[0]);
  }
- for(const game of ['megacolor-hider','dogs-v-skeletons']){
+ for(const game of ['monster-world','megacolor-hider','dogs-v-skeletons']){
   const {code}=await (await post(cookies[0],{action:'create',game})).json();
   assert.match(code,/^[0-9a-f]{12}$/);
-  for(const cookie of cookies.slice(1,4))assert.ok((await post(cookie,{action:'join',code})).ok);
-  assert.equal((await post(cookies[4],{action:'join',code})).ok,false);
+  for(const cookie of cookies.slice(1,game==='monster-world'?2:4))assert.ok((await post(cookie,{action:'join',code})).ok);
+  if(game!=='monster-world')assert.equal((await post(cookies[4],{action:'join',code})).ok,false);
   assert.equal((await post(cookies[2],{action:'start',code})).status,403);
   const {room}=await (await post(cookies[0],{action:'start',code})).json();
   const path='/api/social/room/'+room;
   const cmd={action:'input',clientId:crypto.randomUUID(),seq:1,input:{}};
+  if(game==='monster-world'){
+   const boot=await (await post(cookies[0],{...cmd,action:'event',eventSeq:1,event:'escape'},path)).json();
+   assert(boot.match.team[0].launched);
+   for(const cookie of cookies.slice(2,4)){
+    const late=await (await post(cookie,{action:'join',code})).json();
+    assert.equal(late.room,room);
+   }
+   assert.equal((await post(cookies[4],{action:'join',code})).ok,false);
+  }
   const state=await (await post(cookies[3],cmd,path)).json();
   assert.equal(state.game,game);assert.equal(state.players.length,4);
   assert.equal((await post(cookies[4],cmd,path)).status,403);

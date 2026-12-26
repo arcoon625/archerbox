@@ -65,3 +65,10 @@ dialog p{font-size:15px;margin:14px 0;max-width:none}#actions{display:flex;gap:1
 #guide{display:block;color:var(--aqua);font-size:12px}
 #guide:not(:empty){margin-top:4px}
 @media (pointer:fine) and (min-width:761px){#guide:not(:empty)::after{content:'  [F]'}}
+#coopRow{display:flex;align-items:center;gap:12px;margin-top:16px;font-size:13px;color:var(--aqua);flex-wrap:wrap}
+#friends,#invite{background:#152938e8;border-color:#77ffea80;color:var(--aqua);padding:10px 14px}
+#friends{position:absolute;left:20px;top:92px;font-size:13px}
+#connection{position:fixed;z-index:3;top:6px;left:50%;translate:-50%;background:#441c32;color:white;padding:7px 13px;font-size:13px;border-radius:10px}
+#teamInfo{overflow-wrap:anywhere;max-width:92vw}
+@media(pointer:coarse),(max-width:760px){#friends{left:10px;top:142px;padding:6px 10px;font-size:11px}}
+@media(max-height:500px){#coopRow{margin-top:8px}#friends{top:128px}#invite{padding:8px 10px}#how{display:none}#restart{padding:7px;margin:3px}}

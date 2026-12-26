@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Monster World</title><link rel="stylesheet" href="../touch-joystick.css"><link rel="stylesheet" href="./style.css">
+<title>Monster World</title><link rel="stylesheet" href="../touch-joystick.css"><link rel="stylesheet" href="./style.css?v=team1">
 </head><body>
 <canvas id="world" tabindex="0" aria-label="A school bus at the edge of a glowing portal"></canvas>
 <div id="shade"></div><div id="pain"></div>
@@ -11,11 +11,13 @@
   <p>The bus just stopped. A portal tore open.<br>Run north to your house and find Dad’s dagger.</p>
   <button class="primary" id="escape">Escape the bus <b>→</b></button>
   <button id="restart" hidden>Start over</button>
+  <div id="coopRow"><button id="invite">＋ Invite friends</button><span id="teamInfo">2–4 players</span></div>
   <div id="how">WASD to move &nbsp; • &nbsp; Drag to look &nbsp; • &nbsp; Hold Space to attack</div>
  </div>
 </section>
 <main id="hud" hidden>
  <div id="mission"><span id="chapter"></span><strong id="goal"></strong></div>
+ <button id="friends">＋ Invite friends</button>
  <div id="tracker"><canvas id="radar" width="300" height="300"></canvas><div id="count"></div></div>
  <div id="target"></div><div id="reticle"></div>
  <div id="enemy" hidden><span id="ename"></span><div class="bar"><i id="ehp"></i></div></div>
@@ -30,7 +32,8 @@
  <div id="hint"></div>
  <div id="pad"><div id="stick"><i></i></div><button id="dash">Sprint</button><button id="swing">Attack</button></div>
 </main>
+<div id="connection" hidden role="status"></div>
 <dialog id="panel"><div class="eyebrow"><i></i><span id="label"></span></div><h2 id="title"></h2><p id="message"></p>
  <div id="stats"></div><div id="actions"></div></dialog>
-<script type="module" src="../../bridge.js"></script><script type="module" src="./game.js"></script>
+<script type="module" src="../../bridge.js"></script><script type="module" src="./game.js?v=team1"></script>
 </body></html>

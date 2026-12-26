@@ -388,7 +388,7 @@ export function weapon(parent,display=false){
   box(steel,s>0?lit(0x91bacc):lit(0xe2fcff),s*.028,.35,0,.057,.7,.037);
   box(steel,aqua,s*.054,.35,.006,.009,.71,.04);
  }
- const tip=cone(steel,lit(0xd7ffff),0,.778,0,.075,.17);tip.scale.z=.32;
+ const tip=cone(steel,lit(0xd7ffff),0,.778,0,.075,.17);tip.scale.z=.023;
  box(steel,lit(0x179189),0,.31,.025,.011,.56,.012);
  stone(p,aqua,0,.163,.062,.058,.063,.03);
  const glint=glow(steel,0x59fffe,0,.76,0,.29,.55);

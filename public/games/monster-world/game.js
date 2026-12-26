@@ -1,11 +1,13 @@
 import {T,group,buildTown,bus,monster,portal,weapon,glow} from './art.js';
-import {dist,wrap,angle,clamp,blade,points,start,nearForge,upgrade,checkpoint,tick,safe,door,forge,rift,blocks,total,target,clear} from './rules.js';
+import {dist,wrap,angle,clamp,blade,points,start,nearForge,upgrade,checkpoint,tick,safe,door,forge,rift,blocks,total,target,clear,spawn} from './rules.js';
 import {createCoinRun} from '../../economy/wallet.js';
 import {readJoystick} from '../touch-joystick.js';
 const $=id=>document.getElementById(id),canvas=$('world'),panel=$('panel'),radar=$('radar').getContext('2d');
+const params=new URLSearchParams(location.search),quick=params.get('quick'),roomId=/^[a-f0-9-]{36}$/.test(params.get('room'))?params.get('room'):null;
+let net=null,party=null,claimAt=0;
 const key='archerbox-monster-world-v1',coinRun=createCoinRun('monster-world',{newId:()=>g.run});
 let saved=null;
-try{saved=JSON.parse(localStorage.getItem(key))}catch{}
+if(!roomId)try{saved=JSON.parse(localStorage.getItem(key))}catch{}
 let g=start(),started=false,paused=false,clock=0,last=performance.now(),pitch=0,toast=0,mode='',tracking=false,lift=0,audio=null;
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(68,1,.035,200);
 const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
@@ -93,9 +95,10 @@ if(saved?.armed){
  document.querySelector('#cover p').textContent=blade(start(saved)).name+'  •  '+(saved.kills?.length||0)+' of '+total+' monsters down. Your house is safe.';
 }
 function pause(){
+ if(started&&!paused&&roomId){teamMenu();return}
  if(!started||paused)return;
  modal('pause','NORTHHAVEN  /  PAUSED','Take a breath','WASD or joystick to move. Drag to look, or use ← and → to turn. Shift sprints. Hold Space to swing. Follow the green house on the radar to heal and upgrade.',[
-  ['Resume',resume],['Restart',confirmRestart]]);
+  ['Resume',resume],['Invite friends',invite],['Restart',confirmRestart]]);
 }
 $('pause').onclick=pause;
 function upgradeMenu(){
@@ -108,6 +111,7 @@ function upgradeMenu(){
  for(const [k,label] of [['damage','Damage'],['reach','Reach'],['speed','Speed']]){
   const n=g.stats[k],after=blade({stats:{...g.stats,[k]:n+1}});
   const b=button($('stats'),label,()=>{
+   if(roomId){net.event('upgrade',{stat:k});return}
    if(upgrade(g,k)){save();beep(380,1200,.26);upgradeMenu()}
   });
   b.innerHTML='<div>'+label+' · '+n+'/6<em style="--amount:'+n/6*100+'%"></em></div><span>'+format[k](w)+(n<6?' → '+format[k](after)+' &nbsp; ＋':' · MAX')+'</span>';
@@ -115,7 +119,7 @@ function upgradeMenu(){
  }
 }
 $('use').onclick=upgradeMenu;
-panel.oncancel=e=>{e.preventDefault();if(['forge','pause'].includes(mode))resume();else if(mode==='reset')resume()};
+panel.oncancel=e=>{e.preventDefault();if(['forge','pause','share'].includes(mode))resume();else if(mode==='reset')resume()};
 function finish(win){
  if(win){
   try{localStorage.removeItem(key)}catch{}
@@ -201,6 +205,10 @@ function plot(){
   c.fillStyle=a.kind==='rex'?'#ff8e34':a.kind==='titan'?'#ff44fd':'#ff5a75';
   c.beginPath();c.arc(a.x,a.z,a.kind==='rex'?3.3:a.kind==='titan'?5:2,0,Math.PI*2);c.fill();
  }
+ if(party)for(const h of party.match.team){
+  if(h.seat===party.seat||!h.online||!h.launched||!h.hp)continue;
+  c.fillStyle='#5afcff';c.beginPath();c.arc(h.p.x,h.p.z,3,0,Math.PI*2);c.fill();
+ }
  c.translate(g.p.x,g.p.z);c.rotate(g.p.yaw);c.fillStyle='#f6ffab52';c.beginPath();c.moveTo(0,0);c.arc(0,0,20,-2.19,-.95);c.fill();
  c.fillStyle='#f7ffcd';c.strokeStyle='#132328';c.lineWidth=.8;c.beginPath();c.moveTo(0,-6);c.lineTo(4,4);c.lineTo(0,2);c.lineTo(-4,4);c.closePath();c.fill();c.stroke();c.restore();
 }
@@ -239,6 +247,128 @@ function hud(){
  }
  plot();
 }
+function invite(){
+ if(window===parent)location.assign(quick?(quick==='saved'?'/saved':'/quick')+'#play/monster-world':'/#friends/monster-world');
+ else parent.postMessage({type:'archerbox:monster-friends'},location.origin);
+}
+function share(){
+ const code=roomId.slice(-12),url=location.origin+(quick==='saved'?'/saved':'/quick')+'#play/monster-world?join='+code;
+ modal('share','NORTHHAVEN  /  PRIVATE ROOM',code.toUpperCase().match(/..../g).join('-'),
+  'Share this code or the invite link with a friend you trust. They can join the hunt while it’s running. The monsters keep moving.',[
+  ['Copy invite link',async e=>{
+   const b=e.currentTarget;
+   try{await navigator.clipboard.writeText(url);b.textContent='Copied ✓'}catch{b.textContent='Use the code above'}
+  }],['Back',resume]]);
+}
+function teamMenu(){
+ const names=party.match.team.map(h=>{
+  const state=!h.online?'Away':!h.launched?'On bus':!h.hp?'Returning':safe(h.p)?'Home':h.hp+' HP';
+  return party.players[h.seat].name+' · '+state;
+ });
+ modal('pause','HUNT CREW  /  '+names.length+' OF 4','Team hunt',names.join('   /   ')+'. The game keeps running.',[
+  ['Resume',resume],...(quick&&names.length<4?[['Invite friend',share]]:[]),['Leave team',()=>net.leave()]]);
+}
+$('invite').onclick=invite;
+$('friends').onclick=()=>{
+ if(roomId){teamMenu();return}
+ pause();
+ invite();
+};
+function problem(message){
+ $('connection').hidden=false;
+ text('connection',message);
+}
+function receiveTeam(data){
+ $('connection').hidden=true;
+ party=data;
+ if(data.status==='left'||data.status==='finished'){
+  const won=data.status==='finished';
+  if(won){
+   coinRun.counter('elimination',data.match.team[data.seat].credit);
+   beep(360,1440,1,.09);
+  }
+  modal('end','NORTHHAVEN  /  TEAM HUNT',won?'World saved!':'Hunt ended',won?'Your team defeated all 17 monsters and the Rift King. Your solo save is still safe.':'This team has left the town.',[['Back to arcade',()=>net.leave()]]);
+  return;
+ }
+ if(!data.controlling){
+  // The welcome snapshot can arrive before this tab's first input.
+  if(!claimAt)claimAt=performance.now()+1300;
+  if(performance.now()<claimAt)return;
+  if(mode!=='claim')modal('claim','TEAM HUNT','Another tab is playing','Take control here to join your team.',[['Play here',()=>net.claim()],['Leave',()=>net.leave()]]);
+  return;
+ }
+ claimAt=0;
+ if(mode==='claim')resume();
+ const {team,foes,kills}=data.match,me=team[data.seat];
+ if(!me.launched){
+  text('teamInfo',data.players.map((p,i)=>p.name+(team[i].launched?' ✓':'')).join('  •  '));
+  $('escape').disabled=false;
+  text('escape','Escape together →');
+  return;
+ }
+ const first=!started;
+ if(first){
+  started=true;$('start').hidden=true;$('hud').hidden=false;resume();setup(null);
+  say('Run north together to the green door!',3);
+ }
+ const newLife=first||g.life!==me.life;
+ if(newLife){
+  g.p={...me.p};pitch=lift=0;tracking=false;
+  if(!first){resume();say(me.armed?'Revived at home':'Try the escape again!')}
+ }
+ const before=blade(g).n,wasArmed=g.armed,oldKills=g.kills.length;
+ const {p,...state}=me;
+ if(me.flinch>0&&g.flinch<=0)beep(104,31,.28,.09,'triangle');
+ if(me.hit>0&&g.hit<=0)beep(220,48,.13,.06,'triangle');
+ Object.assign(g,state,{kills});
+ coinRun.counter('elimination',me.credit);
+ if(!wasArmed&&me.armed&&!newLife){beep(340,1110,.46);say('Dad’s dagger equipped • Home restores health',3)}
+ if(!first&&kills.length>oldKills){
+  say(kills.length===total?'The Rift King is here!':'Team kill • +'+(kills.length-oldKills)+' forge point',2);
+  beep(470,900,.16);
+ }
+ if(!me.hp){
+  if(mode!=='revive')modal('revive','TEAM HUNT','You fell!','',[]);
+  text('message','Returning '+(me.armed?'home':'to the bus')+' in '+me.revive+'… Your team keeps fighting.');
+ }else if(mode==='forge'&&before!==blade(g).n){beep(380,1200,.26);upgradeMenu()}
+ if(mode==='forge'&&!nearForge({...g,p:me.p}))resume();
+ const byId=new Map(g.foes.map(a=>[a.id,a]));
+ g.foes=foes.map(f=>{
+  let a=byId.get(f.id);
+  if(!a)a=spawn('titan',f.x,f.z,total);
+  Object.assign(a,{hp:f.hp,charge:f.charge,flash:f.flash,goal:f});
+  if(first)Object.assign(a,f);
+  return a;
+ });
+ roster();
+ text('friends','Team • '+team.filter(h=>h.online).length+(quick&&team.length<4?'  + Invite':''));
+}
+function teamFrame(dt,input){
+ const me=party.match.team[party.seat],f=1-Math.exp(-dt*28);
+ g.p.yaw=wrap(g.p.yaw+input.turn*dt*2.6);
+ g.p.x+=(me.p.x-g.p.x)*f;g.p.z+=(me.p.z-g.p.z)*f;
+ for(const a of g.foes){
+  const goal=a.goal;
+  a.x+=(goal.x-a.x)*f;a.z+=(goal.z-a.z)*f;
+  a.yaw+=wrap(goal.yaw-a.yaw)*f;
+  a.walk+=(goal.walk-a.walk)*f;
+ }
+ net.render(g.p,clock,dt);
+ if(attack&&!held&&!keys.has('Space'))net.event('swing');
+}
+if(roomId){
+ $('escape').disabled=true;text('escape','Connecting…');
+ $('invite').hidden=true;
+ text('teamInfo','Joining friends…');
+ document.querySelector('#cover p').textContent='Escape together. Every monster your team defeats gives each of you a forge point.';
+ $('escape').onclick=()=>{
+  try{audio??=new AudioContext();audio.resume()}catch{}
+  net.event('escape');
+ };
+ import('./coop.js').then(({teamConnection})=>{
+  net=teamConnection({id:roomId,scene,problem,receive:receiveTeam,input:()=>started&&!paused?{...controls(),yaw:g.p.yaw}:{}});
+ }).catch(()=>problem('Could not connect. Reopen your invitation.'));
+}
 function frame(now){
  requestAnimationFrame(frame);
  const dt=Math.min(.08,(now-last)/1000);last=now;
@@ -246,8 +376,12 @@ function frame(now){
  clock+=dt;
  if(started){
   const input=controls();
-  let left=dt;while(left>0){const step=Math.min(left,1/60);tick(g,step,input);left-=step}
-  attack=false;feedback();toast-=dt;if(toast<=0)text('notice','');
+  if(roomId)teamFrame(dt,input);
+  else{
+   let left=dt;while(left>0){const step=Math.min(left,1/60);tick(g,step,input);left-=step}
+   feedback();
+  }
+  attack=false;toast-=dt;if(toast<=0)text('notice','');
   if(g.swing>.93)beep(140,34,.08,.014,'triangle');
   const sway=g.walking?Math.sin(g.bob)*.048:0;
   camera.position.set(g.p.x,1.67+sway,g.p.z);

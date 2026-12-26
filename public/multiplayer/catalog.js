@@ -8,6 +8,7 @@ import {COURSES} from '../games/mini-golf/rules.js?v=golf-friends1';
 
 export const FRIEND_GAMES=[
  {id:'wildlife-showdown',name:'Wildlife Showdown',arenas:['Forest Arena'],detail:'1v1 card duel · Bring three animals from your collection'},
+ {id:'monster-world',name:'Monster World',arenas:['Northhaven'],detail:'2–4 friends · Escape the bus, upgrade your blades and defeat the Rift King together',groupSize:4},
  {id:'megacolor-hider',name:'Megacolor Hider',arenas:megaMaps.map(m=>m.name),detail:'2–4 players · Pick two seekers in the lobby. Bots fill the other spots.',groupSize:4},
  {id:'dogs-v-skeletons',name:'Dogs v Skeletons',arenas:['Moonlit Crypt'],detail:'2–4 friends · Bring your dogs, revive teammates and earn bucks together',groupSize:4},
  {id:'school-trouble',name:'School Trouble',arenas:['After school'],detail:'2–4 friends · Share six keys and escape together',groupSize:4},

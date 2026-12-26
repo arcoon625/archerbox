@@ -6,6 +6,7 @@ import {GAME as DODGE} from '../public/games/dodgeball-arena/rules.js';
 import {ARCHERY,createDuel,advanceDuel,submitArrow,duelView} from './archery-match.js';
 import {prepareBreakawayRoom,readyBreakaway,advanceBreakaway,breakawayAction,breakawayView} from './breakaway-match.js';
 import {MEGA,openMega,advanceMega,megaView} from './megacolor-match.js';
+import {MONSTER,openMonster,advanceMonster,monsterView} from './monster-match.js';
 import {DOGS,openDogs,advanceDogs,dogsView} from './dogs-match.js';
 import {SCHOOL,openSchool,advanceSchool,schoolView} from './school-escape.js';
 import {DINO,openParks,parksView} from './dino-visits.js';
@@ -45,6 +46,7 @@ export function makeRoom(id,host,guest,track,now,game='turbo-kart-racing',varian
  r.players.forEach(p=>{p.config={};p.eventSeq=-1});
  if(game==='breakaway-tag')prepareBreakawayRoom(r);
  if(game===MEGA)openMega(r,[host,guest,...others],track,now);
+ if(game===MONSTER)openMonster(r,[host,guest,...others],now);
  if(game===DOGS)openDogs(r,[host,guest,...others],now);
  if(game===SCHOOL)openSchool(r,now);
  if(game==='obstacle-rush'){
@@ -90,6 +92,7 @@ export function tickRoom(room,now){
  if(room.game===ARCHERY)return advanceDuel(room,now);
  if(room.game===WILDLIFE){advanceWildlife(room,now);return;}
  if(room.game===MEGA)return advanceMega(room,now);
+ if(room.game===MONSTER)return advanceMonster(room,now);
  if(room.game===DOGS)return advanceDogs(room,now);
  if(room.game===SCHOOL)return advanceSchool(room,now);
  if(room.game==='obstacle-rush'){
@@ -190,6 +193,7 @@ export function publicRoom(room,user,connection){const now=Date.now(),emotes=roo
  if(room.game===ARCHERY)return {...data,match:duelView(room.match,seat)};
  if(room.game==='breakaway-tag')return {...data,match:breakawayView(room.match,seat)};
  if(room.game===MEGA)return {...data,match:megaView(room,seat,now)};
+ if(room.game===MONSTER)return {...data,match:monsterView(room,seat,now)};
  if(room.game===DOGS)return {...data,match:dogsView(room,seat,now)};
  if(room.game===SCHOOL)return {...data,match:schoolView(room,seat,now)};
  if(room.game==='obstacle-rush')return {...data,match:{actors:room.players.map((p,id)=>({id,i:0,d:0,x:0,y:0,...p.race,away:!!p.away}))}};

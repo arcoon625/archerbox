@@ -58,7 +58,7 @@ async function checkRoom(db,id,game,run,progress,getRoomScore,event){
   if(game==='megacolor-hider'&&progress>(live.camouflage?.[event]||0))fail('That score is not in this match yet.');
   if(game==='mini-golf'&&(!live.fullGolfRound||progress!==1))fail('Finish all six holes together first.');
   if((game==='breakaway-tag'||game==='skyline-chase')&&progress>live.crossings)fail('Those crossings are not in this match yet.');
-  if((game==='neon-clash'||game==='dogs-v-skeletons')&&progress>live.kills)fail('Those kills are not in this match yet.');
+  if((game==='monster-world'||game==='neon-clash'||game==='dogs-v-skeletons')&&progress>live.kills)fail('Those kills are not in this match yet.');
   return;
  }
  const row=await db.prepare('SELECT data FROM social_rooms WHERE id=?').bind(run.slice(5)).first();
@@ -68,6 +68,7 @@ async function checkRoom(db,id,game,run,progress,getRoomScore,event){
  if(game==='mini-golf'&&(!fullGolfRound(room)||progress!==1))fail('Finish all six holes together first.');
  if((game==='breakaway-tag'&&progress>breakawayCrossings(room,seat))||(game==='skyline-chase'&&progress>skylineCrossings(room,seat)))fail('Those crossings are not in this match yet.');
  if(game==='megacolor-hider'&&progress>(room.players[seat].score?.[event]||0))fail('That score is not in this match yet.');
+ if(game==='monster-world'&&progress>(room.match?.team?.[seat]?.credit||0))fail('Those monsters are still alive.');
  if(game==='dogs-v-skeletons'&&progress>(room.match?.team?.[seat]?.kills||0))fail('Those skeletons are not in this match yet.');
  if(game==='neon-clash'){
   const actor=room.match?.actors?.find(a=>a.seat===seat&&a.human);

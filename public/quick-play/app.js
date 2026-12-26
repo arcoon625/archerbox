@@ -1,10 +1,10 @@
-import {GAMES} from '../catalog.js?v=monster1';
+import {GAMES} from '../catalog.js?v=monsterteam1';
 const $=id=>document.getElementById(id);
 const games=GAMES.filter(g=>!['wildlife-showdown'].includes(g.id));
 const requested=location.hash.split('/')[1]?.split('?')[0];
 const saved=location.pathname==='/saved',profile=window.savedPlayer;
-const choices=saved?(await import('../multiplayer/catalog.js')).FRIEND_GAMES.filter(g=>g.id!=='wildlife-showdown'):[];
-const group=saved?choices.map(g=>g.id):['dogs-v-skeletons','megacolor-hider'];
+const choices=saved?(await import('../multiplayer/catalog.js?v=monsterteam1')).FRIEND_GAMES.filter(g=>g.id!=='wildlife-showdown'):[];
+const group=saved?choices.map(g=>g.id):['monster-world','dogs-v-skeletons','megacolor-hider'];
 function load(key){
  try{return JSON.parse(localStorage.getItem(key))}catch{return null}
 }
@@ -38,6 +38,12 @@ function show(page){
  window.scrollTo(0,0);
 }
 const report=e=>$('error').textContent=e.message||'Try again.';
+const invitePattern=/^#play\/monster-world\?join=([a-f0-9]{12})$/i;
+addEventListener('hashchange',()=>{
+ if(!name||!invitePattern.test(location.hash))return;
+ if(!$('games').hidden&&!confirm('Go back to the arcade to join a Monster World invite?'))return;
+ lobby();
+});
 function lobby(){
  $('welcome').textContent='Hi, '+name;
  if(saved){
@@ -50,6 +56,12 @@ function lobby(){
   }
  }
  show('games');
+ const invite=location.hash.match(invitePattern);
+ if(invite){
+  $('code').value=invite[1];
+  $('code').focus();
+  history.replaceState(null,'',location.pathname+'#play/monster-world');
+ }
 }
 function launch(g,room){
  current=g;show('play');$('title').textContent=g.name;
@@ -62,7 +74,11 @@ function launch(g,room){
 function render(data){
  const game=games.find(g=>g.id===data.game);
  if(data.room){launch(game,data.room);return}
- if(!waiting)show('waiting');
+ if(!waiting){
+  show('waiting');
+  $('link').hidden=game.id!=='monster-world';
+  $('link').textContent='Copy invite link';
+ }
  waiting=data.code;
  $('roomGame').textContent=game.name;
  $('copy').textContent=data.code.toUpperCase().match(/..../g).join('-')+'  ⧉';
@@ -87,6 +103,10 @@ function action(id,fn){
 action('login',async()=>{await api({action:'name',name:$('nickname').value});await open()});
 action('change',()=>show('intro'));
 action('join',async()=>render(await api({action:'join',code:$('code').value.toLowerCase().replace(/[\s-]/g,'')})));
+action('link',async()=>{
+ await navigator.clipboard.writeText(location.origin+location.pathname+'#play/monster-world?join='+waiting);
+ $('link').textContent='Invite link copied ✓';
+});
 action('copy',async()=>{await navigator.clipboard.writeText(waiting);$('copy').textContent='Code copied ✓'});
 action('leave',async()=>{const code=waiting;lobby();await api({action:'leave',code})});
 action('start',async()=>{const code=waiting;const data=await api({action:'start',code});if(waiting===code)render(data)});

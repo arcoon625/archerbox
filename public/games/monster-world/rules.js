@@ -56,7 +56,7 @@ export function blade(g){
   damage:22+damage*6+stage*4,reach:2.55+reach*.28+stage*.34,delay:.56-speed*.045-stage*.02};
 }
 export const points=g=>Math.max(0,g.kills.length-blade(g).n);
-function spawn(kind,x,z,id){
+export function spawn(kind,x,z,id){
  const m=monsters[kind];
  return {...m,id,kind,x,z,home:{x,z},max:m.hp,yaw:Math.PI,cool:1,charge:0,flash:0,wake:0,walk:0};
 }
@@ -118,7 +118,9 @@ function field(g,r,to){
   const i=q[head++];
   for(const j of [i-1,i+1,i-size,i+size])if(mask[j]&&cost[j]>cost[i]+1){cost[j]=cost[i]+1;q[end++]=j}
  }
- g[name]={cost,until:g.time+.42};return cost;
+ // A route is derived from terrain. Keep it out of shared room checkpoints.
+ Object.defineProperty(g,name,{value:{cost,until:g.time+.42},configurable:true});
+ return cost;
 }
 function direction(g,a,to){
  if(clear(a,to,a.r*.98))return angle(a,to);
@@ -152,7 +154,7 @@ function strike(g){
  }
  if(!g.foes.length)boss(g);
 }
-export function tick(g,dt,i={}){
+export function moveHero(g,dt,i={}){
  if(g.mode!=='play')return;
  g.time+=dt;g.cool-=dt;g.swing=Math.max(0,g.swing-dt/.3);g.hit-=dt;g.flinch-=dt;
  const p=g.p;
@@ -177,7 +179,18 @@ export function tick(g,dt,i={}){
   if(!g.armed){g.armed=true;g.escape=0;g.events.push({type:'dagger'})}
  }
  if(i.attack&&g.armed&&!inside&&g.cool<=0)strike(g);
- for(const a of g.foes){
+}
+export function tick(g,dt,i={}){
+ if(g.mode!=='play')return;
+ moveHero(g,dt,i);
+ tickMonsters(g.foes,[g],dt);
+}
+// Each monster picks one target. Moving more heroes never multiplies its speed.
+export function tickMonsters(foes,heroes,dt){
+ const outside=heroes.filter(h=>h.hp>0&&!safe(h.p));
+ for(const a of foes){
+  const g=outside.reduce((best,h)=>!best||dist(a,h.p)<dist(a,best.p)?h:best,null);
+  const p=g?.p||a.home,inside=!g;
   const d=dist(p,a),king=a.kind==='titan',rex=a.kind==='rex';
   a.flash-=dt;a.cool-=dt;a.wake-=dt;
   if(!inside&&(king||d<(rex?21:14)||a.flash>0))a.wake=king?999:7;
@@ -189,7 +202,7 @@ export function tick(g,dt,i={}){
     if(d<a.reach+.35&&clear(p,a)&&Math.abs(wrap(angle(a,p)-a.yaw))<1.48&&g.flinch<=0){
      g.hp=Math.max(0,g.hp-a.damage);g.flinch=.62;
      g.events.push({type:'hurt'});
-     if(!g.hp){g.mode='dead';return}
+     if(!g.hp){g.mode='dead';outside.splice(outside.indexOf(g),1)}
     }
     a.cool=king?.75:1.02;
    }
@@ -205,7 +218,7 @@ export function tick(g,dt,i={}){
    a.walk+=dt*(rex||king?5:8);
   }else if(hunt&&a.cool<=0){a.charge=a.wind;a.yaw=facing;continue}
   if(hunt||advance)a.yaw+=wrap(facing-a.yaw)*Math.min(1,dt*7);
-  for(const b of g.foes)if(a!==b){
+  for(const b of foes)if(a!==b){
    const sep=dist(a,b);
    if(sep<a.r+b.r&&sep>.01){
     const k=(a.r+b.r-sep)*.15/sep;
