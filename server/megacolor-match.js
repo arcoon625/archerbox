@@ -81,6 +81,9 @@ export function megaInput(room,p,body,now){
 export function advanceMega(room,now){
  const g=room.match,seats=available(room,now);
  let left=clamp((now-room.updatedAt)/1000,0,.5);room.updatedAt=now;
+ for(const [i,p] of room.players.entries()){
+  if(!seats.includes(i)){p.ready=false;p.early=false}
+ }
  if(!seats.length){
   if(room.players.every(p=>p.away||now-p.seen>=900000))room.status='left';
   return;

@@ -105,3 +105,13 @@ test('an Archerbox friend invitation opens the same private room for both users'
  }
  await request(path,other,cmd(),403);
 });
+test('a disconnected friend must confirm ready again on return',()=>{
+ const {room,cmd,advance}=setup(3);
+ cmd(1,'ready',{value:true});
+ for(let i=0;i<13;i++){cmd(0);cmd(2);advance(1000)}
+ assert.equal(room.players[1].ready,false);
+ cmd(1);cmd(0,'ready',{value:true});cmd(2,'ready',{value:true});advance(50);
+ assert.equal(room.match.phase,'lobby');
+ cmd(1,'ready',{value:true});advance(50);
+ assert.equal(room.match.phase,'hide');
+});
